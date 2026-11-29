@@ -9,7 +9,7 @@ import type { Json } from "./supabase/database.types";
 
 // Code/catalogue changes and daily window/source ageing must also trigger maintenance.
 const catalogueHash = createHash("sha256")
-  .update(JSON.stringify({ version: 1, guideCatalog, roleMatchingVersion }))
+  .update(JSON.stringify({ version: 2, guideCatalog, roleMatchingVersion }))
   .digest("hex");
 export async function runGuideAutomation() {
   const db = createTrustedClient();

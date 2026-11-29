@@ -166,3 +166,47 @@ it("never researches below threshold or publishes unfetched or unsupported sourc
   );
   expect(isGuideResearchUrl(new URL("http://nationalcareers.service.gov.uk/path"))).toBe(false);
 });
+
+it("drops unsupported proposed titles and rechecks the original ten-advert threshold", async () => {
+  const data = workspace();
+  data.jobs = [...data.jobs, { ...data.jobs[0], id: 100, title: "Grounds Maintenance Officer" }];
+  mocks.parse.mockReset();
+  const usage = { input_tokens: 10, output_tokens: 10 };
+  mocks.parse
+    .mockResolvedValueOnce({
+      status: "completed",
+      output_parsed: {
+        candidates: [{ slug: "ranger", label: "Ranger", titles: ["Ranger", "Grounds Maintenance Officer"] }],
+      },
+      usage,
+    })
+    .mockResolvedValueOnce({
+      status: "completed",
+      output_parsed: { singleOccupation: true, supportedTitles: ["ranger"] },
+      usage,
+    })
+    .mockResolvedValueOnce({
+      status: "completed",
+      output_parsed: {
+        sections: ["duties", "entry", "skills", "progression"].map((topic, i) => ({
+          topic,
+          text,
+          excerpt: text,
+          page: (i % 2) + 1,
+        })),
+      },
+      usage,
+    })
+    .mockResolvedValueOnce({
+      status: "completed",
+      output_parsed: { supported: ["duties", "entry", "skills", "progression"] },
+      usage,
+    });
+  expect(await expandCareerGuides(data)).toMatchObject({ status: "published", adverts: 10 });
+  expect(mocks.insert).toHaveBeenCalledWith(
+    expect.objectContaining({
+      title_keys: ["ranger"],
+      research_evidence: expect.arrayContaining([expect.objectContaining({ excerpt: text })]),
+    }),
+  );
+});
