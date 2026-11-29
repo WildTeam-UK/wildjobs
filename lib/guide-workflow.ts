@@ -4,13 +4,18 @@ import { createTrustedClient } from "./supabase/trusted";
 import { getFreshGuideJobs } from "./public-guides";
 import { invalidatePublicData } from "./public-data-cache";
 import { guideSchemaUnavailable } from "./public-career-roles";
-import { guideCatalog, validateGuideContent, type GuideContent } from "./guide-content";
+import { validateGuideContent, type GuideContent } from "./guide-content";
 import { buildGuideMarket, guideMatches, hasFullTimeEvidence, type GuideJob } from "./guide-market";
 import { normalizeRoleTitle, roleMatchingVersion, type RoleAlias } from "./career-role-matching";
 import { fetchAdvert } from "./directory-advert";
 import { sanitizeGuideEvidenceText } from "./guide-evidence-privacy";
 import type { Json } from "./supabase/database.types";
-import { isCareerRoleSlug, type CareerRoleSlug } from "./career-role-catalog";
+import {
+  familyRoleAliases,
+  getGuideCatalog,
+  loadGuideFamilies,
+  catalogueWithFamilies,
+} from "./guide-catalog";
 
 export const guideReviewDays = 90;
 export function guideSourcesCurrent(guide: GuideContent, now = new Date()) {
@@ -24,15 +29,31 @@ export function guideSourcesCurrent(guide: GuideContent, now = new Date()) {
 }
 const hash = (input: unknown) => createHash("sha256").update(JSON.stringify(input)).digest("hex");
 
-export async function guideWorkspace() {
+export async function guideWorkspace(automatic = false) {
   const db = createTrustedClient();
-  const [jobs, aliases, revisions] = await Promise.all([
+  const [jobs, aliases, revisions, families] = await Promise.all([
     getFreshGuideJobs(),
     db.from("directory_role_aliases").select("normalized_title,role_slug").order("normalized_title"),
-    db.from("career_guide_revisions").select("*").order("created_at", { ascending: false }),
+    automatic
+      ? db
+          .from("career_guide_revisions")
+          .select(
+            "id,guide_slug,input_hash,content,status,created_at,reviewed_at,matching_version:evidence->matchingVersion,aliases_hash:evidence->roleAliasesHash",
+          )
+          .in("status", ["draft", "published"])
+          .order("created_at", { ascending: false })
+      : db.from("career_guide_revisions").select("*").order("created_at", { ascending: false }),
+    loadGuideFamilies(true),
   ]);
+  const catalogue = catalogueWithFamilies(families);
+  const revisionRows = (revisions.data ?? []).map((row) =>
+    "evidence" in row
+      ? row
+      : { ...row, evidence: { matchingVersion: row.matching_version, roleAliasesHash: row.aliases_hash } },
+  );
+  const roleAliases = [...(aliases.data ?? []), ...familyRoleAliases(families)];
   if (guideSchemaUnavailable(aliases.error) || guideSchemaUnavailable(revisions.error))
-    return { jobs, aliases: [], revisions: [], schemaReady: false };
+    return { jobs, aliases: [], revisions: [], catalogue, schemaReady: false };
   if (aliases.error || revisions.error) throw new Error("Guide review information could not be loaded.");
   const retained = new Set<string>();
   // Retained history grows indefinitely; only fetch metadata for this window's
@@ -52,7 +73,7 @@ export async function guideWorkspace() {
         guideSchemaUnavailable(evidence.error) ||
         ["42703", "PGRST204"].includes(evidence.error?.code ?? "")
       )
-        return { jobs, aliases: aliases.data, revisions: revisions.data, schemaReady: false };
+        return { jobs, aliases: roleAliases, revisions: revisionRows, catalogue, schemaReady: false };
       if (evidence.error) throw new Error("Retained advert evidence could not be checked.");
       for (const row of evidence.data) retained.add(`${row.job_id}:${row.feed_hash}`);
       if (evidence.data.length < 1000) break;
@@ -63,8 +84,9 @@ export async function guideWorkspace() {
       ...job,
       retained_evidence_hash: retained.has(`${job.id}:${job.feed_hash}`) ? job.feed_hash : null,
     })),
-    aliases: aliases.data,
-    revisions: revisions.data,
+    aliases: roleAliases,
+    revisions: revisionRows,
+    catalogue,
     schemaReady: true,
   };
 }
@@ -130,7 +152,7 @@ export async function refreshPilotDrafts(forceSlug?: string) {
   if (!workspace.schemaReady) return { created: 0, schemaReady: false };
   const db = createTrustedClient();
   let created = 0;
-  for (const definition of guideCatalog) {
+  for (const definition of workspace.catalogue) {
     if (forceSlug && forceSlug !== definition.slug) continue;
     const guide = validateGuideContent(definition);
     const { market, inputHash, snapshot } = guideEvidence(guide, workspace.jobs, workspace.aliases);
@@ -189,13 +211,13 @@ export async function refreshPilotDrafts(forceSlug?: string) {
   return { created, schemaReady: true };
 }
 
-export async function autoPublishEligibleGuides() {
-  const workspace = await guideWorkspace();
+export async function autoPublishEligibleGuides(snapshot?: Awaited<ReturnType<typeof guideWorkspace>>) {
+  const workspace = snapshot ?? (await guideWorkspace(true));
   if (!workspace.schemaReady) return { published: 0, deferred: ["Guide storage is unavailable"] };
   const db = createTrustedClient();
   const deferred: string[] = [];
   let published = 0;
-  for (const definition of guideCatalog) {
+  for (const definition of workspace.catalogue) {
     // Apply the same evidence minimum to career and sector guides.
     const guide = validateGuideContent(definition);
     const evidence = guideEvidence(guide, workspace.jobs, workspace.aliases);
@@ -324,7 +346,7 @@ export async function collectPilotAdverts() {
   const candidates = workspace.jobs
     .filter(
       (j) =>
-        guideCatalog.some((g) => guideMatches(j, g, workspace.aliases)) &&
+        workspace.catalogue.some((g) => guideMatches(j, g, workspace.aliases)) &&
         !hashes.has(`${j.id}:${j.feed_hash}`),
     )
     .slice(0, 10);
@@ -361,10 +383,14 @@ export async function collectPilotAdverts() {
   return pending.length;
 }
 
-export async function setRoleAlias(title: string, roleSlug: CareerRoleSlug | null) {
+export async function setRoleAlias(title: string, roleSlug: string | null) {
   const normalized = normalizeRoleTitle(title);
   if (!normalized || normalized.length > 300) throw new Error("Choose a valid job title.");
-  if (roleSlug !== null && !isCareerRoleSlug(roleSlug)) throw new Error("Choose a supported occupation.");
+  if (
+    roleSlug !== null &&
+    !(await getGuideCatalog(true)).some((g) => g.kind === "career" && g.slug === roleSlug)
+  )
+    throw new Error("Choose a supported occupation.");
   const result = await createTrustedClient().from("directory_role_aliases").upsert({
     normalized_title: normalized,
     role_slug: roleSlug,
@@ -381,7 +407,7 @@ export async function publishPilotDraft(id: number, expectedHash: string) {
   );
   if (!draft) throw new Error("This draft has changed. Reload before reviewing it.");
   const guide = validateGuideContent(draft.content),
-    current = guideCatalog.find((g) => g.slug === draft.guide_slug);
+    current = workspace.catalogue.find((g) => g.slug === draft.guide_slug);
   if (
     !current ||
     guide.slug !== current.slug ||

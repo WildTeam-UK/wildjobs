@@ -4,8 +4,7 @@ import { requireStaff } from "@/lib/auth/staff";
 import { guideWorkspace, guideSourcesCurrent } from "@/lib/guide-workflow";
 import { buildGuideMarket } from "@/lib/guide-market";
 import { matchCareerRole, normalizeRoleTitle } from "@/lib/career-role-matching";
-import { guideCatalog, guidePath } from "@/lib/guide-content";
-import { careerRoleLabels, careerRoleSlugs } from "@/lib/career-role-catalog";
+import { guidePath } from "@/lib/guide-content";
 import { guideName } from "@/lib/guide-seo";
 import { collectGuideEvidence, refreshGuide, reviewRole } from "./actions";
 import { SubmitButton } from "@/components/submit-button";
@@ -24,6 +23,10 @@ export default async function GuideAdmin({
 }) {
   await requireStaff();
   const [workspace, params] = await Promise.all([guideWorkspace(), searchParams]);
+  const guideCatalog = workspace.catalogue;
+  const roleLabels = Object.fromEntries(
+    guideCatalog.filter((g) => g.kind === "career").map((g) => [g.slug, guideName(g)]),
+  );
   const candidates = workspace.jobs
     .map((job) => ({ job, match: matchCareerRole(job.title, job.feed_text, workspace.aliases) }))
     .filter(
@@ -133,7 +136,7 @@ export default async function GuideAdmin({
               </summary>
               <p>
                 {match.reason} · Level: {match.seniority}
-                {match.roleSlug ? ` · Family: ${careerRoleLabels[match.roleSlug]}` : ""}
+                {match.roleSlug ? ` · Family: ${roleLabels[match.roleSlug]}` : ""}
               </p>
               <p>{job.feed_text.slice(0, 1800)}</p>
               <p>
@@ -150,9 +153,9 @@ export default async function GuideAdmin({
                       <option value="" disabled>
                         Choose a career family
                       </option>
-                      {careerRoleSlugs.map((slug) => (
+                      {Object.keys(roleLabels).map((slug) => (
                         <option key={slug} value={slug}>
-                          {careerRoleLabels[slug]}
+                          {roleLabels[slug]}
                         </option>
                       ))}
                     </select>

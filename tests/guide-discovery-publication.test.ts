@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({
   jobs: [] as Record<string, unknown>[],
   revisions: [] as Record<string, unknown>[],
+  families: [] as Record<string, unknown>[],
   cache: new Map<string, unknown>(),
   client: vi.fn(),
   revalidate: vi.fn(),
@@ -33,7 +34,7 @@ vi.mock("../lib/public-employer-profiles", () => ({ getPublishedEmployerIndex: a
 import { autoPublishEligibleGuides } from "../lib/guide-workflow";
 import { getReviewedGuideIndex } from "../lib/public-guides";
 import { PUBLIC_DATA_TAG } from "../lib/public-data-cache";
-import { guideCatalog, guidePath } from "../lib/guide-content";
+import { guideCatalog, guidePath, ecologistGuide } from "../lib/guide-content";
 import CareerGuidesPage, { generateMetadata } from "../app/(templates)/conservation-career-guides/page";
 import sitemap from "../app/sitemap";
 
@@ -44,6 +45,7 @@ beforeEach(() => {
   vi.stubEnv("SITE_INDEXING_ENABLED", "true");
   state.cache.clear();
   state.revisions = [];
+  state.families = [];
   state.jobs = Array.from({ length: 9 }, (_, id) => ({
     id,
     title: "Ecologist",
@@ -70,6 +72,10 @@ beforeEach(() => {
     const query = {
       select: () => query,
       order: () => query,
+      maybeSingle: async () => ({
+        data: structuredClone(state.revisions.find((row) => filters.every((filter) => filter(row))) ?? null),
+        error: null,
+      }),
       or: () => query,
       range: (first: number, last: number) => {
         start = first;
@@ -107,7 +113,13 @@ beforeEach(() => {
       // oxlint-disable-next-line unicorn/no-thenable -- Models the database query boundary.
       then: (resolve: (result: unknown) => unknown) => {
         const rows =
-          table === "directory_jobs" ? state.jobs : table === "career_guide_revisions" ? state.revisions : [];
+          table === "directory_jobs"
+            ? state.jobs
+            : table === "career_guide_revisions"
+              ? state.revisions
+              : table === "career_guide_families"
+                ? state.families
+                : [];
         const selected = rows.filter((row) => filters.every((filter) => filter(row)));
         if (update) for (const row of selected) Object.assign(row, update);
         return Promise.resolve({ data: structuredClone(selected.slice(start, end + 1)), error: null }).then(
@@ -180,4 +192,34 @@ it("keeps the discovery index in catalogue order regardless of database row orde
   expect((await getReviewedGuideIndex()).map(({ guide }) => guide.slug)).toEqual(
     guideCatalog.map(({ slug }) => slug),
   );
+});
+
+it("discovers a database-generated seventh occupation on the hub, route, sitemap, salary sample and job filter without a deployment", async () => {
+  const generated = { ...ecologistGuide, slug: "ranger", matchSlug: "ranger", accent: "Ranger" };
+  // Warm discovery before any new family has been published.
+  expect(await getReviewedGuideIndex()).toEqual([]);
+  state.families = [{ slug: "ranger", label: "Ranger", title_keys: ["ranger"], content: generated }];
+  state.jobs = Array.from({ length: 10 }, (_, id) => ({
+    ...state.jobs[0],
+    id,
+    title: "Ranger",
+    organisation_name: `Fixture employer ${id % 2}`,
+  }));
+  expect((await autoPublishEligibleGuides()).published).toBe(2);
+  const index = await getReviewedGuideIndex();
+  expect(index.some(({ guide }) => guide.slug === "ranger")).toBe(true);
+  expect(renderToStaticMarkup(await CareerGuidesPage())).toContain(
+    'href="/conservation-career-guides/ranger"',
+  );
+  expect((await sitemap()).some(({ url }) => url.endsWith("/conservation-career-guides/ranger"))).toBe(true);
+  const { getGuideData } = await import("../lib/public-guides");
+  const data = await getGuideData("ranger");
+  expect(data.isDraft).toBe(false);
+  expect(data.market.history).toHaveLength(10);
+  const { guideMetadata, guideStructuredData } = await import("../lib/guide-seo");
+  expect(guideMetadata(data).title).toContain("ranger");
+  expect(guideStructuredData(data)["@graph"][0]).toMatchObject({ creativeWorkStatus: "Published" });
+  const { matchCareerRole } = await import("../lib/career-role-matching");
+  const { getPublicRoleAliases } = await import("../lib/public-career-roles");
+  expect(matchCareerRole("Ranger", "", (await getPublicRoleAliases()).aliases).roleSlug).toBe("ranger");
 });

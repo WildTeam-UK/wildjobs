@@ -1,0 +1,62 @@
+import "server-only";
+import { createHash } from "node:crypto";
+import { createTrustedClient } from "./supabase/trusted";
+import { guideCatalog } from "./guide-content";
+import { roleMatchingVersion } from "./career-role-matching";
+import { autoPublishEligibleGuides, guideWorkspace } from "./guide-workflow";
+import { expandCareerGuides } from "./guide-expansion";
+import type { Json } from "./supabase/database.types";
+
+// Code/catalogue changes and daily window/source ageing must also trigger maintenance.
+const catalogueHash = createHash("sha256")
+  .update(JSON.stringify({ version: 1, guideCatalog, roleMatchingVersion }))
+  .digest("hex");
+export async function runGuideAutomation() {
+  const db = createTrustedClient();
+  const claimed = await db.rpc("claim_directory_guide_refresh", { p_catalogue_hash: catalogueHash });
+  if (claimed.error) throw new Error("Guide maintenance could not be claimed.");
+  if (!claimed.data) {
+    console.info("Guide maintenance", { status: "unchanged" });
+    return { status: "unchanged" };
+  }
+  const { lease, discover } = claimed.data as { lease: string; discover: boolean };
+  let result: Record<string, Json> = { status: "retry" };
+  try {
+    const workspace = await guideWorkspace(true);
+    if (!workspace.schemaReady) throw new Error("Guide evidence storage is unavailable.");
+    const publication = await autoPublishEligibleGuides(workspace);
+    let expansion: Awaited<ReturnType<typeof expandCareerGuides>> = { status: "not_due" };
+    if (discover) {
+      // A failed web/research attempt must not rerun at every feed or hourly check.
+      try {
+        expansion = await expandCareerGuides(workspace);
+      } catch (error) {
+        console.warn("Career guide research deferred", {
+          name: error instanceof Error ? error.name : "unknown",
+          status: typeof error === "object" && error !== null && "status" in error ? error.status : null,
+        });
+        expansion = { status: "research_deferred" };
+      }
+    }
+    result = {
+      status: "complete",
+      published: publication.published,
+      deferred: publication.deferred,
+      expansion: expansion as Json,
+    };
+    console.info("Guide maintenance", result);
+  } catch (error) {
+    await db.rpc("finish_directory_guide_refresh", { p_lease: lease, p_success: false, p_result: result });
+    throw error;
+  }
+  {
+    const finished = await db.rpc("finish_directory_guide_refresh", {
+      p_lease: lease,
+      p_success: true,
+      p_result: result,
+    });
+    if (finished.error || !finished.data)
+      throw new Error("Guide maintenance completion could not be recorded.");
+  }
+  return result;
+}

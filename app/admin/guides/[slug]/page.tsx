@@ -3,7 +3,8 @@ import Link from "next/link";
 import { requireStaff } from "@/lib/auth/staff";
 import { guideWorkspace, guideSourcesCurrent } from "@/lib/guide-workflow";
 import { buildGuideMarket } from "@/lib/guide-market";
-import { guideCatalog, validateGuideContent } from "@/lib/guide-content";
+import { validateGuideContent } from "@/lib/guide-content";
+import { getGuideCatalog } from "@/lib/guide-catalog";
 import { guideName } from "@/lib/guide-seo";
 import { GuidePage } from "@/components/guides/guide-page";
 import { approveGuide, refreshGuide } from "../actions";
@@ -13,8 +14,9 @@ import "@/app/(templates)/templates.css";
 import { pageMetadata } from "@/lib/page-metadata";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  await requireStaff();
   const { slug } = await params;
-  const guide = guideCatalog.find((item) => item.slug === slug);
+  const guide = (await getGuideCatalog(true)).find((item) => item.slug === slug);
   if (!guide) notFound();
   return pageMetadata({
     title: `Review ${guideName(guide)}`,
@@ -26,7 +28,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function GuideReview({ params }: { params: Promise<{ slug: string }> }) {
   await requireStaff();
   const { slug } = await params,
-    definition = guideCatalog.find((g) => g.slug === slug);
+    definition = (await getGuideCatalog(true)).find((g) => g.slug === slug);
   if (!definition) notFound();
   const workspace = await guideWorkspace(),
     versions = workspace.revisions.filter((r) => r.guide_slug === slug),

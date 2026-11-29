@@ -178,7 +178,7 @@ it("reads and caches every page when the directory grows beyond one cache item",
   state.rows = Array.from({ length: 401 }, (_, id) => ({ ...row, id: id + 1 }));
   expect(await getPublicJobs()).toHaveLength(401);
   const reads = state.reads;
-  expect(reads).toBe(4); // Three job pages plus the role-alias read.
+  expect(reads).toBe(5); // Three job pages, staff aliases and the researched family catalogue.
   expect(await getPublicJobs()).toHaveLength(401);
   expect(state.reads).toBe(reads);
 });

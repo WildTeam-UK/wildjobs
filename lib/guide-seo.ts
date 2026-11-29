@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { guidePhotography } from "./guide-photography";
+import { getGuidePhotography } from "./guide-photography";
 import type { GuideContent } from "./guide-content";
 import { guidePath } from "./guide-content";
-import { guideSectorLabels } from "./guide-sectors";
+import { guideSectorLabels, type SectorGuideSlug } from "./guide-sectors";
 import { guideRobots } from "./guide-indexing";
 import { SITE_URL } from "./site-indexing";
 import { careerRoleLabels, isCareerRoleSlug } from "./career-role-catalog";
@@ -27,10 +27,16 @@ const copy = {
   },
 } as const;
 
-export function guideSeoCopy(guide: Pick<GuideContent, "slug">) {
+export function guideSeoCopy(
+  guide: Pick<GuideContent, "slug"> & Partial<Pick<GuideContent, "kind" | "accent">>,
+) {
   if (guide.slug === "ecologist" || guide.slug === "wildlife-conservation") return copy[guide.slug];
-  if (isCareerRoleSlug(guide.slug)) {
-    const name = careerRoleLabels[guide.slug].toLowerCase();
+  if (guide.kind === "career" || isCareerRoleSlug(guide.slug)) {
+    const name = (
+      isCareerRoleSlug(guide.slug)
+        ? careerRoleLabels[guide.slug]
+        : (guide.accent ?? guide.slug.replaceAll("-", " "))
+    ).toLowerCase();
     const article = /^[aeiou]/.test(name) ? "an" : "a";
     return {
       title: `How to become ${article} ${name}: skills & salary`,
@@ -39,7 +45,7 @@ export function guideSeoCopy(guide: Pick<GuideContent, "slug">) {
       imageSubtitle: "Salary, skills, experience and routes in",
     };
   }
-  const name = guideSectorLabels[guide.slug];
+  const name = guideSectorLabels[guide.slug as SectorGuideSlug];
   return {
     title: `${name} careers: jobs & skills`,
     description: `Explore ${name.toLowerCase()} careers, entry routes and skills. Compare advertised UK salaries and browse current jobs.`,
@@ -48,14 +54,14 @@ export function guideSeoCopy(guide: Pick<GuideContent, "slug">) {
   };
 }
 export function guideImagePath(slug: GuideContent["slug"] | "guides") {
-  return `/guide-images/${slug}`;
+  return `/guide-images/${slug === "guides" || isCareerRoleSlug(slug) || Object.hasOwn(guideSectorLabels, slug) ? slug : "guides"}`;
 }
 export function guideName(guide: GuideContent) {
   return guide.kind === "career"
     ? guide.accent.charAt(0).toUpperCase() + guide.accent.slice(1)
     : isCareerRoleSlug(guide.slug)
       ? `${guide.title} ${guide.accent}`
-      : guideSectorLabels[guide.slug];
+      : guideSectorLabels[guide.slug as SectorGuideSlug];
 }
 export function guideBreadcrumbs(guide?: GuideContent) {
   return [
@@ -178,7 +184,7 @@ export function guideStructuredData({
         description: guide.description,
         inLanguage: "en-GB",
         articleSection: guide.kind === "career" ? "Conservation careers" : "Conservation sectors",
-        image: [`${SITE_URL}${guidePhotography[guide.slug].image}`],
+        image: [`${SITE_URL}${getGuidePhotography(guide.slug).image}`],
         author: organization,
         publisher: { ...organization, logo: { "@type": "ImageObject", url: `${SITE_URL}/icon.png` } },
         creativeWorkStatus: isDraft ? "Draft" : "Published",

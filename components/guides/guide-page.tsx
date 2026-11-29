@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { guidePhotography } from "@/lib/guide-photography";
+import { getGuidePhotography } from "@/lib/guide-photography";
 import Link from "next/link";
 import {
   CourseTiles,
@@ -154,8 +154,10 @@ function MarketSnapshot({ data, detailed = false }: { data: GuideData; detailed?
 
 export function GuidePage({ data }: { data: GuideData }) {
   const { guide, market } = data;
-  const photo = guidePhotography[guide.slug];
-  const related = relatedGuideSlugs[guide.slug].map((slug) => guideCatalog.find((g) => g.slug === slug)!);
+  const photo = getGuidePhotography(guide.slug);
+  const related = (
+    relatedGuideSlugs[guide.slug as keyof typeof relatedGuideSlugs] ?? ["ecologist", "wildlife-conservation"]
+  ).map((slug) => guideCatalog.find((g) => g.slug === slug)!);
   const seen = new Set<string>();
   const roleExamples = market.history
     .toSorted((a, b) => b.posted_at.localeCompare(a.posted_at))

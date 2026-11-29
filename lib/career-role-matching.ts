@@ -1,13 +1,8 @@
-import {
-  careerRoleLabels,
-  careerRoleSlugs,
-  isCareerRoleSlug,
-  type CareerRoleSlug,
-} from "./career-role-catalog";
+import { careerRoleLabels, careerRoleSlugs } from "./career-role-catalog";
 export const roleMatchingVersion = 2;
-export type RoleAlias = Readonly<{ normalized_title: string; role_slug: string | null }>;
+export type RoleAlias = Readonly<{ normalized_title: string; role_slug: string | null; automatic?: boolean }>;
 export type RoleMatch = Readonly<{
-  roleSlug: CareerRoleSlug | null;
+  roleSlug: string | null;
   status: "matched" | "review" | "unmatched";
   seniority: "early-career" | "experienced" | "senior" | "mixed" | "unspecified";
   reason: string;
@@ -70,10 +65,16 @@ export function matchCareerRole(
   const decision = aliases.find((a) => a.normalized_title === normalized);
   if (decision)
     return {
-      roleSlug: decision.role_slug && isCareerRoleSlug(decision.role_slug) ? decision.role_slug : null,
-      status: decision.role_slug && isCareerRoleSlug(decision.role_slug) ? "matched" : "unmatched",
+      roleSlug:
+        decision.role_slug && /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(decision.role_slug)
+          ? decision.role_slug
+          : null,
+      status:
+        decision.role_slug && /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(decision.role_slug)
+          ? "matched"
+          : "unmatched",
       seniority: level,
-      reason: "Staff-reviewed title mapping",
+      reason: decision.automatic ? "Researched occupation match" : "Staff-reviewed title mapping",
     };
   // Department names and a passing mention of ecology are not occupation matches.
   if (/\b(?:ecologist|ecologists)\b/.test(normalized)) {
@@ -108,7 +109,7 @@ export function matchCareerRole(
         : "Consultant title needs supporting duties",
     };
   }
-  const families: { slug: CareerRoleSlug; pattern: RegExp }[] = [
+  const families: { slug: string; pattern: RegExp }[] = [
     { slug: "project-manager", pattern: /\bproject managers?\b/ },
     { slug: "project-officer", pattern: /\bproject officers?\b/ },
     {

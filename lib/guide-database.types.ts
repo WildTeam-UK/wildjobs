@@ -56,6 +56,24 @@ export type DatabaseWithGuides = Omit<Database, "public"> & {
           captured_at?: string;
         }
       >;
+      career_guide_families: Table<
+        {
+          slug: string;
+          label: string;
+          title_keys: string[];
+          content: Json;
+          research_evidence: Json;
+          created_at: string;
+        },
+        {
+          slug: string;
+          label: string;
+          title_keys: string[];
+          content: Json;
+          research_evidence?: Json;
+          created_at?: string;
+        }
+      >;
       career_guide_revisions: Table<
         GuideRevision,
         Omit<GuideRevision, "id" | "created_at" | "reviewed_at" | "status"> & {
@@ -91,6 +109,11 @@ export type DatabaseWithGuides = Omit<Database, "public"> & {
           p_input_tokens: number;
           p_output_tokens: number;
         };
+        Returns: boolean;
+      };
+      claim_directory_guide_refresh: { Args: { p_catalogue_hash: string }; Returns: Json };
+      finish_directory_guide_refresh: {
+        Args: { p_lease: string; p_success: boolean; p_result: Json };
         Returns: boolean;
       };
       publish_career_guide: { Args: { p_id: number; p_input_hash: string }; Returns: boolean };

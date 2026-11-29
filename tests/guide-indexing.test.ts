@@ -1,3 +1,7 @@
+vi.mock("../lib/guide-catalog", async () => {
+  const { guideCatalog } = await import("../lib/guide-content");
+  return { getGuideCatalog: async () => guideCatalog };
+});
 import { renderToStaticMarkup } from "react-dom/server";
 import { parseHTML } from "linkedom";
 import { afterEach, expect, it, vi } from "vitest";

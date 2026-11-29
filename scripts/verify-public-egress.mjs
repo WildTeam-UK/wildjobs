@@ -23,6 +23,7 @@ let reads = 0;
 let writes = 0;
 let failRun = false;
 let simulateImport = false;
+let unchangedImport = false;
 let title = "Egress fixture ecologist";
 const now = new Date();
 const jobs = Array.from({ length: 201 }, (_, index) => ({
@@ -118,7 +119,8 @@ const api = createServer(async (request, response) => {
       /* local fixture only */
     }
     if (url.pathname === "/rest/v1/rpc/claim_directory_run") data = true;
-    else if (url.pathname === "/rest/v1/rpc/import_directory_source") data = { seen: 1, changed: 1 };
+    else if (url.pathname === "/rest/v1/rpc/import_directory_source")
+      data = { seen: 1, changed: unchangedImport ? 0 : 1, public_changed: !unchangedImport };
     else if (url.pathname === "/rest/v1/directory_runs" && request.method === "POST") data = { id: 1 };
     else if (url.pathname === "/rest/v1/rpc/directory_pending_source_jobs") {
       if (failRun) {
@@ -213,6 +215,23 @@ try {
   assert.equal(reads, afterIdle);
   console.log(JSON.stringify({ check: "unchanged_run_preserves_public_cache", additionalDatabaseReads: 0 }));
   simulateImport = true;
+  unchangedImport = true;
+  assert.equal(
+    (
+      await fetch(`${base}/api/automation/feed`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${env.AUTOMATION_SECRET}` },
+      })
+    ).status,
+    200,
+  );
+  const afterUnchangedImport = reads;
+  await (await fetch(base)).text();
+  assert.equal(reads, afterUnchangedImport);
+  console.log(
+    JSON.stringify({ check: "unchanged_import_preserves_public_cache", additionalDatabaseReads: 0 }),
+  );
+  unchangedImport = false;
   title = "Updated fixture ecologist";
   const run = await fetch(`${base}/api/automation/feed`, {
     method: "POST",

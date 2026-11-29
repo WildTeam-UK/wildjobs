@@ -13,7 +13,7 @@ import { verifyPublicImage } from "./directory-http";
 import { findOrganisationLogo } from "./organisation-logo";
 import { plainText } from "./directory-text";
 import { findEmployerWebsite } from "./employer-websites";
-import { recordGuideAdvert, refreshPilotDrafts, autoPublishEligibleGuides } from "./guide-workflow";
+import { recordGuideAdvert } from "./guide-workflow";
 import { jobSkills, jobBenefits, jobAttributeVersion, groundedJobAttributes } from "./job-attributes";
 import { invalidatePublicData } from "./public-data-cache";
 
@@ -113,6 +113,7 @@ export async function syncDirectory(force = false, sourceId?: number) {
           );
         // Even a lost RPC response can follow a committed withdrawal. Mark
         // before writing, while a blocked feed read alone cannot change cards.
+        const previouslyChanged: boolean = publicDataMayHaveChanged;
         publicDataMayHaveChanged = true;
         const applied = check(
           await db.rpc("import_directory_source", {
@@ -121,7 +122,8 @@ export async function syncDirectory(force = false, sourceId?: number) {
             p_items: feed.value.items as unknown as Json,
             p_check: feed.value.preview as unknown as Json,
           }),
-        ).data as { seen: number; changed: number };
+        ).data as { seen: number; changed: number; public_changed?: boolean };
+        publicDataMayHaveChanged = previouslyChanged || applied.public_changed !== false;
         stats.feed_seen += applied.seen;
         stats.changed += applied.changed;
       } catch (error) {
@@ -449,10 +451,6 @@ export async function syncDirectory(force = false, sourceId?: number) {
           sourceHours,
         );
       }
-      await refreshPilotDrafts();
-      const guidePublication = await autoPublishEligibleGuides();
-      if (guidePublication.deferred.length)
-        console.info("Guide automation deferred", guidePublication.deferred);
     } catch {
       sourceErrors.push("Guide evidence refresh needs attention in the staff workspace");
     }

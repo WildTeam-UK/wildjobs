@@ -1,6 +1,3 @@
-import type { SectorGuideSlug } from "./guide-sectors";
-import type { CareerRoleSlug } from "./career-role-catalog";
-
 export type GuidePhotography = {
   image: string;
   imageAlt: string;
@@ -89,7 +86,7 @@ const photos = {
 
 // Presentation is managed independently of reviewed guide prose and market data.
 // This also replaces legacy illustrations retained in published content snapshots.
-export const guidePhotography: Record<SectorGuideSlug | CareerRoleSlug, GuidePhotography> = {
+export const guidePhotography: Record<string, GuidePhotography> = {
   "carbon-climate-energy": photos["wind-energy"],
   "wildlife-conservation": photos["wildlife"],
   ecology: photos["woodland"],
@@ -108,3 +105,7 @@ export const guidePhotography: Record<SectorGuideSlug | CareerRoleSlug, GuidePho
   biologist: photos["biology"],
   "chief-executive": photos["teamwork"],
 };
+
+export function getGuidePhotography(slug: string): GuidePhotography {
+  return guidePhotography[slug as keyof typeof guidePhotography] ?? photos.woodland;
+}

@@ -2,7 +2,7 @@
 
 ## Behaviour
 
-`lib/public-data-cache.ts` uses the existing Next.js Data Cache API with a 300-second refresh interval. Keys include the Supabase public URL and deployment identity so a fixture, another database or a new deployment cannot reuse incompatible records. No additional service or dependency is required.
+`lib/public-data-cache.ts` uses the existing Next.js Data Cache API with a one-hour refresh interval. Keys include the Supabase public URL and deployment identity so a fixture, another database or a new deployment cannot reuse incompatible records. No additional service or dependency is required.
 
 The cache contains only records read with the anonymous public client: job rows, historical guide samples, published guides and employer profiles, organisations, visible courses, career areas and role aliases. Authentication, saved-job state, preferences and staff reads are not shared between visitors. Guide approval and automation explicitly use `getFreshGuideJobs()` to validate current evidence.
 
@@ -12,11 +12,11 @@ Imports invalidate after both success and partial failure. Source actions, cours
 
 ## Runtime CPU
 
-Anonymous job projections now reuse the same tagged, five-minute Data Cache in pages of 200. Keys contain the source rows and all public mapping catalogues; observation timestamps and closing-deadline checks remain outside the persistent cache. Private saved-job rows still use the uncached mapper. Salary parsing reuses two equivalent `Intl.NumberFormat` instances instead of constructing a formatter for each salary bound. A local 12,000-call comparison on 13 November 2026 produced identical salary objects and used 59 ms of CPU versus 302 ms before the change; this is a salary-parser measurement, not a forecast of whole-site savings.
+Anonymous job projections now reuse the same tagged, one-hour Data Cache in pages of 200. Keys contain the source rows and all public mapping catalogues; observation timestamps and closing-deadline checks remain outside the persistent cache. Private saved-job rows still use the uncached mapper. Salary parsing reuses two equivalent `Intl.NumberFormat` instances instead of constructing a formatter for each salary bound. A local 12,000-call comparison on 13 November 2026 produced identical salary objects and used 59 ms of CPU versus 302 ms before the change; this is a salary-parser measurement, not a forecast of whole-site savings.
 
 The public employer-logo route keeps its existing stored-brand verification, safe image conversion, cache lifetime and transient-error behaviour. It bypasses session-refresh Proxy work because it never reads or returns account state. Other routes retain their existing session checks.
 
-A blocked-only source fetch or unchanged worker no longer evicts public data. Invalidation is armed before a source import or pending-job enrichment can write, so even a lost response after a committed withdrawal still expires the cache. Guide publication retains its own invalidation. Source failures remain visible to staff and continue on the existing retry schedule.
+A blocked-only source fetch or unchanged worker no longer evicts public data. Successful imports now compare canonical card values inside their database transaction; unchanged imports preserve cache entries, while withdrawals and merges still expire them. A failed or lost import response conservatively expires the cache. Invalidation is armed before a source import or pending-job enrichment can write, so even a lost response after a committed withdrawal still expires the cache. Guide publication retains its own invalidation. Source failures remain visible to staff and continue on the existing retry schedule.
 
 ## Verification
 
@@ -50,3 +50,15 @@ The 11 November 2026 investigation found 2.825 GB of WildJobs egress in the disp
 Check repeated visits to the directory and a career guide, then verify an import or staff change appears promptly. Private responses remain uncached at the HTTP layer; `Cache-Control: private` is expected even while their public data reads use the Data Cache. Confirm production cache hits through Vercel observability and lower Supabase query counts, rather than inferring failure from a page-level CDN miss.
 
 The organisation's combined Free allowance is 5 GB per billing cycle, approximately 167 MB/day over 30 days. Keep headroom for imports, backups and development reads. Existing usage cannot be reduced retroactively. These code changes require deployment before the billing graph can show their effect; no plan upgrade is part of this change.
+
+## Background guide maintenance · 29 November 2026
+
+The feed worker retains fresh advert evidence but no longer calls draft preparation and publication on every run. The authenticated `/api/automation/guides` worker runs hourly through the existing Supabase Cron/Vault integration. It receives a small durable fingerprint claim before loading any guide workspace. Relevant canonical job fields, current retained-evidence hashes, role mappings, researched families, catalogue code and UTC day changes trigger a check. Observation timestamps do not. Lease completion records only the inputs claimed, so updates arriving during a run remain pending. Failed runs release their lease without consuming changes; expired leases recover automatically.
+
+Automatic publication uses one fresh job/evidence snapshot and loads only active draft/published revision content plus two evidence metadata fields. Archived revisions and large historical evidence JSON stay in the database. Staff review and explicit approval retain fresh, complete evidence access. Daily checks preserve rolling-window and research-age decisions even with no new jobs.
+
+Public data now revalidates hourly. Committed content changes still invalidate immediately; closing deadlines remain checked per request. This reduces idle crawler-driven refreshes without delaying imported changes. The anonymous researched-family catalogue is bounded in 20-row pages and shares the public cache; private research excerpts are never selected for public rendering.
+
+Read-only baseline for 28 November 10:00–29 November 10:00 UTC: 272 feed runs, all reporting zero changed jobs; 544 successful full revision reads; 42 retained revisions containing 2,794,325 JSON bytes (including archived evidence). This represents approximately 1.52 GB of repeated raw revision JSON per day, before wire compression and excluding all job/evidence reads. It is an estimate of payload content, not exact billed bytes. The one-hour pre-release baseline at 10:00–11:00 UTC had 17 feed claims, 34 full revision reads, 204 evidence reads and 399 job reads.
+
+Compare complete pre/post windows in Supabase edge logs, normalized by feed-run counts. Confirm unchanged feed runs add no guide revision/history/evidence reads, and hourly unchanged guide checks return `unchanged` without a workspace load. Query-byte estimates and query counts are evidence of the reduction; only later complete-day usage figures establish whether combined WildJobs/WildNews traffic fits the organisation's allowance. This change cannot remove already billed egress or promise cancellation of an existing enforcement deadline.

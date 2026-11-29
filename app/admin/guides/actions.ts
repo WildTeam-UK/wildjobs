@@ -10,19 +10,21 @@ import {
 } from "@/lib/guide-workflow";
 import { guideCatalog, guidePath } from "@/lib/guide-content";
 import { createTrustedClient } from "@/lib/supabase/trusted";
-import { isCareerRoleSlug } from "@/lib/career-role-catalog";
+import { getGuideCatalog } from "@/lib/guide-catalog";
 
 function revalidateGuides() {
   revalidatePath("/");
   revalidatePath("/sitemap.xml");
   revalidatePath("/admin/guides");
   revalidatePath("/admin/guides/[slug]", "page");
+  revalidatePath("/conservation-career-guides/[slug]", "page");
   for (const guide of guideCatalog) revalidatePath(guidePath(guide));
 }
 export async function refreshGuide(form: FormData) {
   await requireStaff();
   const slug = String(form.get("slug") ?? "");
-  if (!guideCatalog.some((g) => g.slug === slug)) throw new Error("Choose a guide from the catalogue.");
+  if (!(await getGuideCatalog(true)).some((g) => g.slug === slug))
+    throw new Error("Choose a guide from the catalogue.");
   await refreshPilotDrafts(slug);
   revalidateGuides();
   redirect(`/admin/guides/${slug}`);
@@ -40,7 +42,11 @@ export async function reviewRole(form: FormData) {
     role = String(form.get("role_slug") ?? "");
   if (!Number.isSafeInteger(id) || id <= 0 || !["include", "exclude"].includes(decision))
     throw new Error("Choose a valid role decision.");
-  if (decision === "include" && !isCareerRoleSlug(role)) throw new Error("Choose an occupation family.");
+  if (
+    decision === "include" &&
+    !(await getGuideCatalog(true)).some((g) => g.kind === "career" && g.slug === role)
+  )
+    throw new Error("Choose an occupation family.");
   const job = await createTrustedClient()
     .from("directory_jobs")
     .select("title")
@@ -48,7 +54,7 @@ export async function reviewRole(form: FormData) {
     .is("merged_into", null)
     .single();
   if (job.error) throw new Error("This advert could not be found.");
-  await setRoleAlias(job.data.title, decision === "include" && isCareerRoleSlug(role) ? role : null);
+  await setRoleAlias(job.data.title, decision === "include" ? role : null);
   revalidateGuides();
   redirect("/admin/guides?mapping=updated");
 }

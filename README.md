@@ -22,7 +22,7 @@ Run `pnpm check` for formatting, types, lint, unit tests and a production build.
 
 Function packaging and its comparison with WildNews are documented in [function bundle optimisation](docs/FUNCTION_BUNDLES.md). After a build, `pnpm analyze:functions` reports the largest traced server files without contacting services.
 
-Public directory rows, guide history and supporting catalogues use the Next.js Data Cache with a five-minute refresh interval. Only anonymous public-key reads are cached; private account state and guide approval evidence stay fresh. Imports (including partial failures), source changes, guide publication, role mappings, course visibility, logo changes and employer publication invalidate the public data tag. Job closing deadlines are checked on every request. See [egress optimisation and verification](docs/EGRESS_OPTIMISATION.md).
+Public directory rows, guide history and supporting catalogues use the Next.js Data Cache with a one-hour refresh interval. Only anonymous public-key reads are cached; private account state and guide approval evidence stay fresh. Imports that change canonical cards (including possible partial writes), source changes, guide publication, role mappings, course visibility, logo changes and employer publication invalidate the public data tag. Job closing deadlines are checked on every request. See [egress optimisation and verification](docs/EGRESS_OPTIMISATION.md).
 
 ## Feed to card
 
@@ -43,3 +43,5 @@ Filter menus render outside the horizontal scroller. Counts reflect other active
 Jobs retire at the source closing date (RSS or linked advert), falling back to 30 days after the original posted timestamp. Re-importing the same posting never restarts the 30-day clock. Closing soon sorts by that effective deadline. Sector follows courses in the filter row; Wildlife Conservation replaces Conservation & Wildlife. Filters keep counts and use strict matching, without an unspecified-data option.
 
 Feed and advert HTTP requests allow only public HTTP(S) destinations, pin validated DNS addresses, recheck redirects and bound response sizes/time. Credentials and private network destinations are rejected. A feed must be an RSS/Atom **job** feed with advert links; arbitrary websites, private/authenticated feeds and unrelated news feeds are not source formats. Employer information absent from both feed and advert is not invented. There is no separate AI deduplication/research step.
+
+Guide maintenance runs hourly through an authenticated, durable worker, loading fresh evidence only after relevant changes or daily freshness checks. Daily occupation discovery can research and automatically publish a new guide after ten detailed canonical adverts from two employers, verified UK careers citations and independent evidence checks. The catalogue, routes, role filters and sitemap support these new families without redeploying. See [career-guide maintenance](docs/CAREER_GUIDES.md).

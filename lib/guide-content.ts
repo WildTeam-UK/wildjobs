@@ -2,12 +2,15 @@ import { z } from "zod";
 import { guideSectorLabels, sectorGuideSlugs, type SectorGuideSlug } from "./guide-sectors";
 import { additionalSectorGuides } from "./sector-guide-content";
 import { additionalCareerGuides } from "./career-guide-content";
-import { careerRoleSlugs, isCareerRoleSlug } from "./career-role-catalog";
+import { isCareerRoleSlug } from "./career-role-catalog";
 
 const paragraph = z.object({ text: z.string().max(4000), sources: z.array(z.string()) });
 const item = z.object({ title: z.string(), text: z.string() });
 export const guideContentSchema = z.object({
-  slug: z.enum([...sectorGuideSlugs, ...careerRoleSlugs]),
+  slug: z
+    .string()
+    .regex(/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/)
+    .max(80),
   kind: z.enum(["sector", "career"]),
   matchSlug: z.string(),
   version: z.number().int().positive(),
@@ -452,11 +455,14 @@ export function guidePath(guide: Pick<GuideContent, "slug" | "kind">) {
 export function guideJobsPath(guide: Pick<GuideContent, "kind" | "slug" | "matchSlug">) {
   if (guide.kind === "career") return `/?role=${encodeURIComponent(guide.matchSlug)}`;
   if (isCareerRoleSlug(guide.slug)) throw new Error("A career slug cannot identify a sector guide.");
-  return `/?sector=${encodeURIComponent(guideSectorLabels[guide.slug])}`;
+  return `/?sector=${encodeURIComponent(guideSectorLabels[guide.slug as SectorGuideSlug])}`;
 }
 export function validateGuideContent(value: unknown) {
   const guide = guideContentSchema.parse(value);
-  if ((guide.kind === "career") !== isCareerRoleSlug(guide.slug))
+  if (
+    (guide.kind === "sector") !== sectorGuideSlugs.includes(guide.slug as SectorGuideSlug) ||
+    (guide.kind === "career" && guide.matchSlug !== guide.slug)
+  )
     throw new Error("Guide kind and occupation identity do not match.");
   const ids = new Set(guide.sources.map((s) => s.id));
   if (

@@ -4,32 +4,34 @@ import { connection } from "next/server";
 import { createPublicClient } from "./supabase/public";
 import { getPublicRoleAliases, guideSchemaUnavailable } from "./public-career-roles";
 import { guideWindowStart, buildGuideMarket, type GuideJob } from "./guide-market";
-import { guideCatalog, validateGuideContent } from "./guide-content";
+import { validateGuideContent } from "./guide-content";
+import { getGuideCatalog } from "./guide-catalog";
 import { cachePublicData, PUBLIC_DATA_PAGE_SIZE } from "./public-data-cache";
 
-// Discovery pages only need publication status, not the full historical job sample.
-const loadReviewedGuideIndex = cachePublicData("guide-index", async () => {
-  const result = await createPublicClient()
-    .from("career_guide_revisions")
-    .select("guide_slug,reviewed_at")
-    .eq("status", "published")
-    .in(
-      "guide_slug",
-      guideCatalog.map((guide) => guide.slug),
-    );
-  if (result.error && !guideSchemaUnavailable(result.error))
-    throw new Error("The reviewed guide index could not be loaded.");
-  const published = new Map((result.data ?? []).map((revision) => [revision.guide_slug, revision]));
-  // Keep one ordered publication index for the hub, metadata and sitemap.
+// Cache only publication metadata; researched content stays in bounded catalogue pages.
+const loadPublicationIndex = cachePublicData("guide-index-v2", async () => {
+  const rows = [];
+  for (let from = 0; ; from += 200) {
+    const result = await createPublicClient()
+      .from("career_guide_revisions")
+      .select("guide_slug,reviewed_at")
+      .eq("status", "published")
+      .order("guide_slug")
+      .range(from, from + 199);
+    if (guideSchemaUnavailable(result.error)) return [];
+    if (result.error) throw new Error("The reviewed guide index could not be loaded.");
+    rows.push(...result.data);
+    if (result.data.length < 200) return rows;
+  }
+});
+export const getReviewedGuideIndex = cache(async () => {
+  await connection();
+  const [guideCatalog, rows] = await Promise.all([getGuideCatalog(), loadPublicationIndex()]);
+  const published = new Map(rows.map((revision) => [revision.guide_slug, revision]));
   return guideCatalog.flatMap((guide) => {
     const revision = published.get(guide.slug);
     return revision ? [{ guide, reviewedAt: revision.reviewed_at }] : [];
   });
-});
-
-export const getReviewedGuideIndex = cache(async () => {
-  await connection();
-  return loadReviewedGuideIndex();
 });
 
 async function loadGuideJobPage(from: number) {
@@ -88,7 +90,7 @@ const getPublishedGuide = cachePublicData("published-guide", async (slug: string
 });
 
 export const getGuideData = cache(async (slug: string) => {
-  const definition = guideCatalog.find((g) => g.slug === slug);
+  const definition = (await getGuideCatalog()).find((g) => g.slug === slug);
   if (!definition) throw new Error("Unknown guide.");
   const [jobs, roles, published] = await Promise.all([
     getGuideJobs(),

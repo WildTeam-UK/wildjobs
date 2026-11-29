@@ -1,0 +1,168 @@
+import { beforeEach, expect, it, vi } from "vitest";
+const mocks = vi.hoisted(() => ({
+  parse: vi.fn(),
+  lookup: vi.fn(),
+  fetch: vi.fn(),
+  insert: vi.fn(),
+  publish: vi.fn(),
+}));
+vi.mock("server-only", () => ({}));
+vi.mock("openai", () => ({
+  default: class {
+    responses = { parse: mocks.parse, create: mocks.lookup };
+  },
+}));
+vi.mock("../lib/directory-http", () => ({ fetchPublicResearchPage: mocks.fetch }));
+vi.mock("../lib/supabase/trusted", () => ({
+  createTrustedClient: () => ({ from: () => ({ insert: mocks.insert }) }),
+}));
+vi.mock("../lib/guide-workflow", () => ({ autoPublishEligibleGuides: mocks.publish }));
+import { expandCareerGuides, eligibleDiscoveredFamily, isGuideResearchUrl } from "../lib/guide-expansion";
+import { pilotGuides } from "../lib/guide-content";
+import type { guideWorkspace } from "../lib/guide-workflow";
+const text =
+  "Rangers maintain habitats and support conservation. Entry routes vary between employers and may include practical experience. They use communication and habitat management skills. Experienced rangers may lead site work.";
+function workspace(count = 10): Awaited<ReturnType<typeof guideWorkspace>> {
+  return {
+    schemaReady: true,
+    catalogue: [...pilotGuides],
+    aliases: [],
+    revisions: [],
+    jobs: Array.from({ length: count }, (_, id) => ({
+      id,
+      title: "Ranger",
+      organisation_name: `Employer ${id % 2}`,
+      source_url: `https://example.invalid/${id}`,
+      source_name: "Fixture",
+      sector_slugs: ["conservation-wildlife"],
+      feed_text: text.repeat(2),
+      salary_text: "Not stated",
+      country_code: "GB",
+      hours_type: "Full time",
+      engagement_type: "Paid",
+      posted_at: "2026-11-01",
+      first_seen_at: "2026-11-01",
+      closes_at: "2026-12-31",
+      is_active: true,
+      merged_into: null,
+    })),
+  };
+}
+beforeEach(() => {
+  vi.resetAllMocks();
+  const usage = { input_tokens: 10, output_tokens: 10 };
+  mocks.parse
+    .mockResolvedValueOnce({
+      status: "completed",
+      output_parsed: { candidates: [{ slug: "ranger", label: "Ranger", titles: ["Ranger"] }] },
+      usage,
+    })
+    .mockResolvedValueOnce({
+      status: "completed",
+      output_parsed: { singleOccupation: true, supportedTitles: ["ranger"] },
+      usage,
+    })
+    .mockResolvedValueOnce({
+      status: "completed",
+      output_parsed: {
+        sections: ["duties", "entry", "skills", "progression"].map((topic, i) => ({
+          topic,
+          text,
+          excerpt: text,
+          page: (i % 2) + 1,
+        })),
+      },
+      usage,
+    })
+    .mockResolvedValueOnce({
+      status: "completed",
+      output_parsed: { supported: ["duties", "entry", "skills", "progression"] },
+      usage,
+    });
+  mocks.lookup.mockResolvedValue({
+    status: "completed",
+    usage,
+    output: [
+      { type: "web_search_call" },
+      {
+        type: "message",
+        content: [
+          {
+            type: "output_text",
+            annotations: [
+              {
+                type: "url_citation",
+                url: "https://nationalcareers.service.gov.uk/job-profiles/countryside-ranger",
+              },
+              { type: "url_citation", url: "https://greenjobsfornature.org/careers/ranger/" },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+  mocks.fetch.mockImplementation(async (url: string) => ({
+    url,
+    text: `<main>${text.repeat(4)}</main>`,
+    contentType: "text/html",
+  }));
+  mocks.insert.mockResolvedValue({ error: null });
+  mocks.publish.mockResolvedValue({ published: 1, deferred: [] });
+});
+it("rejects invented titles, insufficient evidence, generic families and existing occupations", () => {
+  const candidate = { candidate: { slug: "ranger", label: "Ranger", titles: ["Ranger"] } };
+  expect(eligibleDiscoveredFamily(candidate, workspace(9))).toBeNull();
+  expect(
+    eligibleDiscoveredFamily(
+      { candidate: { ...candidate.candidate, titles: ["Imagined Ranger"] } },
+      workspace(),
+    ),
+  ).toBeNull();
+  expect(
+    eligibleDiscoveredFamily({ candidate: { ...candidate.candidate, slug: "officer" } }, workspace()),
+  ).toBeNull();
+  expect(
+    eligibleDiscoveredFamily({ candidate: { ...candidate.candidate, slug: "ecologist" } }, workspace()),
+  ).toBeNull();
+  const single = workspace();
+  single.jobs = single.jobs.map((job) => ({ ...job, organisation_name: "Same employer" }));
+  expect(eligibleDiscoveredFamily(candidate, single)).toBeNull();
+  const excluded = workspace();
+  excluded.aliases = [{ normalized_title: "ranger", role_slug: null }];
+  expect(eligibleDiscoveredFamily(candidate, excluded)).toBeNull();
+});
+it("researches and publishes a genuinely new tenth-advert family with verified sources and exact title mappings", async () => {
+  const result = await expandCareerGuides(workspace());
+  expect(result).toMatchObject({
+    status: "published",
+    slug: "ranger",
+    adverts: 10,
+    employers: 2,
+    published: 1,
+  });
+  expect(mocks.insert).toHaveBeenCalledWith(
+    expect.objectContaining({
+      slug: "ranger",
+      title_keys: ["ranger"],
+      content: expect.objectContaining({ slug: "ranger", kind: "career" }),
+    }),
+  );
+  expect(mocks.publish).toHaveBeenCalledWith(
+    expect.objectContaining({
+      catalogue: [expect.objectContaining({ slug: "ranger" })],
+      aliases: [{ normalized_title: "ranger", role_slug: "ranger", automatic: true }],
+    }),
+  );
+});
+it("never researches below threshold or publishes unfetched or unsupported sources", async () => {
+  expect(await expandCareerGuides(workspace(9))).toEqual({ status: "below_threshold" });
+  expect(mocks.parse).not.toHaveBeenCalled();
+  mocks.fetch.mockRejectedValue(new Error("Unavailable source"));
+  expect(await expandCareerGuides(workspace())).toMatchObject({ status: "insufficient_sources" });
+  expect(mocks.insert).not.toHaveBeenCalled();
+  expect(mocks.publish).not.toHaveBeenCalled();
+  expect(isGuideResearchUrl(new URL("https://nationalcareers.service.gov.uk.attacker.example/path"))).toBe(
+    false,
+  );
+  expect(isGuideResearchUrl(new URL("http://nationalcareers.service.gov.uk/path"))).toBe(false);
+});

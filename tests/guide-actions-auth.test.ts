@@ -7,6 +7,10 @@ const mocks = vi.hoisted(() => ({
   alias: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
+vi.mock("../lib/guide-catalog", async () => {
+  const { guideCatalog } = await import("../lib/guide-content");
+  return { getGuideCatalog: async () => guideCatalog };
+});
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("../lib/auth/staff", () => ({ requireStaff: mocks.staff }));
