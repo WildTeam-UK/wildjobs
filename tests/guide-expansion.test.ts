@@ -252,3 +252,36 @@ it("limits evidence correction to one pass and never publishes paragraphs still 
   );
   expect(mocks.insert).not.toHaveBeenCalled();
 });
+
+it("corrects a factually supported single-source draft before publishing and independently checks the correction", async () => {
+  mocks.parse.mockReset();
+  const usage = { input_tokens: 10, output_tokens: 10 };
+  const topics = ["duties", "entry", "skills", "progression"];
+  const sections = topics.map((topic) => ({ topic, text, excerpt: text, page: 1 }));
+  mocks.parse
+    .mockResolvedValueOnce({
+      status: "completed",
+      output_parsed: { candidates: [{ slug: "ranger", label: "Ranger", titles: ["Ranger"] }] },
+      usage,
+    })
+    .mockResolvedValueOnce({ status: "completed", output_parsed: { supportedTitleIds: [1] }, usage })
+    .mockResolvedValueOnce({ status: "completed", output_parsed: { sections }, usage })
+    .mockResolvedValueOnce({ status: "completed", output_parsed: { supported: topics, issues: [] }, usage })
+    .mockResolvedValueOnce({
+      status: "completed",
+      output_parsed: { sections: sections.map((section, i) => ({ ...section, page: (i % 2) + 1 })) },
+      usage,
+    })
+    .mockResolvedValueOnce({ status: "completed", output_parsed: { supported: topics, issues: [] }, usage });
+  expect(await expandCareerGuides(workspace())).toMatchObject({ status: "published" });
+  expect(mocks.parse).toHaveBeenCalledTimes(6);
+  expect(mocks.insert).toHaveBeenCalledWith(
+    expect.objectContaining({
+      content: expect.objectContaining({
+        sources: expect.arrayContaining([
+          expect.objectContaining({ url: expect.stringContaining("greenjobsfornature.org") }),
+        ]),
+      }),
+    }),
+  );
+});
