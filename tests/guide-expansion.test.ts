@@ -59,7 +59,7 @@ beforeEach(() => {
     })
     .mockResolvedValueOnce({
       status: "completed",
-      output_parsed: { singleOccupation: true, supportedTitles: ["ranger"] },
+      output_parsed: { supportedTitleIds: [1] },
       usage,
     })
     .mockResolvedValueOnce({
@@ -182,7 +182,7 @@ it("drops unsupported proposed titles and rechecks the original ten-advert thres
     })
     .mockResolvedValueOnce({
       status: "completed",
-      output_parsed: { singleOccupation: true, supportedTitles: ["ranger"] },
+      output_parsed: { supportedTitleIds: [1] },
       usage,
     })
     .mockResolvedValueOnce({
