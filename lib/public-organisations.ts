@@ -14,12 +14,16 @@ const getOrganisationPage = cachePublicData("organisations", async (from: number
   return data;
 });
 
-export const getPublicOrganisations = cache(async () => {
-  await connection();
+export async function getCachedOrganisations() {
   const records: Awaited<ReturnType<typeof getOrganisationPage>> = [];
   for (let from = 0; ; from += PUBLIC_DATA_PAGE_SIZE) {
     const page = await getOrganisationPage(from);
     records.push(...page);
     if (page.length < PUBLIC_DATA_PAGE_SIZE) return records;
   }
+}
+
+export const getPublicOrganisations = cache(async () => {
+  await connection();
+  return getCachedOrganisations();
 });

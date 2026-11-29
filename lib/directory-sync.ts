@@ -15,6 +15,7 @@ import { plainText } from "./directory-text";
 import { findEmployerWebsite } from "./employer-websites";
 import { recordGuideAdvert } from "./guide-workflow";
 import { jobSkills, jobBenefits, jobAttributeVersion, groundedJobAttributes } from "./job-attributes";
+import { getCachedOrganisations } from "./public-organisations";
 import { invalidatePublicData } from "./public-data-cache";
 
 type DirectoryJob = Database["public"]["Tables"]["directory_jobs"]["Row"] & {
@@ -67,9 +68,7 @@ export async function syncDirectory(force = false, sourceId?: number) {
       .limit(3);
     if (sourceId) query = query.eq("id", sourceId);
     const sources = check(await query).data;
-    const organisations = check(
-      await db.from("directory_organisations").select("name,logo_url,website_url"),
-    ).data;
+    const organisations = await getCachedOrganisations();
     const logoCache = new Map(organisations.filter((o) => o.logo_url).map((o) => [o.name, o.logo_url!]));
     const checkedLogos = new Map<string, Promise<string | null>>();
     const checkedLogo = (url: string) => {
@@ -145,20 +144,25 @@ export async function syncDirectory(force = false, sourceId?: number) {
         );
       }
     }
-    const [jobs, coursesResult, sectorsResult] = await Promise.all([
-      db.rpc("directory_pending_source_jobs"),
-      db
-        .from("courses")
-        .select("slug,title,summary,matching_notes")
-        .eq("is_active", true)
-        .eq("is_filter_visible", true)
-        .eq("availability_status", "available"),
-      db.from("career_areas").select("slug,title,description").eq("is_active", true),
-    ]);
-    // Slow, crawl-delayed boards must finish their complete snapshot first. The
-    // existing heartbeat will enrich pending jobs on its next run, within its lease.
-    const pending = (Date.now() - startedAt > 45000 ? [] : check(jobs).data) as unknown as DirectoryJob[],
-      courses = check(coursesResult).data,
+    const jobs = await db.rpc("directory_pending_source_jobs");
+    // Slow, crawl-delayed boards finish their complete snapshot before enrichment.
+    const pending = (Date.now() - startedAt > 45000 ? [] : check(jobs).data) as unknown as DirectoryJob[];
+    // Matching notes remain fresh and private, but an empty queue needs no catalogue reads.
+    const [coursesResult, sectorsResult] = pending.length
+      ? await Promise.all([
+          db
+            .from("courses")
+            .select("slug,title,summary,matching_notes")
+            .eq("is_active", true)
+            .eq("is_filter_visible", true)
+            .eq("availability_status", "available"),
+          db.from("career_areas").select("slug,title,description").eq("is_active", true),
+        ])
+      : [
+          { data: [], error: null },
+          { data: [], error: null },
+        ];
+    const courses = check(coursesResult).data,
       sectors = check(sectorsResult).data;
     const enrichedJobs: {
       job: DirectoryJob;

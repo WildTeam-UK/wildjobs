@@ -8,6 +8,10 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("../lib/public-data-cache", () => ({ invalidatePublicData: vi.fn() }));
+vi.mock("../lib/public-organisations", () => ({
+  getCachedOrganisations: async () =>
+    (await mocks.client().from("directory_organisations").select("name,logo_url,website_url")).data,
+}));
 vi.mock("../lib/guide-workflow", () => ({
   recordGuideAdvert: vi.fn(),
   refreshPilotDrafts: vi.fn(),
@@ -39,6 +43,7 @@ beforeEach(() => {
 });
 it("preserves a broken feed, imports the healthy source, and skips AI for an already enriched duplicate", async () => {
   const updates: { table: string; value: unknown }[] = [];
+  const tables: string[] = [];
   const rpc = vi.fn(async (name: string, _args?: unknown) => ({
     data:
       name === "claim_directory_run"
@@ -55,6 +60,7 @@ it("preserves a broken feed, imports the healthy source, and skips AI for an alr
     { id: 2, name: "Healthy board", feed_url: "https://b.example.org/feed", configuration_revision: 1 },
   ];
   function from(table: string) {
+    tables.push(table);
     const result = { data: table === "directory_sources" ? sources : [], error: null };
     const query = {
       select: vi.fn(() => query),
@@ -98,6 +104,8 @@ it("preserves a broken feed, imports the healthy source, and skips AI for an alr
     value: expect.objectContaining({ last_error: "Source HTTP 503" }),
   });
   expect(mocks.ai).not.toHaveBeenCalled();
+  expect(tables).not.toContain("courses");
+  expect(tables).not.toContain("career_areas");
   expect(rpc).toHaveBeenCalledWith(
     "finish_directory_run",
     expect.objectContaining({ p_run_id: 7, p_error: "Unavailable board: Source HTTP 503" }),

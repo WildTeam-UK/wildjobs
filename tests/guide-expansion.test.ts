@@ -210,3 +210,45 @@ it("drops unsupported proposed titles and rechecks the original ten-advert thres
     }),
   );
 });
+
+it("limits evidence correction to one pass and never publishes paragraphs still rejected by independent review", async () => {
+  mocks.parse.mockReset();
+  const usage = { input_tokens: 10, output_tokens: 10 };
+  const sections = ["duties", "entry", "skills", "progression"].map((topic, i) => ({
+    topic,
+    text,
+    excerpt: text,
+    page: (i % 2) + 1,
+  }));
+  mocks.parse
+    .mockResolvedValueOnce({
+      status: "completed",
+      output_parsed: { candidates: [{ slug: "ranger", label: "Ranger", titles: ["Ranger"] }] },
+      usage,
+    })
+    .mockResolvedValueOnce({ status: "completed", output_parsed: { supportedTitleIds: [1] }, usage })
+    .mockResolvedValueOnce({ status: "completed", output_parsed: { sections }, usage })
+    .mockResolvedValueOnce({
+      status: "completed",
+      output_parsed: {
+        supported: ["duties"],
+        issues: [{ topic: "entry", reason: "Unsupported requirement" }],
+      },
+      usage,
+    })
+    .mockResolvedValueOnce({ status: "completed", output_parsed: { sections }, usage })
+    .mockResolvedValueOnce({
+      status: "completed",
+      output_parsed: { supported: ["duties"], issues: [] },
+      usage,
+    });
+  expect(await expandCareerGuides(workspace())).toMatchObject({
+    status: "evidence_review_deferred",
+    unsupportedTopics: ["entry", "skills", "progression"],
+  });
+  expect(mocks.parse).toHaveBeenCalledTimes(6);
+  expect(JSON.parse(mocks.parse.mock.calls[3][0].input).sections[0].sourceUrl).toContain(
+    "nationalcareers.service.gov.uk",
+  );
+  expect(mocks.insert).not.toHaveBeenCalled();
+});
