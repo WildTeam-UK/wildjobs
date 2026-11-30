@@ -18,7 +18,7 @@ export function guideDiscoveryTitles(workspace: Workspace, now = new Date()) {
     const key = normalizeRoleTitle(job.title);
     // Existing matches and explicit staff decisions remain authoritative.
     if (workspace.aliases.some((a) => a.normalized_title === key)) continue;
-    if (matchCareerRole(job.title, job.feed_text, workspace.aliases).status !== "unmatched") continue;
+    if (matchCareerRole(job.title, job.feed_text, workspace.aliases).status === "matched") continue;
     titles.set(key, job.title);
   }
   return [...titles].map(([key, title]) => ({ key, title })).toSorted((a, b) => a.key.localeCompare(b.key));

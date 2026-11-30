@@ -82,7 +82,7 @@ export function eligibleDiscoveredFamily(value: unknown, workspace: Workspace) {
     workspace.jobs
       .filter(
         (job) =>
-          matchCareerRole(job.title, job.feed_text, workspace.aliases).status === "unmatched" &&
+          matchCareerRole(job.title, job.feed_text, workspace.aliases).status !== "matched" &&
           !workspace.aliases.some((alias) => alias.normalized_title === normalizeRoleTitle(job.title)),
       )
       .map((job) => normalizeRoleTitle(job.title)),
@@ -632,7 +632,7 @@ async function expandCareerGuideAttempt(
 }> {
   const unmatched = workspace.jobs.filter(
     (job) =>
-      matchCareerRole(job.title, job.feed_text, workspace.aliases).status === "unmatched" &&
+      matchCareerRole(job.title, job.feed_text, workspace.aliases).status !== "matched" &&
       !workspace.aliases.some((alias) => alias.normalized_title === normalizeRoleTitle(job.title)) &&
       (job.feed_text.trim().length >= 200 ||
         Boolean(job.feed_hash && job.retained_evidence_hash === job.feed_hash)),

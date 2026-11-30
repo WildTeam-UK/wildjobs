@@ -110,6 +110,13 @@ it("assesses every archive title, including singleton titles beyond any top-twen
   expect(guideDiscoveryTitles(w, now)).toHaveLength(251);
   expect(guideDiscoveryTitles(w, now).some((t) => t.key === "trail crew leader")).toBe(true);
 });
+it("assesses related-role review cases such as Project Coordinator rather than silently excluding them", () => {
+  const w = workspace();
+  w.jobs[0] = { ...w.jobs[0], title: "Project Coordinator" };
+  expect(guideDiscoveryTitles(w, now).some((t) => t.key === "project coordinator")).toBe(true);
+  w.aliases = [{ normalized_title: "project coordinator", role_slug: null }];
+  expect(guideDiscoveryTitles(w, now).some((t) => t.key === "project coordinator")).toBe(false);
+});
 it("counts closed adverts older than a year, deduplicates canonical IDs, and preserves staff exclusions", () => {
   const w = workspace();
   const a = assessments(w);
