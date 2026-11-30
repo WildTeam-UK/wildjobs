@@ -2,10 +2,30 @@ import { careerGuideTopics } from "../lib/career-guide-editorial";
 import { expect, it } from "vitest";
 import {
   assembleCareerDraft,
+  assembleCareerAdvice,
   fetchedExcerptExists,
   usableCareerFacts,
   type CareerFact,
 } from "../lib/career-guide-facts";
+
+it("places every verified fact in its reviewed topic without writer-selected IDs", () => {
+  const topics = Object.keys(careerGuideTopics) as (keyof typeof careerGuideTopics)[];
+  const facts = topics.map((topic, i) => ({ ...fact, id: `f${i + 1}`, topic }));
+  const text =
+    "Compare the actual work, the support offered by an employer and the experience you can demonstrate before deciding which opportunity fits your interests, circumstances and next learning goal.";
+  const draft = assembleCareerAdvice(
+    { sections: topics.map((topic) => ({ topic, paragraphs: [text, text] })) },
+    facts,
+  );
+  expect(draft.sections.flatMap((s) => s.paragraphs).filter((p) => p.kind === "fact")).toHaveLength(9);
+  for (const [i, section] of draft.sections.entries()) {
+    expect(section.paragraphs[0].text).toBe(facts[i].text);
+    expect(section.topic).toBe(facts[i].topic);
+    expect(section.paragraphs.slice(1).every((p) => p.kind === "advice" && p.evidence.length === 0)).toBe(
+      true,
+    );
+  }
+});
 const fact: CareerFact = {
   id: "f1",
   topic: "role",

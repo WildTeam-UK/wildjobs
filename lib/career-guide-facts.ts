@@ -42,6 +42,33 @@ export const careerArticleSelectionSchema = z.object({
     .length(9),
 });
 export type CareerArticleSelection = z.infer<typeof careerArticleSelectionSchema>;
+export const careerAdviceSchema = z.object({
+  sections: z
+    .array(z.object({ topic: careerTopic, paragraphs: z.array(z.string().min(160).max(1500)).length(2) }))
+    .length(9),
+});
+
+// Facts keep their reviewed topic and wording. The writer supplies advice only.
+export function assembleCareerAdvice(
+  advice: z.infer<typeof careerAdviceSchema>,
+  facts: readonly CareerFact[],
+): ResearchedCareerDraft {
+  return assembleCareerDraft(
+    {
+      sections: advice.sections.map((section) => {
+        const paragraphs: CareerArticleSelection["sections"][number]["paragraphs"] = [];
+        const topicFacts = facts.filter((f) => f.topic === section.topic);
+        for (let i = 0; i < topicFacts.length; i += 3)
+          paragraphs.push({ kind: "fact", text: "", factIds: topicFacts.slice(i, i + 3).map((f) => f.id) });
+        paragraphs.push(
+          ...section.paragraphs.map((text) => ({ kind: "advice" as const, text, factIds: [] })),
+        );
+        return { topic: section.topic, paragraphs };
+      }),
+    },
+    facts,
+  );
+}
 const normaliseEvidence = (text: string) => text.normalize("NFC").replace(/\s+/gu, " ").trim();
 export { fetchedExcerptExists };
 

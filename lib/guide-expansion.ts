@@ -19,10 +19,10 @@ import { fetchPublicResearchPage } from "./directory-http";
 import { plainText } from "./directory-text";
 import {
   careerFactBankSchema,
-  careerArticleSelectionSchema,
+  careerAdviceSchema,
   usableCareerFacts,
   careerFactCoverageIssues,
-  assembleCareerDraft,
+  assembleCareerAdvice,
 } from "./career-guide-facts";
 import type { Json } from "./supabase/database.types";
 
@@ -467,7 +467,7 @@ export async function researchCareerGuide(
         store: false,
         instructions:
           careerEditorialBrief +
-          " For each factual paragraph set kind=fact, text to an EMPTY STRING, and select 1–3 supplied factIds from that same topic. The application inserts their independently verified wording and citations. Never paraphrase, expand or repeat a selected fact; never put factual requirements in advice. For advice use kind=advice, write the useful paragraph in text and set factIds to an empty array. Use one fact paragraph plus two practical occupation-specific advice paragraphs in most topics, and make the overall guide comprehensive. The selected factIds MUST collectively use at least TWO different sourceHosts listed on the verified facts. A one-host article cannot publish. Sources/evidence fields are not part of this article selection format." +
+          " Write exactly TWO practical, occupation-specific ADVICE paragraphs of roughly 70–100 words for EACH of the nine topics. Return paragraph text strings only. Application code will insert ALL the independently verified facts under their approved topics, with their original wording and citations. Do not repeat those facts, choose fact IDs, supply citations, or introduce factual requirements in advice. Build on the supplied research with concrete decisions, examples and useful next steps. Advice must be clearly labelled Our suggested approach. The complete guide (verified facts plus your advice) must be comprehensive, without repetitive filler." +
           (attempt
             ? " This is the ONE correction pass. Resolve the specific fact and editorial issues while preserving substantive breadth and detail. Do not make the draft shorter to pass fact checking."
             : ""),
@@ -484,20 +484,20 @@ export async function researchCareerGuide(
           previous,
           issues,
         }),
-        text: { format: zodTextFormat(careerArticleSelectionSchema, "comprehensive_career_guide") },
+        text: { format: zodTextFormat(careerAdviceSchema, "comprehensive_career_advice") },
       },
       requestOptions(),
     );
     countUsage(drafted);
-    const parsed = careerArticleSelectionSchema.safeParse(drafted.output_parsed);
+    const parsed = careerAdviceSchema.safeParse(drafted.output_parsed);
     if (drafted.status !== "completed" || !parsed.success)
       return { status: "incomplete_comprehensive_draft", slug: family.slug, inputTokens, outputTokens };
     try {
-      previous = assembleCareerDraft(parsed.data, facts);
+      previous = assembleCareerAdvice(parsed.data, facts);
     } catch (error) {
       issues = [
         error instanceof z.ZodError
-          ? "Removing repeated factual passages left incomplete paragraphs; select additional unique same-topic facts and substantive advice"
+          ? "The article has incomplete or oversized paragraphs; supply two substantive advice paragraphs for every topic"
           : error instanceof Error
             ? error.message
             : "Article fact selection is invalid",
@@ -560,10 +560,10 @@ export async function researchCareerGuide(
     // those facts before correction, so the writer cannot simply select them again.
     if (review) {
       const revoked = new Set(
-        parsed.data.sections.flatMap((section) =>
+        sections.flatMap((section) =>
           section.paragraphs.flatMap((p, index) =>
             p.kind === "fact" && !review.approvedParagraphIds.includes(`${section.topic}:${index}`)
-              ? p.factIds
+              ? facts.filter((f) => f.topic === section.topic && p.text.includes(f.text)).map((f) => f.id)
               : [],
           ),
         ),

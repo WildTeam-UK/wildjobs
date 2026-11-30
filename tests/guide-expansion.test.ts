@@ -32,6 +32,7 @@ import {
   occupationCohorts,
   researchCareerGuide,
 } from "../lib/guide-expansion";
+import { assembleCareerAdvice } from "../lib/career-guide-facts";
 import { pilotGuides } from "../lib/guide-content";
 import { rangerGuide } from "../lib/ranger-guide-content";
 import {
@@ -87,22 +88,21 @@ function fixtureResearch() {
   return { facts, ids };
 }
 function selectArticle(draft: ResearchedCareerDraft) {
-  const { ids } = fixtureResearch();
   return {
     sections: draft.sections.map((s) => ({
       topic: s.topic,
-      paragraphs: s.paragraphs.map((p) => ({
-        kind: p.kind,
-        text: p.kind === "fact" ? "" : p.text,
-        factIds: p.kind === "fact" ? (ids.get(p.text) ?? ["f99"]) : [],
-      })),
+      paragraphs: s.paragraphs
+        .filter((p) => p.kind === "advice")
+        .slice(0, 2)
+        .map((p) => p.text),
     })),
   };
 }
 const approved = () => ({
-  approvedParagraphIds: comprehensiveDraft().sections.flatMap((s) =>
-    s.paragraphs.map((_, i) => `${s.topic}:${i}`),
-  ),
+  approvedParagraphIds: assembleCareerAdvice(
+    selectArticle(comprehensiveDraft()),
+    fixtureResearch().facts,
+  ).sections.flatMap((s) => s.paragraphs.map((_, i) => `${s.topic}:${i}`)),
   comprehensive: true,
   issues: [],
 });
@@ -157,7 +157,7 @@ beforeEach(() => {
               ? mocks.factRepair()
               : name === "career_fact_verification"
                 ? mocks.factReview()
-                : name === "comprehensive_career_guide"
+                : name === "comprehensive_career_advice"
                   ? selectArticle(mocks.draft())
                   : name === "career_editorial_and_evidence_review"
                     ? mocks.review()
@@ -259,8 +259,8 @@ it("cannot pad a thin guide with nine headings, live modules or copied paragraph
     })),
   }));
   mocks.draft.mockReturnValue(draft);
-  expect(await expandCareerGuides(workspace())).toMatchObject({ status: "editorial_review_deferred" });
-  expect(mocks.draft).toHaveBeenCalledTimes(2);
+  expect(await expandCareerGuides(workspace())).toMatchObject({ status: "incomplete_comprehensive_draft" });
+  expect(mocks.draft).toHaveBeenCalledTimes(1);
   expect(mocks.review).not.toHaveBeenCalled();
   expect(mocks.insert).not.toHaveBeenCalled();
 });
@@ -288,7 +288,7 @@ it("retains the complete guide and repeats independent review after one correcti
   expect(mocks.review).toHaveBeenCalledTimes(2);
   expect(careerGuideEditorialIssues(mocks.insert.mock.calls[0][0].content)).toEqual([]);
   const repair = mocks.parse.mock.calls.filter(
-    ([r]) => r.text.format.name === "comprehensive_career_guide",
+    ([r]) => r.text.format.name === "comprehensive_career_advice",
   )[1][0];
   expect(JSON.parse(repair.input).issues).toContain("Unclear application example");
 });
@@ -300,7 +300,7 @@ it("revokes a factual paragraph rejected by final review before the correction a
   expect(mocks.insert).not.toHaveBeenCalled();
   expect(mocks.review).toHaveBeenCalledTimes(1);
   const repair = mocks.parse.mock.calls.filter(
-    ([r]) => r.text.format.name === "comprehensive_career_guide",
+    ([r]) => r.text.format.name === "comprehensive_career_advice",
   )[1][0];
   const removed = fixtureResearch().ids.get(
     comprehensiveDraft().sections.find((s) => s.topic === "entry")!.paragraphs[0].text,
@@ -446,7 +446,7 @@ it("repairs missing research once and independently verifies the corrected facts
 it("gives the writer source-host metadata so it can actually meet the two-source rule", async () => {
   await expandCareerGuides(workspace());
   const request = mocks.parse.mock.calls.find(
-    ([r]) => r.text.format.name === "comprehensive_career_guide",
+    ([r]) => r.text.format.name === "comprehensive_career_advice",
   )![0];
   const facts = JSON.parse(request.input).verifiedFacts;
   expect(new Set(facts.flatMap((f: { sourceHosts: string[] }) => f.sourceHosts)).size).toBeGreaterThanOrEqual(
