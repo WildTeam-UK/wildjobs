@@ -71,6 +71,7 @@ export async function previewCareerGuide(slug: string) {
     { slug, label: guide.accent, titles: [guide.accent] },
     {
       sourceUrls: guide.sources.map((source) => source.url),
+      includeRejectedContent: true,
     },
   );
 }

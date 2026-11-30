@@ -97,7 +97,10 @@ it("exercises the same research engine in authenticated preview mode without pub
   expect(result.headers.get("cache-control")).toBe("no-store");
   expect(mocks.research).toHaveBeenCalledWith(
     { slug: "ecologist", label: "Ecologist", titles: ["Ecologist"] },
-    { sourceUrls: ["https://nationalcareers.service.gov.uk/job-profiles/ecologist"] },
+    {
+      sourceUrls: ["https://nationalcareers.service.gov.uk/job-profiles/ecologist"],
+      includeRejectedContent: true,
+    },
   );
   expect(mocks.publish).not.toHaveBeenCalled();
   expect(mocks.expand).not.toHaveBeenCalled();

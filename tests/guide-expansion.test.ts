@@ -273,7 +273,11 @@ it("rejects long generic filler when editorial review fails despite complete fac
 });
 it("retains the complete guide and repeats independent review after one correction", async () => {
   mocks.review
-    .mockReturnValueOnce({ ...approved(), approvedParagraphIds: [], issues: ["Unsupported qualifications"] })
+    .mockReturnValueOnce({
+      ...approved(),
+      approvedParagraphIds: approved().approvedParagraphIds.filter((id) => id !== "applications:0"),
+      issues: ["Unclear application example"],
+    })
     .mockReturnValueOnce(approved());
   expect(await expandCareerGuides(workspace())).toMatchObject({ status: "published" });
   expect(mocks.draft).toHaveBeenCalledTimes(2);
@@ -282,15 +286,24 @@ it("retains the complete guide and repeats independent review after one correcti
   const repair = mocks.parse.mock.calls.filter(
     ([r]) => r.text.format.name === "comprehensive_career_guide",
   )[1][0];
-  expect(JSON.parse(repair.input).issues).toContain("Unsupported qualifications");
+  expect(JSON.parse(repair.input).issues).toContain("Unclear application example");
 });
-it("never bypasses an unsupported factual paragraph after its one correction", async () => {
+it("revokes a factual paragraph rejected by final review before the correction attempt", async () => {
   const review = approved();
   review.approvedParagraphIds = review.approvedParagraphIds.filter((id) => id !== "entry:0");
   mocks.review.mockReturnValue(review);
   expect(await expandCareerGuides(workspace())).toMatchObject({ status: "editorial_review_deferred" });
   expect(mocks.insert).not.toHaveBeenCalled();
-  expect(mocks.review).toHaveBeenCalledTimes(2);
+  expect(mocks.review).toHaveBeenCalledTimes(1);
+  const repair = mocks.parse.mock.calls.filter(
+    ([r]) => r.text.format.name === "comprehensive_career_guide",
+  )[1][0];
+  const removed = fixtureResearch().ids.get(
+    comprehensiveDraft().sections.find((s) => s.topic === "entry")!.paragraphs[0].text,
+  )!;
+  expect(JSON.parse(repair.input).verifiedFacts.some((f: { id: string }) => removed.includes(f.id))).toBe(
+    false,
+  );
 });
 it("rejects fabricated excerpts and advice that disguises factual requirements", async () => {
   const draft = comprehensiveDraft();
@@ -390,6 +403,19 @@ it("can run real-engine verification without any family insert or publication si
   const result = await researchCareerGuide({ slug: "ranger", label: "Ranger", titles: ["Ranger"] });
   expect(result.status).toBe("ready");
   expect(result.editorialReview).toMatchObject({ comprehensive: true });
+  expect(mocks.insert).not.toHaveBeenCalled();
+  expect(mocks.publish).not.toHaveBeenCalled();
+});
+
+it("cannot assemble an article when independent fact review rejects essential research", async () => {
+  mocks.factReview.mockReturnValue({
+    approvedFactIds: fixtureResearch()
+      .facts.filter((f) => f.topic !== "entry")
+      .map((f) => f.id),
+    issues: ["Unsupported entry-route claims"],
+  });
+  expect(await expandCareerGuides(workspace())).toMatchObject({ status: "insufficient_verified_research" });
+  expect(mocks.draft).not.toHaveBeenCalled();
   expect(mocks.insert).not.toHaveBeenCalled();
   expect(mocks.publish).not.toHaveBeenCalled();
 });
