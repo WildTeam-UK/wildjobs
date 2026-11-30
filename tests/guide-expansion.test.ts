@@ -17,7 +17,12 @@ vi.mock("../lib/supabase/trusted", () => ({
   createTrustedClient: () => ({ from: () => ({ insert: mocks.insert }) }),
 }));
 vi.mock("../lib/guide-workflow", () => ({ autoPublishEligibleGuides: mocks.publish }));
-import { expandCareerGuides, eligibleDiscoveredFamily, isGuideResearchUrl } from "../lib/guide-expansion";
+import {
+  expandCareerGuides,
+  eligibleDiscoveredFamily,
+  isGuideResearchUrl,
+  guideResearchUrls,
+} from "../lib/guide-expansion";
 import { pilotGuides } from "../lib/guide-content";
 import type { guideWorkspace } from "../lib/guide-workflow";
 const text =
@@ -279,9 +284,30 @@ it("corrects a factually supported single-source draft before publishing and ind
     expect.objectContaining({
       content: expect.objectContaining({
         sources: expect.arrayContaining([
-          expect.objectContaining({ url: expect.stringContaining("greenjobsfornature.org") }),
+          expect.objectContaining({ url: expect.stringContaining("skillsengland.education.gov.uk") }),
         ]),
       }),
     }),
   );
+});
+
+it("prioritises distinct authoritative HTML source hosts and keeps verified source hints independent of occupation eligibility", () => {
+  const urls = guideResearchUrls(
+    [
+      "https://nationalcareers.service.gov.uk/job-profiles/countryside-ranger",
+      "https://nationalcareers.service.gov.uk/job-profiles/countryside-officer",
+      "https://lantra.co.uk/careers/ranger.pdf",
+      "https://greenjobsfornature.org/careers/ranger/",
+    ],
+    "ranger",
+  );
+  expect(urls.slice(0, 3).map((url) => new URL(url).hostname)).toEqual([
+    "nationalcareers.service.gov.uk",
+    "skillsengland.education.gov.uk",
+    "greenjobsfornature.org",
+  ]);
+  expect(urls.some((url) => url.endsWith(".pdf"))).toBe(false);
+  expect(guideResearchUrls(["https://greenjobsfornature.org/careers/new-role/"], "new-role")).toEqual([
+    "https://greenjobsfornature.org/careers/new-role/",
+  ]);
 });
