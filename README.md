@@ -22,7 +22,7 @@ Run `pnpm check` for formatting, types, lint, unit tests and a production build.
 
 Function packaging and its comparison with WildNews are documented in [function bundle optimisation](docs/FUNCTION_BUNDLES.md). After a build, `pnpm analyze:functions` reports the largest traced server files without contacting services.
 
-Public directory rows, guide history and supporting catalogues use the Next.js Data Cache with a one-hour refresh interval. Only anonymous public-key reads are cached; private account state and guide approval evidence stay fresh. Imports that change canonical cards (including possible partial writes), source changes, guide publication, role mappings, course visibility, logo changes and employer publication invalidate the public data tag. Job closing deadlines are checked on every request. See [egress optimisation and verification](docs/EGRESS_OPTIMISATION.md).
+Public directory rows, guide history and supporting catalogues use the Next.js Data Cache with a six-hour fallback refresh interval. Only anonymous public-key reads are cached; private account state and guide approval evidence stay fresh. Imports that change canonical cards (including possible partial writes), source changes, guide publication, role mappings, course visibility, logo changes and employer publication invalidate the public data tag. Job closing deadlines are checked on every request. See [egress optimisation and verification](docs/EGRESS_OPTIMISATION.md).
 
 ## Feed to card
 

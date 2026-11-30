@@ -2,7 +2,7 @@ import "server-only";
 import { revalidateTag, unstable_cache } from "next/cache";
 
 export const PUBLIC_DATA_TAG = "wildjobs-public-data-v1";
-export const PUBLIC_DATA_SECONDS = 3600;
+export const PUBLIC_DATA_SECONDS = 21600;
 // Cache pages, not an ever-growing directory or evidence dataset in one item.
 export const PUBLIC_DATA_PAGE_SIZE = 200;
 
