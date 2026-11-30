@@ -21,7 +21,7 @@ export const researchedCareerDraftSchema = z.object({
         paragraphs: z
           .array(
             z.object({
-              text: z.string().min(80).max(2400),
+              text: z.string().min(40).max(2400),
               kind: z.enum(["fact", "advice"]),
               evidence: z
                 .array(

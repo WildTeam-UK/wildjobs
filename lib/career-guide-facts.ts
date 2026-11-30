@@ -86,29 +86,36 @@ export function assembleCareerDraft(
   return researchedCareerDraftSchema.parse({
     sections: selection.sections.map((section) => ({
       topic: section.topic,
-      paragraphs: section.paragraphs.map((p) => {
-        if (p.kind === "advice") {
-          if (p.factIds.length) throw new Error("Advice cannot disguise selected facts");
-          let text = p.text
-            .trim()
-            .replace(/^\*\*(Our (?:suggested approach|suggestion)):?\*\*:?[ \t]*/i, "$1: ");
-          if (!/^Our suggest(?:ed approach|ion)\b/.test(text)) text = `Our suggested approach: ${text}`;
-          return { text, kind: p.kind, evidence: [] };
-        }
-        if (p.text.trim() || !p.factIds.length)
-          throw new Error("Factual paragraphs must select verified facts only");
-        const selected = p.factIds.map((id) => {
-          const fact = facts.find((f) => f.id === id && f.topic === section.topic);
-          if (!fact || used.has(id)) throw new Error("Unknown, repeated or wrong-topic career fact");
-          used.add(id);
-          return fact;
-        });
-        return {
-          text: selected.map((f) => f.text).join(" "),
-          kind: p.kind,
-          evidence: selected.flatMap((f) => f.evidence),
-        };
-      }),
+      paragraphs: section.paragraphs
+        .map((p) => {
+          if (p.kind === "advice") {
+            if (p.factIds.length) throw new Error("Advice cannot disguise selected facts");
+            let text = p.text
+              .trim()
+              .replace(/^\*\*(Our (?:suggested approach|suggestion)):?\*\*:?[ \t]*/i, "$1: ");
+            if (!/^Our suggest(?:ed approach|ion)\b/.test(text)) text = `Our suggested approach: ${text}`;
+            return { text, kind: p.kind, evidence: [] };
+          }
+          // Discard any writer-supplied factual wording. Only approved bank text is rendered.
+          if (!p.factIds.length)
+            throw new Error(`Factual paragraph in ${section.topic} selected no verified facts`);
+          const selected = [...new Set(p.factIds)].flatMap((id) => {
+            const fact = facts.find((f) => f.id === id);
+            if (!fact) throw new Error(`Unknown career fact ${id}`);
+            if (fact.topic !== section.topic)
+              throw new Error(`Career fact ${id} belongs to ${fact.topic}, not ${section.topic}`);
+            if (used.has(id)) return [];
+            used.add(id);
+            return [fact];
+          });
+          if (!selected.length) return null;
+          return {
+            text: selected.map((f) => f.text).join(" "),
+            kind: p.kind,
+            evidence: selected.flatMap((f) => f.evidence),
+          };
+        })
+        .filter((p) => p !== null),
     })),
   });
 }

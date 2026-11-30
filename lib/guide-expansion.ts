@@ -494,8 +494,14 @@ export async function researchCareerGuide(
       return { status: "incomplete_comprehensive_draft", slug: family.slug, inputTokens, outputTokens };
     try {
       previous = assembleCareerDraft(parsed.data, facts);
-    } catch {
-      issues = ["Article must use unique, same-topic verified fact IDs without adding factual text"];
+    } catch (error) {
+      issues = [
+        error instanceof z.ZodError
+          ? "Removing repeated factual passages left incomplete paragraphs; select additional unique same-topic facts and substantive advice"
+          : error instanceof Error
+            ? error.message
+            : "Article fact selection is invalid",
+      ];
       continue;
     }
     sections = previous.sections;
@@ -741,7 +747,7 @@ async function expandCareerGuideAttempt(
     };
   family = reviewed;
 
-  const researched = await researchCareerGuide(family, { deadline });
+  const researched = await researchCareerGuide(family, { deadline, includeRejectedContent: dryRun });
   inputTokens += researched.inputTokens;
   outputTokens += researched.outputTokens;
   if (researched.status !== "ready" || !researched.content || !researched.researchEvidence)
