@@ -23,6 +23,7 @@ beforeAll(async () => {
   ])
     await db.exec(await migration(name));
   await db.exec((await migration("20261129111819_background_guide_automation")).split("-- Hourly cheap")[0]);
+  await db.exec(await migration("20261130140403_complete_career_guide_backlog"));
   await db.exec(
     "grant all on public.directory_jobs,public.directory_organisations,public.directory_settings,public.directory_runs,public.directory_saved_jobs to service_role;grant usage,select on all sequences in schema public to service_role;",
   );
@@ -54,7 +55,7 @@ it("persists idle detection, excludes overlapping workers, retries failures and 
   expect(await finish("00000000-0000-0000-0000-000000000000")).toBe(false);
   expect(await finish(first.lease, false)).toBe(true);
   const retry = (await claim())!;
-  expect(retry.discover).toBe(false);
+  expect(retry.discover).toBe(true);
   await finish(retry.lease);
   expect(await claim()).toBeNull();
   await db.exec(
@@ -63,6 +64,44 @@ it("persists idle detection, excludes overlapping workers, retries failures and 
   const nextDay = (await claim())!;
   expect(nextDay.discover).toBe(true);
   await finish(nextDay.lease);
+});
+it("resumes pending classifications and candidates, respects retry dates, and detects changes to old archive jobs", async () => {
+  await db.exec(
+    "update private.directory_guide_automation set lease_id=null,lease_until=null,completed_hash=private.directory_guide_input_hash('" +
+      catalogue +
+      "'),discovery_at=now(),last_result='{}'",
+  );
+  expect(await claim()).toBeNull();
+  await db.exec(
+    "insert into public.career_guide_backlog(slug,label,title_keys,adverts,employers,evidence_hash,status,reason) values('lawyer','Lawyer',array['attorney'],10,2,'fixture','eligible','Awaiting research')",
+  );
+  const pending = (await claim())!;
+  expect(pending).not.toBeNull();
+  await finish(pending.lease);
+  await db.exec(
+    "update public.career_guide_backlog set status='deferred',next_attempt_at=now()+interval '6 hours',reason='Sources unavailable'",
+  );
+  expect(await claim()).toBeNull();
+  await db.exec('update private.directory_guide_automation set last_result=\'{"backlog":{"unassessed":4}}\'');
+  const resume = (await claim())!;
+  expect(resume).not.toBeNull();
+  await finish(resume.lease);
+  await db.exec(
+    "insert into public.directory_jobs(feed_id,slug,source_url,title,organisation_name,feed_text,feed_hash,summary,location_text,salary_text,posted_at) values('old-job','old-job','https://example.invalid/old','Attorney','Nature Trust','Legal conservation work','old-hash','Legal work','Exeter','Not stated','2020-01-01')",
+  );
+  const old = (await claim())!;
+  expect(old).not.toBeNull();
+  await finish(old.lease);
+  await db.exec("update public.directory_jobs set salary_text='£40000' where feed_id='old-job'");
+  const changed = (await claim())!;
+  expect(changed).not.toBeNull();
+  await finish(changed.lease);
+  await db.exec("set role anon");
+  await expect(db.query("select * from public.career_guide_backlog")).rejects.toThrow(/permission denied/);
+  await expect(db.query("select * from public.career_guide_title_assessments")).rejects.toThrow(
+    /permission denied/,
+  );
+  await db.exec("reset role");
 });
 it("detects relevant job, evidence and alias changes without reacting to observation timestamps", async () => {
   await db.exec(

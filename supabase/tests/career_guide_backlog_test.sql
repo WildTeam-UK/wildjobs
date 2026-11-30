@@ -1,0 +1,32 @@
+begin;
+select no_plan();
+set local role service_role;
+insert into public.career_guide_title_assessments(normalized_title,family_slug,family_label,disposition,reason)
+ values('test attorney','test-lawyer','Test Lawyer','occupation','Explicit legal occupation');
+insert into public.career_guide_backlog(slug,label,title_keys,adverts,employers,evidence_hash,status,reason)
+ values('test-lawyer','Test Lawyer',array['test attorney'],10,2,'fixture','eligible','Awaiting research');
+select is((select count(*) from public.career_guide_backlog where slug='test-lawyer'),1::bigint,'Service worker persists qualifying occupations');
+reset role;
+set local role anon;
+select throws_ok($$select * from public.career_guide_backlog$$,'42501',null,'Visitors cannot read unpublished occupation backlog');
+select throws_ok($$select * from public.career_guide_title_assessments$$,'42501',null,'Visitors cannot read private title assessments');
+reset role;
+set local role authenticated;
+select throws_ok($$update public.career_guide_backlog set status='published'$$,'42501',null,'Candidate accounts cannot alter publication state');
+reset role;
+update private.directory_guide_automation set completed_hash=private.directory_guide_input_hash(repeat('a',64)),lease_id=null,lease_until=null,discovery_at=now(),last_result='{}';
+set local role service_role;
+select isnt(public.claim_directory_guide_refresh(repeat('a',64)),null::jsonb,'Pending occupation wakes worker without waiting for another day');
+reset role;
+update private.directory_guide_automation set lease_id=null,lease_until=null;
+update public.career_guide_backlog set status='deferred',next_attempt_at=now()+interval '6 hours';
+update private.directory_guide_automation set completed_hash=private.directory_guide_input_hash(repeat('a',64)),last_result='{}';
+set local role service_role;
+select is(public.claim_directory_guide_refresh(repeat('a',64)),null::jsonb,'Unchanged archive with only backed-off failures stays idle');
+reset role;
+update private.directory_guide_automation set last_result='{"backlog":{"unassessed":4}}';
+set local role service_role;
+select isnt(public.claim_directory_guide_refresh(repeat('a',64)),null::jsonb,'Unassessed titles resume even without new jobs');
+reset role;
+select * from finish();
+rollback;

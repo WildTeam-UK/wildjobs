@@ -31,7 +31,30 @@ import {
   guideResearchUrls,
   occupationCohorts,
   researchCareerGuide,
+  processCareerGuideCandidate,
 } from "../lib/guide-expansion";
+it("reviews every title in a large queued family in bounded batches without a hidden title cap", async () => {
+  const w = workspace(160);
+  w.jobs = w.jobs.map((job, i) => ({
+    ...job,
+    title: `Ranger area ${i}`,
+    posted_at: "2020-01-01",
+    is_active: false,
+  }));
+  mocks.grouping.mockImplementation(() => {
+    const request = mocks.parse.mock.calls.at(-1)![0];
+    return { supportedTitleIds: JSON.parse(request.input).family.titles.map((t: { id: number }) => t.id) };
+  });
+  expect(
+    await processCareerGuideCandidate(
+      w,
+      { slug: "ranger", label: "Ranger", titles: w.jobs.map((j) => j.title) },
+      Date.now() + 260000,
+    ),
+  ).toMatchObject({ status: "published", adverts: 160, employers: 2 });
+  expect(mocks.grouping).toHaveBeenCalledTimes(2);
+  expect(mocks.insert.mock.calls[0][0].title_keys).toHaveLength(160);
+});
 import { assembleCareerAdvice } from "../lib/career-guide-facts";
 import { pilotGuides } from "../lib/guide-content";
 import { rangerGuide } from "../lib/ranger-guide-content";

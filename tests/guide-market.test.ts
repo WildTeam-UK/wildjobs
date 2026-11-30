@@ -71,6 +71,17 @@ describe("canonical ecologist matching", () => {
   });
 });
 describe("guide evidence and salary samples", () => {
+  it("qualifies an occupation from the full archive while salary statistics remain recent", () => {
+    const archive = Array.from({ length: 10 }, (_, i) =>
+      job(i, { posted_at: "2023-01-01T00:00:00Z", is_active: false }),
+    );
+    const market = buildGuideMarket([...archive, archive[0], job(99, { merged_into: 0 })], scope, [], now);
+    expect(market.draftEligible).toBe(true);
+    expect(market.evidence).toHaveLength(10);
+    expect(market.evidenceEmployers).toBe(2);
+    expect(market.history).toHaveLength(0);
+    expect(market.salaryMedian).toBeNull();
+  });
   it("counts canonical vacancies once and keeps expired jobs in history", () => {
     const expired = job(2, { is_active: false });
     const market = buildGuideMarket(

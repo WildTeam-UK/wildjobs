@@ -1,6 +1,28 @@
 import type { Database, Json } from "./supabase/database.types";
 
 type Table<Row, Insert> = { Row: Row; Insert: Insert; Update: Partial<Insert>; Relationships: [] };
+export type GuideTitleAssessment = {
+  normalized_title: string;
+  family_slug: string | null;
+  family_label: string | null;
+  disposition: "occupation" | "ambiguous" | "not_job";
+  reason: string;
+  assessed_at: string;
+};
+export type GuideBacklogEntry = {
+  slug: string;
+  label: string;
+  title_keys: string[];
+  adverts: number;
+  employers: number;
+  evidence_hash: string;
+  status: "below_threshold" | "eligible" | "deferred" | "published";
+  reason: string;
+  attempts: number;
+  last_attempt_at: string | null;
+  next_attempt_at: string;
+  updated_at: string;
+};
 export type GuideRevision = {
   id: number;
   guide_slug: string;
@@ -14,6 +36,15 @@ export type GuideRevision = {
 export type DatabaseWithGuides = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Tables" | "Functions"> & {
     Tables: Database["public"]["Tables"] & {
+      career_guide_title_assessments: Table<
+        GuideTitleAssessment,
+        Omit<GuideTitleAssessment, "assessed_at"> & { assessed_at?: string }
+      >;
+      career_guide_backlog: Table<
+        GuideBacklogEntry,
+        Omit<GuideBacklogEntry, "attempts" | "last_attempt_at" | "next_attempt_at" | "updated_at"> &
+          Partial<Pick<GuideBacklogEntry, "attempts" | "last_attempt_at" | "next_attempt_at" | "updated_at">>
+      >;
       employer_profiles: Table<
         { organisation_name: string; slug: string; content: Json; researched_at: string },
         never

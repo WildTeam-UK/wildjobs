@@ -1,5 +1,19 @@
 # Maintaining the guides
 
+## Complete archive discovery and durable backlog · 30 November 2026
+
+Eligibility now uses the entire canonical live/archived advert collection, including closed adverts older than one year. Ten distinct detailed adverts and two named employers are still required. Retained originals must match the current feed hash; merged duplicates, future-dated jobs and staff exclusions cannot manufacture eligibility. Recent market and salary statistics retain their separately labelled rolling twelve-month window. Evidence fingerprints include older qualifying records, so later edits invalidate stale approval evidence.
+
+The former top-twenty word-cohort discovery and one-publication-per-day limit were incomplete implementations and are superseded. Hourly maintenance now assesses every unmatched normalized title, including singleton occupations, in resumable batches. `career_guide_title_assessments` records each title's occupation, ambiguity or non-job reason. Known occupations are supplied to subsequent batches to group spelling, seniority and specialism variants consistently. Existing matches and explicit staff decisions remain authoritative; existing ambiguous-match cases remain visible in the staff role-review list.
+
+`career_guide_backlog` records each proposed occupation's exact title keys, all-archive counts, evidence fingerprint, state, attempts, last outcome and retry date. The staff guide page displays the backlog and assessment coverage. A numeric threshold creates a candidate, not permission to publish: a separate reviewer checks every exact title in bounded batches, counts are recomputed after rejected titles are removed, and the same comprehensive research/factual/editorial checks govern publication. Application code inserts all approved facts under their reviewed topics; the writer supplies advice, without selecting or rewriting factual passages.
+
+The existing durable worker lease prevents overlap. Pending assessment batches and due occupations wake the next worker without waiting a day, even with unchanged job inputs. Each invocation has a bounded time budget and can publish one guide; subsequent invocations continue through the queue. There is no daily publication cap. Failed occupations retain concrete reasons and individual six-hour exponential backoff (maximum 72 hours), so the largest blocked family cannot starve unattempted families. Relevant evidence changes reset a deferred candidate for reassessment. Idle runs still use the cheap database fingerprint rather than downloading the archive or running AI.
+
+Both new tables are service-only with RLS and revoked anonymous/authenticated access. Published guides continue through the existing atomic revision operation, invalidation, dynamic routes, filters, hub and sitemap. No external service or subscription was added.
+
+Verification includes a 250-title interrupted/resumed inventory with no repeated or omitted title, a 160-title independent grouping check, all-archive qualification with recent salary isolation, SQL lease/wakeup/backoff and privacy tests, and the existing publication-flow tests. Live rollout must also complete the real inventory, attempt every currently eligible occupation, record remaining blockers, and check new public pages and the sitemap.
+
 ## Comprehensive career guidance · 30 November 2026
 
 ### Six-guide follow-up and live generator verification

@@ -8,6 +8,7 @@ import { guidePath } from "@/lib/guide-content";
 import { guideName } from "@/lib/guide-seo";
 import { collectGuideEvidence, refreshGuide, reviewRole } from "./actions";
 import { SubmitButton } from "@/components/submit-button";
+import { getGuideDiscoveryBacklog, guideDiscoveryTitles } from "@/lib/guide-discovery-backlog";
 export const maxDuration = 150;
 export const metadata = pageMetadata({
   title: "Manage career guides",
@@ -22,7 +23,15 @@ export default async function GuideAdmin({
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
   await requireStaff();
-  const [workspace, params] = await Promise.all([guideWorkspace(), searchParams]);
+  const [workspace, params, discovery] = await Promise.all([
+    guideWorkspace(),
+    searchParams,
+    getGuideDiscoveryBacklog(),
+  ]);
+  const discoveryTitles = guideDiscoveryTitles(workspace);
+  const unassessed = discoveryTitles.filter(
+    (t) => !discovery.assessments.some((a) => a.normalized_title === t.key),
+  ).length;
   const guideCatalog = workspace.catalogue;
   const roleLabels = Object.fromEntries(
     guideCatalog.filter((g) => g.kind === "career").map((g) => [g.slug, guideName(g)]),
@@ -47,6 +56,66 @@ export default async function GuideAdmin({
           employers, with current research sources. Separately edited drafts are preserved.
         </p>
       </header>
+      <section className="staff-section shell" aria-labelledby="occupation-backlog">
+        <h2 id="occupation-backlog">Automatic occupation backlog</h2>
+        <p>
+          Eligibility uses the entire live and archived collection: 10 distinct detailed canonical adverts
+          from at least 2 named employers. Salary and recent-market figures keep their separate twelve-month
+          window.
+        </p>
+        <p>
+          {discoveryTitles.length - unassessed} of {discoveryTitles.length} unmatched titles assessed ·{" "}
+          {unassessed} awaiting assessment. Existing role matches and staff exclusions are preserved. Each
+          scheduled run continues from saved progress; there is no daily publication cap.
+        </p>
+        {discovery.backlog.length ? (
+          discovery.backlog
+            .toSorted((a, b) => b.adverts - a.adverts)
+            .map((entry) => (
+              <article className="guide-admin-card" key={entry.slug}>
+                <h3>{entry.label}</h3>
+                <p>
+                  {entry.adverts} detailed adverts · {entry.employers} employers ·{" "}
+                  {entry.status.replaceAll("_", " ")}
+                </p>
+                <p>{entry.reason}</p>
+                {entry.last_attempt_at ? (
+                  <p>
+                    Last attempt: {new Date(entry.last_attempt_at).toLocaleString("en-GB")}
+                    {entry.status === "deferred"
+                      ? ` · Next retry: ${new Date(entry.next_attempt_at).toLocaleString("en-GB")}`
+                      : ""}
+                  </p>
+                ) : null}
+                <details>
+                  <summary>Assessed job titles ({entry.title_keys.length})</summary>
+                  <ul>
+                    {entry.title_keys.map((title) => (
+                      <li key={title}>{title}</li>
+                    ))}
+                  </ul>
+                </details>
+              </article>
+            ))
+        ) : (
+          <p>The first full archive assessment will populate this list.</p>
+        )}
+        <details>
+          <summary>
+            Titles held or excluded during assessment (
+            {discovery.assessments.filter((a) => a.disposition !== "occupation").length})
+          </summary>
+          <ul>
+            {discovery.assessments
+              .filter((a) => a.disposition !== "occupation")
+              .map((a) => (
+                <li key={a.normalized_title}>
+                  {a.normalized_title}: {a.reason}
+                </li>
+              ))}
+          </ul>
+        </details>
+      </section>
       <section className="staff-section shell">
         {params.error ? <p role="alert">{params.error}</p> : null}
         {params.published ? (
@@ -66,8 +135,9 @@ export default async function GuideAdmin({
             <article className="guide-admin-card" key={guide.slug}>
               <h2>{guideName(guide)}</h2>
               <p>
-                {market.history.length} distinct adverts · {market.evidence.length} detailed source records ·{" "}
-                {market.employers} employers · {market.current.length} open now
+                {market.history.length} adverts in the last year · {market.evidence.length} detailed records
+                across the archive · {market.evidenceEmployers} evidence employers · {market.current.length}{" "}
+                open now
               </p>
               <p>
                 {guide.kind === "career"

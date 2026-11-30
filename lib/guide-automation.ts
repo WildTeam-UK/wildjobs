@@ -7,11 +7,12 @@ import { autoPublishEligibleGuides, guideWorkspace } from "./guide-workflow";
 import { expandCareerGuides, researchCareerGuide } from "./guide-expansion";
 import { isCareerRoleSlug } from "./career-role-catalog";
 import { guideMatches } from "./guide-market";
+import { maintainGuideDiscovery } from "./guide-discovery-backlog";
 import type { Json } from "./supabase/database.types";
 
 // Code/catalogue changes and daily window/source ageing must also trigger maintenance.
 const catalogueHash = createHash("sha256")
-  .update(JSON.stringify({ version: 10, guideCatalog, roleMatchingVersion }))
+  .update(JSON.stringify({ version: 11, guideCatalog, roleMatchingVersion }))
   .digest("hex");
 export async function runGuideAutomation() {
   const db = createTrustedClient();
@@ -27,24 +28,26 @@ export async function runGuideAutomation() {
     const workspace = await guideWorkspace(true);
     if (!workspace.schemaReady) throw new Error("Guide evidence storage is unavailable.");
     const publication = await autoPublishEligibleGuides(workspace);
-    let expansion: Awaited<ReturnType<typeof expandCareerGuides>> = { status: "not_due" };
+    let backlog: Record<string, unknown> = { status: "not_due" };
     if (discover) {
-      // A failed web/research attempt must not rerun at every feed or hourly check.
+      // Resume the complete durable backlog, rather than rediscovering a top subset.
       try {
-        expansion = await expandCareerGuides(workspace);
+        backlog = await maintainGuideDiscovery(workspace);
       } catch (error) {
         console.warn("Career guide research deferred", {
           name: error instanceof Error ? error.name : "unknown",
           status: typeof error === "object" && error !== null && "status" in error ? error.status : null,
         });
-        expansion = { status: "research_deferred" };
+        // Preserve pending progress so a transient classification error cannot
+        // falsely mark the archive complete for a day.
+        backlog = { status: "research_deferred", unassessed: 1 };
       }
     }
     result = {
       status: "complete",
       published: publication.published,
       deferred: publication.deferred,
-      expansion: expansion as Json,
+      backlog: backlog as Json,
     };
     console.info("Guide maintenance", result);
   } catch (error) {

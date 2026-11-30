@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   workspace: vi.fn(),
   publish: vi.fn(),
   expand: vi.fn(),
+  backlog: vi.fn(),
   research: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
@@ -16,6 +17,7 @@ vi.mock("../lib/guide-expansion", () => ({
   expandCareerGuides: mocks.expand,
   researchCareerGuide: mocks.research,
 }));
+vi.mock("../lib/guide-discovery-backlog", () => ({ maintainGuideDiscovery: mocks.backlog }));
 import { runGuideAutomation } from "../lib/guide-automation";
 import { POST } from "../app/api/automation/guides/route";
 beforeEach(() => {
@@ -27,6 +29,7 @@ beforeEach(() => {
   mocks.workspace.mockResolvedValue({ schemaReady: true, fixture: "one fresh snapshot" });
   mocks.publish.mockResolvedValue({ published: 0, deferred: [] });
   mocks.expand.mockResolvedValue({ status: "no_eligible_family" });
+  mocks.backlog.mockResolvedValue({ status: "up_to_date", unassessed: 0 });
 });
 it("does no workspace, advert or research reads when the durable input fingerprint is unchanged", async () => {
   mocks.rpc.mockResolvedValue({ data: null, error: null });
@@ -34,13 +37,14 @@ it("does no workspace, advert or research reads when the durable input fingerpri
   expect(mocks.workspace).not.toHaveBeenCalled();
   expect(mocks.publish).not.toHaveBeenCalled();
   expect(mocks.expand).not.toHaveBeenCalled();
+  expect(mocks.backlog).not.toHaveBeenCalled();
   expect(mocks.rpc).toHaveBeenCalledTimes(1);
 });
-it("uses a single fresh snapshot and completes the durable lease after publication and daily discovery", async () => {
+it("uses a single fresh snapshot and completes the durable lease after publication and resumable backlog processing", async () => {
   await runGuideAutomation();
   expect(mocks.workspace).toHaveBeenCalledExactlyOnceWith(true);
   expect(mocks.publish).toHaveBeenCalledWith(await mocks.workspace.mock.results[0].value);
-  expect(mocks.expand).toHaveBeenCalledWith(await mocks.workspace.mock.results[0].value);
+  expect(mocks.backlog).toHaveBeenCalledWith(await mocks.workspace.mock.results[0].value);
   expect(mocks.rpc).toHaveBeenLastCalledWith(
     "finish_directory_guide_refresh",
     expect.objectContaining({ p_success: true, p_lease: "lease" }),
@@ -53,6 +57,7 @@ it("does not run research again during an evidence-triggered check on the same d
   }));
   await runGuideAutomation();
   expect(mocks.expand).not.toHaveBeenCalled();
+  expect(mocks.backlog).not.toHaveBeenCalled();
 });
 it("releases failures without consuming the pending evidence fingerprint", async () => {
   mocks.publish.mockRejectedValue(new Error("Temporary publication failure"));
@@ -104,6 +109,7 @@ it("exercises the same research engine in authenticated preview mode without pub
   );
   expect(mocks.publish).not.toHaveBeenCalled();
   expect(mocks.expand).not.toHaveBeenCalled();
+  expect(mocks.backlog).not.toHaveBeenCalled();
   expect(mocks.rpc).not.toHaveBeenCalled();
 });
 it("does not allow preview research for an unknown occupation", async () => {

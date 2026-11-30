@@ -34,20 +34,20 @@ export const getReviewedGuideIndex = cache(async () => {
   });
 });
 
-async function loadGuideJobPage(from: number) {
+async function loadGuideJobPage(from: number, fullArchive = false) {
   // History is canonical vacancies, not source copies. Expired adverts stay in the
   // sample; only the live widget applies the directory's expiry rule.
-  const result = await createPublicClient()
+  let query = createPublicClient()
     .from("directory_jobs")
     .select(
       "id,title,organisation_name,source_url,source_name,sector_slugs,feed_text,salary_text,country_code,hours_type,engagement_type,posted_at,first_seen_at,closes_at,is_active,merged_into,feed_hash,salary_full_time_evidence,salary_evidence_hash",
     )
-    .is("merged_into", null)
-    .or(
+    .is("merged_into", null);
+  if (!fullArchive)
+    query = query.or(
       `posted_at.gte.${guideWindowStart(new Date())},and(is_active.eq.true,closes_at.gt.${new Date().toISOString()})`,
-    )
-    .order("id")
-    .range(from, from + PUBLIC_DATA_PAGE_SIZE - 1);
+    );
+  const result = await query.order("id").range(from, from + PUBLIC_DATA_PAGE_SIZE - 1);
   if (result.error) throw new Error("Guide evidence could not be loaded.");
   return result.data;
 }
@@ -65,7 +65,7 @@ async function collectGuideJobs(load: typeof loadGuideJobPage) {
 
 // Approval and automation must check current evidence, never a public snapshot.
 export async function getFreshGuideJobs() {
-  return collectGuideJobs(loadGuideJobPage);
+  return collectGuideJobs((from) => loadGuideJobPage(from, true));
 }
 
 export const getGuideJobs = cache(async () => {

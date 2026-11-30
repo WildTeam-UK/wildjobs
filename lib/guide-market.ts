@@ -70,9 +70,12 @@ export function buildGuideMarket(
     (j) => new Date(j.posted_at) >= new Date(start) && new Date(j.posted_at) <= now,
   );
   const current = matched.filter((j) => new Date(j.posted_at) <= now && isDirectoryJobLive(j, now));
-  const evidence = history.filter(
+  // Qualification uses the entire canonical archive. Market/salary statistics
+  // deliberately retain their separately labelled rolling twelve-month window.
+  const evidence = matched.filter(
     (j) =>
-      j.feed_text.trim().length >= 200 || Boolean(j.feed_hash && j.retained_evidence_hash === j.feed_hash),
+      new Date(j.posted_at) <= now &&
+      (j.feed_text.trim().length >= 200 || Boolean(j.feed_hash && j.retained_evidence_hash === j.feed_hash)),
   );
   const groups = new Map<RoleMatch["seniority"], number[]>();
   const salaries: number[] = [];
@@ -121,6 +124,7 @@ export function buildGuideMarket(
     history,
     current,
     evidence,
+    evidenceEmployers: evidenceEmployers.size,
     employers: employers.size,
     observedFrom:
       history

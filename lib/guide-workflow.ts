@@ -99,7 +99,7 @@ export function guideEvidence(
   now = new Date(),
 ) {
   const market = buildGuideMarket(jobs, guide, aliases, now);
-  const inputs = market.history
+  const inputs = [...new Map([...market.history, ...market.evidence].map((job) => [job.id, job])).values()]
     .toSorted((a, b) => a.id - b.id)
     .map((job) => ({
       id: job.id,
@@ -132,9 +132,10 @@ export function guideEvidence(
       asOf: now.toISOString(),
       start: market.start,
       observedFrom: market.observedFrom,
-      jobIds: market.history.map((j) => j.id),
+      eligibilityScope: "all-archive",
+      jobIds: inputs.map((j) => j.id),
       qualifiedAdverts: market.evidence.length,
-      employers: market.employers,
+      employers: market.evidenceEmployers,
       salaryCount: market.salaryCount,
       salaryGroups: market.salaryGroups,
       matchingVersion: roleMatchingVersion,
