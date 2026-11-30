@@ -160,8 +160,16 @@ it("researches and publishes a genuinely new tenth-advert family with verified s
   );
 });
 it("never researches below threshold or publishes unfetched or unsupported sources", async () => {
-  expect(await expandCareerGuides(workspace(9))).toEqual({ status: "below_threshold" });
+  expect(await expandCareerGuides(workspace(9))).toMatchObject({ status: "below_threshold" });
   expect(mocks.parse).not.toHaveBeenCalled();
+  mocks.parse.mockReset();
+  mocks.parse
+    .mockResolvedValueOnce({
+      status: "completed",
+      output_parsed: { candidates: [{ slug: "ranger", label: "Ranger", titles: ["Ranger"] }] },
+    })
+    .mockResolvedValueOnce({ status: "completed", output_parsed: { supportedTitleIds: [1] } })
+    .mockResolvedValueOnce({ status: "completed", output_parsed: { candidates: [] } });
   mocks.fetch.mockRejectedValue(new Error("Unavailable source"));
   expect(await expandCareerGuides(workspace())).toMatchObject({ status: "insufficient_sources" });
   expect(mocks.insert).not.toHaveBeenCalled();
@@ -310,4 +318,48 @@ it("prioritises distinct authoritative HTML source hosts and keeps verified sour
   expect(guideResearchUrls(["https://greenjobsfornature.org/careers/new-role/"], "new-role")).toEqual([
     "https://greenjobsfornature.org/careers/new-role/",
   ]);
+});
+
+it("tries a second eligible occupation when the first lacks usable sources, without relaxing publication checks", async () => {
+  const data = workspace();
+  data.jobs = [
+    ...data.jobs,
+    ...data.jobs.map((job) => ({ ...job, id: job.id + 100, title: "Trail Crew Leader" })),
+  ];
+  mocks.parse.mockReset();
+  const usage = { input_tokens: 10, output_tokens: 10 };
+  const candidate = (slug: string, label: string, title: string) => ({
+    status: "completed",
+    output_parsed: { candidates: [{ slug, label, titles: [title] }] },
+    usage,
+  });
+  mocks.parse
+    .mockResolvedValueOnce(candidate("trail-crew-leader", "Trail Crew Leader", "Trail Crew Leader"))
+    .mockResolvedValueOnce({ status: "completed", output_parsed: { supportedTitleIds: [1] }, usage })
+    .mockResolvedValueOnce(candidate("ranger", "Ranger", "Ranger"))
+    .mockResolvedValueOnce({ status: "completed", output_parsed: { supportedTitleIds: [1] }, usage })
+    .mockResolvedValueOnce({
+      status: "completed",
+      output_parsed: {
+        sections: ["duties", "entry", "skills", "progression"].map((topic, i) => ({
+          topic,
+          text,
+          excerpt: text,
+          page: (i % 2) + 1,
+        })),
+      },
+      usage,
+    })
+    .mockResolvedValueOnce({
+      status: "completed",
+      output_parsed: { supported: ["duties", "entry", "skills", "progression"], issues: [] },
+      usage,
+    });
+  mocks.fetch.mockImplementation(async (url: string) => {
+    if (mocks.lookup.mock.calls.length === 1) throw new Error("Source unavailable");
+    return { url, text: `<main>${text.repeat(4)}</main>`, contentType: "text/html" };
+  });
+  expect(await expandCareerGuides(data)).toMatchObject({ status: "published", slug: "ranger", adverts: 10 });
+  expect(mocks.lookup).toHaveBeenCalledTimes(2);
+  expect(JSON.parse(mocks.parse.mock.calls[2][0].input).unavailableFamilies).toEqual(["trail-crew-leader"]);
 });
