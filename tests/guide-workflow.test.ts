@@ -18,7 +18,7 @@ import {
 } from "../lib/guide-workflow";
 import { pilotGuides, sectorGuides } from "../lib/guide-content";
 
-const now = new Date("2026-11-03T12:00:00Z");
+const now = new Date("2026-11-30T12:00:00Z");
 let revisions: GuideRevision[], jobs: GuideJob[];
 let nextId: number;
 let retained: { job_id: number; feed_hash: string; is_detailed: boolean }[];
@@ -138,7 +138,7 @@ it("does not automatically publish a career guide below ten adverts or with over
   jobs = jobs.slice(0, 9);
   expect((await autoPublishEligibleGuides()).published).toBe(0);
   jobs = [...jobs, { ...jobs[0], id: 12 }];
-  vi.setSystemTime(new Date("2027-02-15T12:00:00Z"));
+  vi.setSystemTime(new Date("2027-03-05T12:00:00Z"));
   const result = await autoPublishEligibleGuides();
   expect(result.published).toBe(0);
   expect(result.deferred).toContain("ecologist: research sources need refreshing");
@@ -270,6 +270,20 @@ it("blocks thin stored occupation content from bypassing the generator through h
     matchSlug: "reserve-warden",
     sections: rangerGuide.sections.slice(0, 1),
   };
+  const result = await autoPublishEligibleGuides({
+    schemaReady: true,
+    catalogue: [thin],
+    jobs,
+    aliases: [],
+    revisions: [],
+  });
+  expect(result.published).toBe(0);
+  expect(result.deferred[0]).toContain("substantive occupation guidance");
+  expect(revisions).toEqual([]);
+});
+
+it("does not exempt an original career family from editorial publication requirements", async () => {
+  const thin = { ...pilotGuides[1], sections: pilotGuides[1].sections.slice(0, 1) };
   const result = await autoPublishEligibleGuides({
     schemaReady: true,
     catalogue: [thin],

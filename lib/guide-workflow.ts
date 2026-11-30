@@ -1,5 +1,4 @@
 import { careerGuideEditorialIssues } from "./career-guide-editorial";
-import { isCareerRoleSlug } from "./career-role-catalog";
 import "server-only";
 import { createHash } from "node:crypto";
 import { createTrustedClient } from "./supabase/trusted";
@@ -222,7 +221,7 @@ export async function autoPublishEligibleGuides(snapshot?: Awaited<ReturnType<ty
   for (const definition of workspace.catalogue) {
     // Apply the same evidence minimum to career and sector guides.
     const guide = validateGuideContent(definition);
-    if (guide.kind === "career" && !isCareerRoleSlug(guide.slug)) {
+    if (guide.kind === "career") {
       const editorialIssues = careerGuideEditorialIssues(guide);
       if (editorialIssues.length) {
         deferred.push(`${guide.slug}: ${editorialIssues.join("; ")}`);

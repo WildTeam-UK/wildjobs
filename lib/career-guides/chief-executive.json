@@ -1,0 +1,233 @@
+{
+  "kind": "career",
+  "slug": "chief-executive",
+  "image": "/images/sectors/policy-campaigning.png",
+  "title": "Become a",
+  "accent": "chief executive",
+  "sources": [
+    {
+      "id": "career-source-1",
+      "url": "https://skillsengland.education.gov.uk/apprenticeships/st0480",
+      "title": "Skills England · chief executive careers",
+      "supports": "The role and who it suits; What the work involves; Working conditions and practical realities; Qualifications and routes in; Building relevant experience; Technical and people skills",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "career-source-2",
+      "url": "https://www.ncvo.org.uk/help-and-guidance/governance/responsibilities-for-boards/helping-your-board-meet-their-responsibilities/managing-people/",
+      "title": "NCVO · chief executive careers",
+      "supports": "The role and who it suits; Working conditions and practical realities; Progression and related careers",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "career-source-3",
+      "url": "https://www.acevo.org.uk/reports/recruiting-a-chair-trustees-and-chief-executive/recruiting-a-chair-trustees-and-chief-executive-content/3/",
+      "title": "ACEVO · chief executive careers",
+      "supports": "Technical and people skills; Progression and related careers",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "version": 2,
+  "imageAlt": "Illustration representing people working together for environmental change",
+  "sections": [
+    {
+      "id": "role",
+      "label": "The role and who it suits",
+      "title": "The role and who it suits",
+      "paragraphs": [
+        {
+          "text": "A chief executive is the most senior member of staff in a charity and is responsible for leading the organisation day to day. Chief executives work across small, medium and large organisations in the public, private and third sectors, across a wide range of industries. The chief executive’s role varies with factors such as the charity’s income, size and areas of work.",
+          "sources": ["career-source-2", "career-source-1"]
+        },
+        {
+          "text": "Our suggested approach: Think of the chief executive role as leading an organisation through other people, rather than as simply being its most senior specialist. A conservation charity may work on habitats, species, access, research or campaigning; its chief executive needs to connect that purpose with the organisation’s resources and responsibilities. The balance will differ between organisations, so explore the actual remit rather than relying on the title. Consider whether you are drawn to organisational leadership itself: making difficult choices, explaining them, and being accountable for the consequences. If your strongest motivation is hands-on ecological work, a specialist conservation role may be a better fit, or a route towards leadership that keeps you connected to that work.",
+          "sources": []
+        },
+        {
+          "text": "Our suggestion: Before pursuing a vacancy, read the organisation’s public strategy, annual report and accounts, and recent news. Note what it conserves, who it works with, where its income comes from, and the main challenges it appears to face. Then ask yourself whether you would be motivated to lead the whole organisation, including less visible work such as financial oversight, governance and people management. These materials can help you distinguish a chief executive position from a senior conservation post with a narrower remit. Treat your initial conclusions as questions to check with the organisation, not as assumptions about its internal situation.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "duties",
+      "label": "What the work involves",
+      "title": "What the work involves",
+      "paragraphs": [
+        {
+          "text": "They lead the development and review of operational policies and practices to keep them aligned with organisational needs and sustainable. They lead strategic projects, which may include organisational change, diversification, new products and improving customer experience. They make strategic decisions about resources such as budgets, people and technology, using evidence and insight.",
+          "sources": ["career-source-1"]
+        },
+        {
+          "text": "They lead crisis response, assess risks and opportunities, and seek responsible, ethical solutions for the organisation and its stakeholders. They develop people through talent management, succession planning, workforce design, coaching and mentoring. They report operational progress toward business goals to the board or the organisation’s relevant governance or management structure.",
+          "sources": ["career-source-1"]
+        },
+        {
+          "text": "Our suggested approach: When assessing a conservation chief executive role, look for how strategy connects to practical choices. For example, a proposed expansion of habitat restoration might require decisions about staffing, funding, partnerships, risk and how progress is measured. You would not necessarily make every technical conservation decision yourself; your job is to ensure that the organisation has sound processes and the right expertise to make and review them. Ask how the board receives evidence about delivery and how staff can raise concerns. This helps reveal whether the role is focused on responsible leadership or whether expectations are vague or concentrated in one person.",
+          "sources": []
+        },
+        {
+          "text": "Our suggestion: Prepare to discuss a specific leadership decision rather than listing broad ambitions. A hypothetical example might be balancing a conservation project’s long-term value against uncertain funding and limited staff capacity. Explain how you would seek evidence, hear from affected colleagues and partners, assess risks, make a decision and communicate what happens next. Do not present the example as a real project or claim a result you cannot substantiate. The useful signal is your reasoning: how you connect mission, people, resources and accountability. Adapt the example to the prospective employer’s stated priorities, while making clear what information you would need before deciding.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "working-life",
+      "label": "Working conditions and practical realities",
+      "title": "Working conditions and practical realities",
+      "paragraphs": [
+        {
+          "text": "Senior leaders may work in an office, on site or remotely, adapting to organisational needs. A chief executive often acts as the public face of a charity and represents the organisation externally. The charity’s chair usually line-manages the chief executive, and regular meetings can be used to review progress, offer support and discuss priorities.",
+          "sources": ["career-source-1", "career-source-2"]
+        },
+        {
+          "text": "Our suggested approach: Expect the work pattern to be shaped by the organisation’s needs, not only by desk-based planning. A conservation chief executive might need to engage with staff, trustees, partners, funders or communities in different settings, while also making time for concentrated decision-making. Ask directly about travel, evening or weekend commitments, remote-working arrangements, and how often the role requires presence at particular sites or events. Do not assume that a public-facing role is mostly ceremonial: representing the organisation can involve explaining complex choices and responding thoughtfully when stakeholders disagree.",
+          "sources": []
+        },
+        {
+          "text": "Our suggestion: Explore what support makes the working pattern sustainable. Ask how the chair and chief executive keep in touch, how urgent issues are handled, and what happens when the chief executive is away. If travel or site visits are part of the role, ask about expected frequency and whether the organisation can discuss accessibility needs or practical adjustments. These are reasonable fit questions, not signs of limited commitment. Consider what boundaries you would need to maintain good judgement and energy over time, and whether the organisation’s expectations appear compatible with them. Seek clear answers before treating a stated flexible arrangement as a guarantee of a particular routine.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "entry",
+      "label": "Qualifications and routes in",
+      "title": "Qualifications and routes in",
+      "paragraphs": [
+        {
+          "text": "The Senior Leader apprenticeship standard describes a role with senior management responsibility, with strategic leadership of an area of responsibility. From 1 January 2026, government funding for Level 7 apprenticeships is limited to apprentices aged 16–21 at the start of training, or those under 25 with an EHC plan and/or who have been or are in local authority care; those who started before that date can continue to completion.",
+          "sources": ["career-source-1"]
+        },
+        {
+          "text": "Our suggested approach: Treat chief executive work as a senior leadership destination, not as a role for which one particular degree or training route can be assumed. Build a route from responsibilities you can credibly take on: leading a team or programme, contributing to organisational planning, managing resources, and working with governance or external partners. Conservation expertise can be valuable, but leadership also requires a view across the whole organisation. When reading vacancies, separate essential criteria from desirable ones and check what the employer actually asks for. Do not pay for a qualification simply because it sounds relevant; first compare its cost and content with the role requirements and your existing experience.",
+          "sources": []
+        },
+        {
+          "text": "Our suggestion: If you are considering an apprenticeship, check the specific standard, level, provider, funding rules and your eligibility before making plans. The Senior Leader standard describes strategic responsibility at senior-management level; it should not be treated as a universal entry requirement for chief executives or as a guarantee of appointment. From 1 January 2026, the stated funding limits apply to Level 7 apprenticeships, with different eligibility for certain younger people and those with specified circumstances; confirm your position with an appropriate provider or official guidance. If that route is unavailable or unsuitable, look at employer-based development, relevant vocational learning, or progression through increasing responsibility rather than assuming you must return to full-time university study.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "experience",
+      "label": "Building relevant experience",
+      "title": "Building relevant experience",
+      "paragraphs": [
+        {
+          "text": "Senior leaders work with internal stakeholders including teams, other senior leaders, support functions and project groups; in larger organisations they may be part of a wider specialist team. The Senior Leader standard includes leading transformation projects and acting as a sponsor or ambassador across organisational boundaries; this describes senior-level responsibilities, not an entry-level role.",
+          "sources": ["career-source-1"]
+        },
+        {
+          "text": "Our suggested approach: Build evidence of leadership in stages, including where you are not yet a chief executive. In a conservation organisation, useful opportunities might include coordinating a cross-team project, presenting a delivery plan to senior colleagues, helping evaluate a programme, or taking responsibility for a budget within your remit. Seek projects that expose you to trade-offs between ecological aims, organisational capacity and stakeholder needs. You do not need to buy access to experience or assume unpaid work is necessary: look for stretch tasks in paid employment, volunteering you can realistically sustain, community groups, or projects in adjacent sectors where the leadership challenge is transferable.",
+          "sources": []
+        },
+        {
+          "text": "Our suggestion: Keep a record of your contribution, not just the project title. For each example, note the situation, your authority and limits, the people involved, the choices you helped shape, and what you learned. Be accurate about whether you led, supported or advised. A hypothetical example for interview practice could be coordinating input from conservation staff, finance colleagues and a community partner to revise a project plan; label it as hypothetical and do not present it as real experience. For actual applications, use only verifiable examples and explain how the learning would help you take on broader organisational responsibility.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "skills",
+      "label": "Technical and people skills",
+      "title": "Technical and people skills",
+      "paragraphs": [
+        {
+          "text": "Chief executives need strategic thinking, including horizon scanning and using internal and external information to identify longer-term opportunities and risks. Financial skills include overseeing budgets and financial strategies, using financial data to allocate resources and challenging financial assumptions. They need to lead change, encourage innovation and creativity, and drive continuous improvement.",
+          "sources": ["career-source-1"]
+        },
+        {
+          "text": "They need to communicate a vision clearly and translate it into operational strategies, including through personal presence and storytelling. Chief executives need to influence, negotiate and manage relationships with diverse stakeholders, both internally and externally. A contemporary chief executive may need to be accessible and transparent, while remaining robust and resilient.",
+          "sources": ["career-source-1", "career-source-3"]
+        },
+        {
+          "text": "Our suggested approach: Practise combining conservation purpose with organisational judgement. You might explain how you would compare options for a project by considering evidence, costs, staffing, risk and effects on stakeholders, while recognising where specialist advice is needed. Financial confidence does not mean pretending to know every technical detail: show that you can ask clear questions, examine assumptions and make decisions within your remit. Strengthen communication by translating a complex strategic choice into a concise explanation for staff, trustees or community partners, and by listening for concerns that could change your view.",
+          "sources": []
+        },
+        {
+          "text": "Our suggestion: Use a skills audit tied to real leadership tasks. For example, rate your confidence in interpreting a budget, leading change, giving constructive feedback, handling disagreement, and communicating a direction under uncertainty. Choose one practical development action for each gap, such as asking to present a project update or seeking feedback after a difficult conversation. These actions can be part of existing work and need not involve paid courses. In interviews, describe how you respond when new information challenges an initial plan; the ability to be transparent and resilient is more convincing when linked to a specific, honest example.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "applications",
+      "label": "Preparing a strong application",
+      "title": "Preparing a strong application",
+      "paragraphs": [
+        {
+          "text": "Our suggestion: Build your application around the employer’s stated mission and the responsibilities in the advert. Select a small number of examples that demonstrate organisation-wide thinking: setting direction, using resources responsibly, developing people, working with governance, and building relationships. For each, explain your personal contribution and the evidence of impact without overstating causation. A hypothetical example for structuring an answer might be: “I coordinated a review of a project plan, brought delivery and finance colleagues together, and presented options for a decision.” Do not use that as a claim about your own experience; replace it with a truthful example from your work.",
+          "sources": []
+        },
+        {
+          "text": "Our suggestion: Tailor your supporting statement by making the link between each criterion and a concise example explicit. If the role concerns conservation, show that you understand the organisation’s purpose and can lead the people and systems that support it; avoid relying only on personal passion or technical knowledge. Prepare for questions about difficult decisions, board relationships, financial trade-offs and responding to challenge. Before interview, identify what you genuinely need to know about delegated authority, current priorities and support. Ask questions that help you assess mutual fit, and do not imply you have secured outcomes or qualifications that you cannot verify.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "progression",
+      "label": "Progression and related careers",
+      "title": "Progression and related careers",
+      "paragraphs": [
+        {
+          "text": "In a charity, the board and chief executive should agree how they work together, including delegated responsibilities, reporting, expectations and performance monitoring. Contemporary chief executives may distribute leadership by giving senior leaders greater autonomy and responsibility and devolving decision-making.",
+          "sources": ["career-source-2", "career-source-3"]
+        },
+        {
+          "text": "Our suggested approach: Progression towards a chief executive post can come through broader leadership responsibility rather than a single prescribed ladder. You might develop from leading a conservation programme into responsibility for several functions, organisational planning or a senior leadership team, depending on opportunities and your interests. Look for chances to understand how decisions connect across conservation delivery, finance, people, communications and governance. If you prefer to remain closer to specialist work, senior conservation leadership may offer a better fit than taking on whole-organisation accountability. Compare the actual remit and decision-making authority of roles, rather than assuming that a more senior title is automatically the right next step.",
+          "sources": []
+        },
+        {
+          "text": "Our suggestion: Consider adjacent directions as well as promotion. Experience leading a conservation organisation may be relevant to senior roles in related charities, public bodies or other mission-led organisations, while some people may choose consultancy, governance or programme leadership instead. These are possibilities to investigate, not guaranteed outcomes. To prepare for any move, keep clear examples of how you have handled governance, resources, organisational change and stakeholder relationships. If you are already in a senior role, agree with your board or manager what responsibilities you hold, what can be delegated, and how performance will be reviewed; clarity supports both development and sound accountability.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "questions",
+      "label": "Questions before you commit",
+      "title": "Questions before you commit",
+      "paragraphs": [
+        {
+          "text": "Our suggestion: Before committing, ask the chair or recruitment contact how responsibilities are divided between the board and chief executive, what decisions are delegated, and how performance and progress are reviewed. Ask what the organisation most needs the incoming leader to address, what support is available, and how staff and trustees expect to work together. For a conservation organisation, seek clarity on the relationship between strategic priorities and delivery capacity, including how competing commitments are considered. These questions can reveal whether expectations are specific enough for you to understand the role and judge whether your experience fits.",
+          "sources": []
+        },
+        {
+          "text": "Our suggestion: Check practical fit as carefully as professional fit. Ask about expected working patterns, travel and site visits, remote-working arrangements, accessibility and adjustments, and how urgent issues are managed. Consider transport before accepting: if attendance at particular locations is expected, ask what the pattern is and whether the organisation can discuss workable arrangements; do not assume you can fund or provide your own transport. Clarify any training expectations and whether they are supported, rather than committing money before you understand the requirement. Finally, ask yourself whether you want the accountability and breadth of the role, not only the chance to advance conservation work.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "market",
+      "label": "Job and salary evidence",
+      "title": "What our advert sample shows",
+      "module": "market",
+      "paragraphs": []
+    },
+    {
+      "id": "jobs",
+      "label": "Current opportunities",
+      "title": "Explore current opportunities",
+      "module": "jobs",
+      "paragraphs": [
+        {
+          "text": "Compare the actual responsibilities, location, working pattern and person specification before applying. These are current directory listings, not a complete measure of the labour market.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "career-course",
+      "label": "Plan your next step",
+      "title": "Build your conservation career plan",
+      "module": "career-course",
+      "paragraphs": []
+    }
+  ],
+  "matchSlug": "chief-executive",
+  "description": "Lead an organisation with a clear purpose for nature. Explore charity chief-executive and executive-director roles, the responsibilities involved and how to assess your readiness."
+}

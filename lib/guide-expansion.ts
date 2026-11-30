@@ -467,7 +467,7 @@ export async function researchCareerGuide(
         store: false,
         instructions:
           careerEditorialBrief +
-          " For each factual paragraph set kind=fact, text to an EMPTY STRING, and select 1–3 supplied factIds from that same topic. The application inserts their independently verified wording and citations. Never paraphrase, expand or repeat a selected fact; never put factual requirements in advice. For advice use kind=advice, write the useful paragraph in text and set factIds to an empty array. Use one fact paragraph plus two practical occupation-specific advice paragraphs in most topics, and make the overall guide comprehensive. Sources/evidence fields are not part of this article selection format." +
+          " For each factual paragraph set kind=fact, text to an EMPTY STRING, and select 1–3 supplied factIds from that same topic. The application inserts their independently verified wording and citations. Never paraphrase, expand or repeat a selected fact; never put factual requirements in advice. For advice use kind=advice, write the useful paragraph in text and set factIds to an empty array. Use one fact paragraph plus two practical occupation-specific advice paragraphs in most topics, and make the overall guide comprehensive. The selected factIds MUST collectively use at least TWO different sourceHosts listed on the verified facts. A one-host article cannot publish. Sources/evidence fields are not part of this article selection format." +
           (attempt
             ? " This is the ONE correction pass. Resolve the specific fact and editorial issues while preserving substantive breadth and detail. Do not make the draft shorter to pass fact checking."
             : ""),
@@ -475,7 +475,12 @@ export async function researchCareerGuide(
           occupation: family.label,
           sampleTitles: family.titles,
           topics: careerGuideTopics,
-          verifiedFacts: facts.map(({ id, topic, text }) => ({ id, topic, text })),
+          verifiedFacts: facts.map(({ id, topic, text, evidence }) => ({
+            id,
+            topic,
+            text,
+            sourceHosts: [...new Set(evidence.map((e) => new URL(pages[e.page - 1].url).hostname))],
+          })),
           previous,
           issues,
         }),
@@ -581,7 +586,7 @@ export async function researchCareerGuide(
     outputTokens,
     verifiedFacts: facts.length,
     factRepairAttempts,
-    rejectedFacts: bank.data.facts.length - facts.length,
+    rejectedFacts: bank.data.facts.filter((f) => !facts.some((approved) => approved.id === f.id)).length,
     attempts,
     editorialReview,
     researchEvidence: sections.flatMap((section) =>
@@ -601,8 +606,12 @@ async function expandCareerGuideAttempt(
   workspace: Workspace,
   excluded: readonly string[],
   deadline: number,
+  dryRun: boolean,
 ): Promise<{
   status: string;
+  content?: ReturnType<typeof careerContentFromDraft>;
+  verifiedFacts?: number;
+  comprehensive?: boolean;
   slug?: string;
   published?: number;
   adverts?: number;
@@ -738,6 +747,18 @@ async function expandCareerGuideAttempt(
   if (researched.status !== "ready" || !researched.content || !researched.researchEvidence)
     return { ...researched, inputTokens, outputTokens };
   const { content, researchEvidence } = researched;
+  if (dryRun)
+    return {
+      status: "verified_preview",
+      slug: family.slug,
+      content,
+      adverts: family.adverts,
+      employers: family.employers,
+      inputTokens,
+      outputTokens,
+      verifiedFacts: researched.verifiedFacts,
+      comprehensive: researched.editorialReview?.comprehensive === true,
+    };
   const saved = await createTrustedClient()
     .from("career_guide_families")
     .insert({
@@ -766,14 +787,14 @@ async function expandCareerGuideAttempt(
 
 // At most two source-collection attempts per daily discovery run, and at most one publication.
 // A missing source for the first occupation must not starve every other eligible family.
-export async function expandCareerGuides(workspace: Workspace) {
+export async function expandCareerGuides(workspace: Workspace, options: { dryRun?: boolean } = {}) {
   const deadline = Date.now() + 260000;
   const excluded: string[] = [];
   let previous: Awaited<ReturnType<typeof expandCareerGuideAttempt>> | undefined;
   let inputTokens = 0,
     outputTokens = 0;
   for (let attempt = 0; attempt < 2; attempt++) {
-    const result = await expandCareerGuideAttempt(workspace, excluded, deadline);
+    const result = await expandCareerGuideAttempt(workspace, excluded, deadline, options.dryRun === true);
     inputTokens += result.inputTokens ?? 0;
     outputTokens += result.outputTokens ?? 0;
     if (result.status === "no_eligible_family" && previous) return { ...previous, inputTokens, outputTokens };

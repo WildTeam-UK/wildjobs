@@ -41,7 +41,7 @@ import { rangerGuide } from "../lib/ranger-guide-content";
 
 beforeEach(() => {
   vi.useFakeTimers();
-  vi.setSystemTime(new Date("2026-11-12T12:00:00Z"));
+  vi.setSystemTime(new Date("2026-11-30T12:00:00Z"));
   vi.stubEnv("VERCEL_ENV", "production");
   vi.stubEnv("SITE_INDEXING_ENABLED", "true");
   state.cache.clear();

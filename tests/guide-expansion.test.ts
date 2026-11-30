@@ -442,3 +442,30 @@ it("repairs missing research once and independently verifies the corrected facts
   expect(mocks.factRepair).toHaveBeenCalledTimes(1);
   expect(mocks.factReview).toHaveBeenCalledTimes(2);
 });
+
+it("gives the writer source-host metadata so it can actually meet the two-source rule", async () => {
+  await expandCareerGuides(workspace());
+  const request = mocks.parse.mock.calls.find(
+    ([r]) => r.text.format.name === "comprehensive_career_guide",
+  )![0];
+  const facts = JSON.parse(request.input).verifiedFacts;
+  expect(new Set(facts.flatMap((f: { sourceHosts: string[] }) => f.sourceHosts)).size).toBeGreaterThanOrEqual(
+    2,
+  );
+  expect(facts.every((f: { sourceHosts: string[] }) => f.sourceHosts.length > 0)).toBe(true);
+});
+
+it("replays real discovery, exact-title review and research in dry-run mode without saving or publishing", async () => {
+  expect(await expandCareerGuides(workspace(), { dryRun: true })).toMatchObject({
+    status: "verified_preview",
+    adverts: 10,
+    employers: 2,
+    comprehensive: true,
+    content: expect.objectContaining({ slug: "ranger" }),
+  });
+  expect(mocks.discovery).toHaveBeenCalledTimes(1);
+  expect(mocks.grouping).toHaveBeenCalledTimes(1);
+  expect(mocks.review).toHaveBeenCalledTimes(1);
+  expect(mocks.insert).not.toHaveBeenCalled();
+  expect(mocks.publish).not.toHaveBeenCalled();
+});

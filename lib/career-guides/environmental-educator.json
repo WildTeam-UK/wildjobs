@@ -1,0 +1,218 @@
+{
+  "kind": "career",
+  "slug": "environmental-educator",
+  "image": "/images/sectors/environmental-education.png",
+  "title": "Become an",
+  "accent": "environmental educator",
+  "sources": [
+    {
+      "id": "career-source-1",
+      "url": "https://greenjobsfornature.org/careers/environment-educator/",
+      "title": "Green Jobs for Nature · environmental educator careers",
+      "supports": "The role and who it suits",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "career-source-2",
+      "url": "https://www.prospects.ac.uk/job-profiles/environmental-education-officer/",
+      "title": "Prospects · environmental educator careers",
+      "supports": "The role and who it suits; What the work involves; Working conditions and practical realities; Qualifications and routes in; Building relevant experience; Technical and people skills; Progression and related careers",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "version": 2,
+  "imageAlt": "Illustration of nature-based learning outdoors",
+  "sections": [
+    {
+      "id": "role",
+      "label": "The role and who it suits",
+      "title": "The role and who it suits",
+      "paragraphs": [
+        {
+          "text": "Environmental educators help people understand, enjoy and protect the natural environment through education and community engagement. The role may be site-based at a nature reserve or delivered for schools, colleges and other organisations on land the employer does not own. Environmental educators may work for NGOs, public-sector organisations or, less commonly, private-sector employers.",
+          "sources": ["career-source-2", "career-source-1"]
+        },
+        {
+          "text": "Our suggested approach is to think of environmental education as a bridge between environmental knowledge and what people can understand, enjoy or do. It may suit you if you want to work with people as well as nature, and are comfortable adapting an idea for different audiences rather than only studying or managing habitats. Consider which setting interests you: a reserve, a school or community venue, or work delivered across several organisations’ sites. The balance can differ between posts, so read role descriptions for clues about audiences, teaching, events, resource development and partnership work.",
+          "sources": []
+        },
+        {
+          "text": "Our suggestion is to test your interest by planning a short, hypothetical activity for one audience—for example, a family nature walk or a community session about local wildlife. Write down what participants might learn, how you would make the topic welcoming, and what action or question you would invite them to take away. This is an exercise, not evidence of what any particular employer requires. If you prefer research or habitat work with little public contact, compare those careers too; the key fit question is whether helping people connect with environmental issues feels like worthwhile work to you.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "duties",
+      "label": "What the work involves",
+      "title": "What the work involves",
+      "paragraphs": [
+        {
+          "text": "Environmental educators develop and deliver learning activities for groups including pupils, families, local communities and visitors, encouraging understanding of environmental issues and positive action. Work can include outdoor learning sessions, guided walks, events and educational resources. Officers may carry out risk assessments for activities, especially those outdoors, and evaluate programmes and prepare reports for organisations, partners or funders.",
+          "sources": ["career-source-2"]
+        },
+        {
+          "text": "Our suggested approach is to picture a programme from preparation through to review, rather than assuming the job is only leading a walk. For a hypothetical pond session, you might decide the learning aim, adapt the activity for the group, prepare materials, consider safety, lead the session and reflect on what worked. In an application, show which parts you have actually done and which are proposed ideas. Do not present a classroom exercise or personal project as professional experience; explain its scale and your own contribution clearly.",
+          "sources": []
+        },
+        {
+          "text": "Our suggestion is to build a small example portfolio that demonstrates more than enthusiasm: a one-page activity plan, a sample accessible handout, or a short outline for an awareness event. Label these as your own illustrative work and tailor them to the audience in a vacancy. If you have organised a community activity, explain how you invited people, coordinated practical details and gathered feedback, without claiming outcomes you cannot evidence. Where the post mentions reports, communications or volunteers, prepare a truthful example of a related task and describe what you would need to learn.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "working-life",
+      "label": "Working conditions and practical realities",
+      "title": "Working conditions and practical realities",
+      "paragraphs": [
+        {
+          "text": "The job typically combines indoor and outdoor work; outdoor activities may take place in all weather, and travel between sites, schools and community venues can be regular. A usual working week is 35 to 40 hours, with possible evening and weekend work for events and activities aimed at families or the public. Fixed-term and project-funded contracts are common, particularly in charities and conservation organisations, although permanent roles also exist.",
+          "sources": ["career-source-2"]
+        },
+        {
+          "text": "Our suggested approach is to assess the practical pattern of a particular post, not rely on a general image of outdoor work. Ask where activities take place, how often you travel, what proportion of time is spent preparing or writing, and how evening or weekend events are scheduled. If the work spans venues, clarify whether travel time is included in the working day and what arrangements are available. These are questions to ask, not assumptions about an employer’s policy. Consider how the stated hours and contract length fit your commitments and need for predictable income.",
+          "sources": []
+        },
+        {
+          "text": "Our suggestion is to make a personal working-conditions checklist before interview. Include weather exposure, access to indoor facilities, carrying or setting up materials, travel between venues, and how outdoor sessions are adapted when conditions change. If you have access or health needs, you can ask about the actual tasks and adjustments without needing to decide in advance that the role is unsuitable. Ask what training and support are provided for safe delivery, and whether there is time to prepare and debrief activities. Compare the answers with the duties rather than treating “outdoors” as a complete description.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "entry",
+      "label": "Qualifications and routes in",
+      "title": "Qualifications and routes in",
+      "paragraphs": [
+        {
+          "text": "A degree in a relevant biological, environmental science or education discipline is often required, but relevant environmental, education or community experience may support applications from other subject backgrounds. Entry with a relevant HND or foundation degree, such as countryside management or a related subject, is possible, particularly alongside relevant work experience. Postgraduate study is not usually essential, but further study in environmental science, conservation, sustainability or education may help for some roles.",
+          "sources": ["career-source-2"]
+        },
+        {
+          "text": "Our suggested approach is to compare the person specification with what you already know and can demonstrate before paying for further study. If a vacancy values environmental knowledge and audience work, identify evidence for both; a relevant degree is not the only background that may be considered. A related HND or foundation degree may also be relevant, especially when paired with experience. For school-focused posts, check whether teaching or education training is genuinely specified or simply advantageous. Treat postgraduate study as a decision to weigh against the particular roles you want, not an automatic next step.",
+          "sources": []
+        },
+        {
+          "text": "Our suggestion is to check practical conditions early and vacancy by vacancy. If the work involves children or other audiences, ask which jurisdiction’s safeguarding or criminal-record-check process applies and when it is needed; do not assume one check applies throughout the UK. If travel is mentioned, ask whether a driving licence is essential, whether other travel arrangements are possible, and what sites must be reached. Before enrolling on a course, compare its cost, location, timetable, accessibility and practical content with actual job criteria. Avoid taking on debt solely on the assumption that a qualification guarantees employment.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "experience",
+      "label": "Building relevant experience",
+      "title": "Building relevant experience",
+      "paragraphs": [
+        {
+          "text": "Relevant experience is very important; useful experience spans environmental or conservation work and education, community engagement, or work with children and young people. Experience can be gained through paid work, volunteering, placements or internships in settings such as conservation projects, nature reserves, schools, outdoor education or youth and community work. Experience delivering activities, speaking to groups or working outdoors can be particularly useful.",
+          "sources": ["career-source-2"]
+        },
+        {
+          "text": "Our suggested approach is to build evidence across both sides of the work: environmental interest and helping people learn or participate. Look for a manageable opportunity that matches your circumstances, such as a local group activity, a school or youth project, a conservation task with a public-facing element, or a paid role using transferable skills. Volunteering is one option, not an expectation that you work without pay. Ask in advance about travel costs, time commitment, supervision, training and accessibility. If these make an opportunity impractical, use paid, community-based or personal project experience where relevant.",
+          "sources": []
+        },
+        {
+          "text": "Our suggestion is to keep a brief record after each activity: audience, purpose, what you personally did, how you adapted your communication and what you learned. For a hypothetical application example, you might describe helping a mixed-age group complete a nature activity, then explain how you checked understanding and changed your instructions. Label hypothetical examples as such; in a real application, use only events you actually took part in. Seek feedback where possible, but do not claim measured learning or conservation impact unless you have evidence. A concise, honest account is more useful than a list of unconnected activities.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "skills",
+      "label": "Technical and people skills",
+      "title": "Technical and people skills",
+      "paragraphs": [
+        {
+          "text": "Clear communication is needed to explain environmental topics through talks, workshops, written resources and digital content. Interpersonal skills help educators engage people of different ages, backgrounds and levels of knowledge. Digital tools are used to create resources, communicate with audiences and manage information; health-and-safety and safeguarding knowledge is important, particularly with outdoor activities or children and vulnerable adults.",
+          "sources": ["career-source-2"]
+        },
+        {
+          "text": "Our suggested approach is to practise explaining one environmental subject in several ways: a short spoken introduction, a clear written handout and a simple digital post. Keep the science accurate, define unfamiliar terms and avoid assuming everyone starts with the same knowledge. Then try explaining the same idea to different audiences, changing examples and pace rather than reducing accuracy. If you have not used a particular digital tool, be honest about that and describe how you would learn it. A small sample resource can demonstrate judgement and clarity without implying that it was used by an employer.",
+          "sources": []
+        },
+        {
+          "text": "Our suggestion is to prepare examples that show people skills and dependable organisation alongside subject knowledge. You might describe how you handled a question you could not answer, coordinated a group task, shared responsibilities or changed a plan when circumstances shifted—provided those events really happened. For outdoor or child-facing work, ask what safeguarding, health-and-safety and first-aid training is provided or expected for that specific role. Do not imply that general confidence substitutes for training. If you lack a particular skill, state your current level and a realistic way you would develop it, without promising expertise you do not yet have.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "applications",
+      "label": "Preparing a strong application",
+      "title": "Preparing a strong application",
+      "paragraphs": [
+        {
+          "text": "Our suggestion is to turn each vacancy’s criteria into a short evidence map. For every essential criterion, note a real example, what you did, who the audience was and the result you can support. Then select the strongest examples for the application rather than repeating a generic claim that you care about nature. Hypothetical illustration: for a community activity, explain how you helped plan it, adapted the explanation for participants and followed up; do not use this as a real achievement unless it describes your experience. If your background is outside conservation, make the connection explicit through communication, organising, teaching or community work.",
+          "sources": []
+        },
+        {
+          "text": "Our suggested approach is to tailor your supporting statement to the employer’s audiences and activities. If it describes school sessions, show how you communicate with learners; if it highlights events or resources, give a relevant example or a clearly labelled sample. Address travel, checks or qualifications directly where the advert asks about them, and distinguish between what you hold, what you have done and what you are willing to learn. Before submitting, remove unsupported impact claims and check that every example answers a criterion. If a requirement is unclear, ask the contact named in the advert rather than guessing.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "progression",
+      "label": "Progression and related careers",
+      "title": "Progression and related careers",
+      "paragraphs": [
+        {
+          "text": "There is no single career path; experienced officers may move into senior education, learning or engagement roles, manage teams or programmes, or take responsibility for larger projects and partnerships.",
+          "sources": ["career-source-2"]
+        },
+        {
+          "text": "Our suggested approach is to choose development by the work you want more of, rather than treating promotion as the only measure of progress. You could deepen expertise in learning design, environmental interpretation, community engagement or partnership work, or aim towards coordinating programmes and people. These are directions to explore, not guaranteed steps or titles. Review vacancies that interest you and note the responsibilities that recur; use that comparison to decide which experience or training would be useful before making a costly commitment. Ask current colleagues or professional contacts what a typical next role involves in their setting.",
+          "sources": []
+        },
+        {
+          "text": "Our suggestion is to keep related careers in view as you build transferable evidence. Skills in explaining environmental issues, creating activities and working with communities may be relevant to adjacent education, engagement or conservation work, but each vacancy will set its own criteria. If you want to move towards management, seek chances to contribute to planning, coordination or evaluation and record your actual responsibility. If you prefer direct delivery, look for roles that keep public learning central. Compare job descriptions and ask about development support; do not assume that length of service alone brings a particular promotion or salary.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "questions",
+      "label": "Questions before you commit",
+      "title": "Questions before you commit",
+      "paragraphs": [
+        {
+          "text": "Our suggested approach is to take practical questions to an employer before accepting a role. What audiences and venues would you work with? How much preparation, delivery, travel and administration is expected? Are evening or weekend events regular, and how is the schedule arranged? What training, supervision and equipment are available for outdoor activities, safeguarding and first aid? Which checks or qualifications are required for this particular post, and which are optional? Clear answers help you distinguish a genuine requirement from something you might learn after appointment.",
+          "sources": []
+        },
+        {
+          "text": "Our suggestion is to ask about access and affordability as well as the appealing parts of the work. What are the travel arrangements between sites, and is a driving licence essential? Can public transport, shared travel or reasonable adjustments make the duties workable? Are training costs covered, and is experience expected to be paid, voluntary or undertaken as part of the job? Ask about contract length and funding where these are not clear. Finally, consider whether you enjoy explaining ideas, listening to varied audiences and adapting activities. A role can be worthwhile without being the right fit for every person or circumstance.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "market",
+      "label": "Job and salary evidence",
+      "title": "What our advert sample shows",
+      "module": "market",
+      "paragraphs": []
+    },
+    {
+      "id": "jobs",
+      "label": "Current opportunities",
+      "title": "Explore current opportunities",
+      "module": "jobs",
+      "paragraphs": [
+        {
+          "text": "Compare the actual responsibilities, location, working pattern and person specification before applying. These are current directory listings, not a complete measure of the labour market.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "career-course",
+      "label": "Plan your next step",
+      "title": "Build your conservation career plan",
+      "module": "career-course",
+      "paragraphs": []
+    }
+  ],
+  "matchSlug": "environmental-educator",
+  "description": "Help people connect with the natural world and understand how to protect it. Explore environmental education, the settings you could work in and experience worth building."
+}

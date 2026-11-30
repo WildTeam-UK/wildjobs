@@ -1,0 +1,244 @@
+{
+  "kind": "career",
+  "slug": "project-manager",
+  "image": "/images/sectors/environmental-management.png",
+  "title": "Become a",
+  "accent": "project manager",
+  "sources": [
+    {
+      "id": "career-source-1",
+      "url": "https://www.apm.org.uk/jobs-and-careers/career-path/",
+      "title": "Association for Project Management · project manager careers",
+      "supports": "The role and who it suits",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "career-source-2",
+      "url": "https://nationalcareers.service.gov.uk/job-profiles/business-project-manager",
+      "title": "National Careers Service · project manager careers",
+      "supports": "Qualifications and routes in; Technical and people skills; Progression and related careers",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "career-source-3",
+      "url": "https://greenjobsfornature.org/careers/project-manager/",
+      "title": "Green Jobs for Nature · project manager careers",
+      "supports": "The role and who it suits; What the work involves; Working conditions and practical realities",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "career-source-4",
+      "url": "https://www.prospects.ac.uk/job-profiles/project-manager/",
+      "title": "Prospects · project manager careers",
+      "supports": "The role and who it suits; What the work involves; Qualifications and routes in; Building relevant experience; Technical and people skills",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "version": 2,
+  "imageAlt": "Illustration representing environmental project work",
+  "sections": [
+    {
+      "id": "role",
+      "label": "The role and who it suits",
+      "title": "The role and who it suits",
+      "paragraphs": [
+        {
+          "text": "A project manager is responsible for the day-to-day management of a project and its scope, schedule, finances, risks, quality and resources. Project managers work across public and private organisations, charities and consultancies, including in conservation and other sectors.",
+          "sources": ["career-source-1", "career-source-4", "career-source-3"]
+        },
+        {
+          "text": "Our suggested approach: think of conservation project management as making a defined change happen, rather than simply caring about nature or attending meetings. The subject might be habitat restoration, species recovery, public engagement, access improvements, research, or capital works. The manager’s contribution is to connect the intended conservation outcome with a deliverable plan: who will do what, by when, with which resources, and how progress and risks will be handled. The role may suit someone who enjoys bringing people together and making decisions, while accepting that success can depend on partners and circumstances beyond their control.",
+          "sources": []
+        },
+        {
+          "text": "Our suggestion: when considering a vacancy, identify what kind of project is being managed and what authority the post-holder has. A project manager coordinating a small community initiative may spend substantial time supporting volunteers and partners; a capital works or development post may centre on contracts, budgets, approvals and delivery risks. These are useful distinctions to explore with an employer, not assumptions about every job with the same title. If you prefer hands-on ecological survey work, ask how much of the post involves field practice versus planning, reporting and coordination before deciding whether the balance suits you.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "duties",
+      "label": "What the work involves",
+      "title": "What the work involves",
+      "paragraphs": [
+        {
+          "text": "They develop project plans, set goals and objectives, and define roles, schedules and milestones. They work out project feasibility, budgets, teams and resources. They select, lead and motivate project teams, which may include people from internal and external stakeholder organisations.",
+          "sources": ["career-source-4"]
+        },
+        {
+          "text": "They identify, analyse and manage risks, and make necessary changes as the project develops. They close projects by evaluating successes and challenges and recording lessons for future projects. For conservation projects, the manager may communicate with partners and funders and help involve people in delivery.",
+          "sources": ["career-source-4", "career-source-3"]
+        },
+        {
+          "text": "Our suggested approach: picture a project moving from proposal to close-out. You might first help clarify the outcome and test whether the proposed work can be delivered with available time, money and people. You would then turn it into stages, responsibilities and milestones, agree how the team will report progress, and keep a live record of decisions, dependencies and emerging problems. In conservation, make the intended environmental or community outcome explicit alongside practical outputs; completing a task on time is not, by itself, proof that it achieved the intended benefit.",
+          "sources": []
+        },
+        {
+          "text": "Our suggestion: build a habit of making project information usable to different audiences. A field team may need a concise schedule and clear responsibilities; a funder may need progress against agreed outcomes and an explanation of changes; a local partner may need to know what is happening and when. Near the end, capture what was delivered, what did not work as intended, and what could be done differently next time. Treat this as a practical project discipline rather than paperwork for its own sake, and ask employers what records and reporting systems their teams use.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "working-life",
+      "label": "Working conditions and practical realities",
+      "title": "Working conditions and practical realities",
+      "paragraphs": [
+        {
+          "text": "Some conservation project posts are time-limited and tied to a particular project; other employers hire project managers permanently to move between projects. In NGO conservation work, funding for projects is often for one to five years. Public-sector projects may be limited by their funding and duration, and can involve colleagues, other departments and external partners.",
+          "sources": ["career-source-3"]
+        },
+        {
+          "text": "Our suggested approach: look beyond the job title to the project’s funding and employment arrangement. A role attached to a defined programme may have an end date, whereas a permanent post may involve moving between projects. Neither arrangement is automatically better: a fixed-term post can offer a clear focus, while a continuing role may bring changing priorities. Before applying, check the contract length, whether it depends on a particular grant or project, and what the employer expects when the current work finishes. Do not treat an advertised end date as a promise of extension.",
+          "sources": []
+        },
+        {
+          "text": "Our suggestion: ask what a typical month looks like, including time at project sites, partner meetings, desk-based planning and reporting. Conservation delivery can involve people with different priorities, so find out how decisions are made when ecological aims, access, budgets or deadlines pull in different directions. Check whether travel is required, how it is arranged and whether remote or flexible working is possible; do not assume that a driving licence or personal vehicle is affordable or required. If the role involves field visits, ask about equipment, safety arrangements and adjustments for accessibility needs.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "entry",
+      "label": "Qualifications and routes in",
+      "title": "Qualifications and routes in",
+      "paragraphs": [
+        {
+          "text": "Routes into business project management include a university course, an apprenticeship, working towards the role or applying directly. A degree in any subject can be a route into business project management; a degree related to the intended work sector can be helpful. The National Careers Service lists Associate Project Manager Level 4 and Project Manager Level 6 apprenticeships as possible routes; these take two to four years.",
+          "sources": ["career-source-2"]
+        },
+        {
+          "text": "Moving into project management within an organisation may be possible after time in a project support role, with project management qualifications completed on the job. Postgraduate project-management study can deepen understanding but is not a prerequisite for employment.",
+          "sources": ["career-source-2", "career-source-4"]
+        },
+        {
+          "text": "Our suggested approach: choose a route around the work you want to manage, your current experience and the cost you can take on. A relevant university subject may help you understand the conservation setting, but project management can also be developed through an apprenticeship, project-support work or a direct move where your experience fits. Apprenticeship standards describe particular training routes; they are not universal hiring rules for every conservation employer. Before committing to study, compare course content, fees, funding, location and whether the learning can be applied in a real project-support role.",
+          "sources": []
+        },
+        {
+          "text": "Our suggestion: if you are new to the field, look for project assistant, administrator, coordinator or support vacancies as well as manager titles. In applications, explain how your existing work relates to delivery: perhaps you have organised a schedule, tracked spending, coordinated contributors or kept records accurate. A postgraduate qualification is not the only way to demonstrate readiness, so weigh its cost against practical opportunities and the skills a target vacancy actually requests. If you already work in a conservation organisation, ask whether you can take on a small, supervised planning or reporting task before seeking a formal move.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "experience",
+      "label": "Building relevant experience",
+      "title": "Building relevant experience",
+      "paragraphs": [
+        {
+          "text": "New graduates are unlikely to move straight into a project manager role; some graduate schemes start people in junior or assistant roles, with scope to progress as they gain experience. Experience in project support or technical roles can help build a route into project management. Experience managing resources, costs and people can help; possible supporting roles include administrator, coordinator and scheduler.",
+          "sources": ["career-source-4"]
+        },
+        {
+          "text": "Our suggested approach: build evidence by taking responsibility for a manageable piece of delivery, not by collecting impressive-sounding job titles. You could coordinate a meeting and actions, maintain a schedule, prepare a simple resource tracker, or support a report on progress. In a conservation setting, a small example might be helping a group plan a habitat workday: clarify the intended task, who is involved, what needs arranging, and how completion will be recorded. Keep the scale honest and state what you personally did, what others decided and what changed as a result.",
+          "sources": []
+        },
+        {
+          "text": "Our suggestion: seek experience in ways that do not depend on unpaid labour, extra qualifications or owning transport. Ask an employer, college, community group or existing workplace whether there are paid assistant tasks, short shadowing opportunities, remote administration, or a defined project-support responsibility within normal hours. If volunteering is feasible and genuinely optional for you, agree a limited task and expenses beforehand rather than accepting an open-ended commitment. Record examples of handling resources, costs, people and deadlines, including work from outside conservation; transferable evidence is strongest when you explain the context and your contribution clearly.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "skills",
+      "label": "Technical and people skills",
+      "title": "Technical and people skills",
+      "paragraphs": [
+        {
+          "text": "Organisation and time-management skills help project managers plan how best to use people, time and resources. Interpersonal skills support team leadership, motivation and communication with stakeholders at different levels. Project managers need to monitor and control budgets and communicate and negotiate effectively to manage expectations.",
+          "sources": ["career-source-4"]
+        },
+        {
+          "text": "They need to use initiative and make decisions under pressure, and may need project-related technical knowledge. Business project managers need leadership, workload organisation, attention to detail, flexibility, persistence and confident use of common software.",
+          "sources": ["career-source-4", "career-source-2"]
+        },
+        {
+          "text": "Our suggested approach: practise turning a broad aim into a clear, workable plan. For a hypothetical local habitat project, you might set out the desired result, list the activities needed, identify who must agree or contribute, note dependencies and give each task a realistic owner and date. Then show how you would check progress and respond if a delivery date or resource changed. This demonstrates structured thinking without pretending that a project manager can predict everything. Explain how you would communicate a change to the team and keep relevant partners informed.",
+          "sources": []
+        },
+        {
+          "text": "Our suggestion: develop people skills alongside tools. A useful manager can listen to a specialist’s concern, explain a decision plainly, negotiate a realistic expectation and make it safe for a colleague to raise a problem early. Practise concise written updates and become comfortable with the spreadsheet, calendar, document and collaboration tools used in roles you target, rather than assuming one software package is universal. For technical knowledge, focus on what the project requires: ask whether the post needs ecological, construction, engagement or other subject understanding, and be candid about the boundary between your expertise and specialist advice.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "applications",
+      "label": "Preparing a strong application",
+      "title": "Preparing a strong application",
+      "paragraphs": [
+        {
+          "text": "Our suggestion: tailor each application to the project described, not to a generic idea of leadership. Select examples that show how you organised delivery, managed a constraint, communicated with contributors and followed through. Use a clear sequence: the context and intended outcome, your specific responsibility, the actions you took, and the result or lesson. If a result depended on a team, say so. For conservation vacancies, connect your example to the stated purpose of the work without claiming specialist ecological expertise you do not have. Address each essential criterion directly and distinguish evidence from enthusiasm.",
+          "sources": []
+        },
+        {
+          "text": "Our suggested approach: use a hypothetical example only as a way to practise, never as claimed experience. For instance, if asked how you would respond to a delayed field activity, explain that you would establish the cause, check consequences for people, resources and linked tasks, discuss options with relevant colleagues, agree a revised plan and record the decision. In a real application, replace that scenario with a truthful example from paid work, study or another setting where you have relevant evidence. Before submitting, check the advert’s required documents, closing date, location, contract and travel expectations, and make your examples easy to find.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "progression",
+      "label": "Progression and related careers",
+      "title": "Progression and related careers",
+      "paragraphs": [
+        {
+          "text": "With experience, a project manager could progress to senior project manager, coordinating several projects, or to freelance consulting.",
+          "sources": ["career-source-2"]
+        },
+        {
+          "text": "Our suggestion: decide what you want progression to mean before pursuing a more senior title. One direction is coordinating several projects and helping teams balance shared resources and priorities. Another is developing a specialist focus, such as assurance, capital works, engagement, restoration or programme delivery. A lateral move into a technical or partnership role may also make sense if you want deeper subject involvement rather than broader management. These paths are possibilities, not guaranteed steps; look at the responsibilities in actual vacancies and identify which parts of the work you want to do more often.",
+          "sources": []
+        },
+        {
+          "text": "Our suggested approach: use your current project to build evidence for the next kind of responsibility you want. If aiming for senior delivery, ask to contribute to cross-project planning, reporting or risk review; if interested in consultancy, practise defining a client’s problem, explaining scope and communicating options; if drawn to a specialist area, work alongside relevant experts and learn its language. Keep a record of decisions and outcomes you helped shape. Do not assume that advancement requires a further qualification: check what target employers request and whether responsibility, results or specialist knowledge would address the gap more directly.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "questions",
+      "label": "Questions before you commit",
+      "title": "Questions before you commit",
+      "paragraphs": [
+        {
+          "text": "Our suggestion: ask the employer what success would look like at three, six and twelve months, and which outcomes the post-holder can influence directly. Clarify who approves changes, who owns technical decisions and how conflicts between partners are resolved. Ask how much of the work is planning, reporting, field activity and public or partner engagement, and what systems the team uses. These questions help reveal whether the role is genuinely empowered to manage delivery or is mainly responsible for coordination without control over key decisions.",
+          "sources": []
+        },
+        {
+          "text": "Our suggested approach: check practical fit before accepting an offer. Ask about contract duration and funding, travel frequency and reimbursement, access to project sites, working patterns, training and supervision, and any equipment or software you are expected to use. Discuss reasonable adjustments and accessibility needs early enough to understand what support is available. Be clear about any limits on travel, hours or unpaid commitments; a suitable employer should be able to explain the actual requirements rather than relying on assumptions. Finally, consider whether the project’s purpose and its day-to-day tasks both appeal to you.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "market",
+      "label": "Job and salary evidence",
+      "title": "What our advert sample shows",
+      "module": "market",
+      "paragraphs": []
+    },
+    {
+      "id": "jobs",
+      "label": "Current opportunities",
+      "title": "Explore current opportunities",
+      "module": "jobs",
+      "paragraphs": [
+        {
+          "text": "Compare the actual responsibilities, location, working pattern and person specification before applying. These are current directory listings, not a complete measure of the labour market.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "career-course",
+      "label": "Plan your next step",
+      "title": "Build your conservation career plan",
+      "module": "career-course",
+      "paragraphs": []
+    }
+  ],
+  "matchSlug": "project-manager",
+  "description": "Turn an ambition for nature into work that people can deliver. Explore conservation project management, the skills behind it and practical ways to build your experience."
+}

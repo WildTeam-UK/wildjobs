@@ -60,6 +60,6 @@ it("keeps multi-grade biologist and officer salaries out of level comparisons", 
 it.each(additionalCareerGuides)("gives $slug researched content and its own exact job filter", (guide) => {
   expect(validateGuideContent(guide)).toEqual(guide);
   expect(new URL(guideJobsPath(guide), "https://example.test").searchParams.get("role")).toBe(guide.slug);
-  expect(guide.sources.every((source) => source.checkedAt === "2026-11-03")).toBe(true);
+  expect(guide.sources.every((source) => source.checkedAt === "2026-11-30")).toBe(true);
   expect(guide.sources.length).toBeGreaterThanOrEqual(2);
 });

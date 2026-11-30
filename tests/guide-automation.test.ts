@@ -146,3 +146,38 @@ it("uses actual matching occupation titles for live generation verification", as
     expect.anything(),
   );
 });
+
+it("replays a discovered occupation with only real matching jobs and no database claim or publication", async () => {
+  vi.stubEnv("AUTOMATION_SECRET", "a-secure-test-automation-secret");
+  mocks.workspace.mockResolvedValue({
+    catalogue: [
+      { slug: "ranger", kind: "career", matchSlug: "ranger" },
+      { slug: "ecologist", kind: "career", matchSlug: "ecologist" },
+    ],
+    jobs: [
+      { id: 1, title: "Ranger", feed_text: "" },
+      { id: 2, title: "Ecologist", feed_text: "" },
+    ],
+    aliases: [{ normalized_title: "ranger", role_slug: "ranger" }],
+    revisions: [],
+  });
+  mocks.expand.mockResolvedValue({ status: "verified_preview" });
+  const response = await POST(
+    new Request("https://example.invalid/api/automation/guides", {
+      method: "POST",
+      headers: { Authorization: "Bearer a-secure-test-automation-secret" },
+      body: JSON.stringify({ mode: "replay-expansion", slug: "ranger" }),
+    }),
+  );
+  expect(response.status).toBe(200);
+  expect(mocks.expand).toHaveBeenCalledWith(
+    expect.objectContaining({
+      catalogue: [expect.objectContaining({ slug: "ecologist" })],
+      jobs: [expect.objectContaining({ id: 1 })],
+      aliases: [],
+    }),
+    { dryRun: true },
+  );
+  expect(mocks.publish).not.toHaveBeenCalled();
+  expect(mocks.rpc).not.toHaveBeenCalled();
+});

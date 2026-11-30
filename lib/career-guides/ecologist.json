@@ -1,0 +1,232 @@
+{
+  "kind": "career",
+  "slug": "ecologist",
+  "image": "/images/design/woodland.jpg",
+  "title": "Become an",
+  "accent": "ecologist",
+  "sources": [
+    {
+      "id": "career-source-1",
+      "url": "https://nationalcareers.service.gov.uk/job-profiles/ecologist",
+      "title": "National Careers Service · ecologist careers",
+      "supports": "What the work involves; Working conditions and practical realities; Qualifications and routes in; Building relevant experience; Technical and people skills; Progression and related careers",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "career-source-2",
+      "url": "https://cieem.net/i-want-to-be/how-to-become-an-eem/careers/",
+      "title": "CIEEM · ecologist careers",
+      "supports": "The role and who it suits; Progression and related careers",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "career-source-3",
+      "url": "https://greenjobsfornature.org/careers/",
+      "title": "Green Jobs for Nature · ecologist careers",
+      "supports": "Qualifications and routes in; Progression and related careers",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "career-source-4",
+      "url": "https://www.prospects.ac.uk/job-profiles/ecologist/",
+      "title": "Prospects · ecologist careers",
+      "supports": "The role and who it suits; What the work involves; Working conditions and practical realities; Qualifications and routes in; Building relevant experience; Technical and people skills; Progression and related careers",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "version": 2,
+  "imageAlt": "Morning sunlight falling through woodland trees",
+  "sections": [
+    {
+      "id": "role",
+      "label": "The role and who it suits",
+      "title": "The role and who it suits",
+      "paragraphs": [
+        {
+          "text": "Ecologists examine relationships between organisms and their environment, and use evidence about human effects on species and ecosystems to help protect or restore the natural environment. Many specialise, for example in freshwater, marine or terrestrial ecology, or in fauna or flora. The work is not confined to one employer type: ecologists and environmental managers work across local government and statutory agencies, non-governmental organisations, consultancy, business and industry, research, teaching, and media or public relations. These settings give the occupation different emphases, from producing evidence to advising or communicating it.",
+          "sources": ["career-source-4", "career-source-2"]
+        },
+        {
+          "text": "Our suggested approach: Consider which parts of ecology you want to spend time doing: observing wildlife, analysing information, advising on decisions, helping manage habitats, doing research, teaching or explaining issues to others. These interests can help you compare vacancies and employers without assuming that the job title tells you what a post is like. Ecology may suit someone who is curious about living systems and patient with evidence-gathering, but the balance of field, office and communication work is something to check in each job description. If you prefer practical habitat work over surveys and analysis, compare ecologist vacancies with conservation-worker roles as well.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "duties",
+      "label": "What the work involves",
+      "title": "What the work involves",
+      "paragraphs": [
+        {
+          "text": "Survey work can involve collecting biological information about the number and distribution of organisms, classifying organisms, and using sampling strategies. Ecologists may use habitat-survey techniques that draw on GIS, GPS, aerial photographs, records and maps. Other listed responsibilities include environmental impact assessments, analysing and interpreting data with specialist software, managing or creating habitats, and writing reports and recommendations. The exact combination depends on the role; this is a range of possible tasks, not a checklist that every ecologist performs.",
+          "sources": ["career-source-4"]
+        },
+        {
+          "text": "Ecologists may also advise site managers, engineers and planners, build relationships with stakeholders and members of the public, teach in schools or field centres, or contribute ecological findings to discussions about policy and legislation. At a different scale, some roles involve analysing effects of activities such as building or farming, while others may create and manage conservation areas or restoration projects, or encourage local involvement in ecological schemes. These are examples of work across the occupation; do not assume that each post includes all of them.",
+          "sources": ["career-source-4", "career-source-1"]
+        },
+        {
+          "text": "Our suggestion: For each vacancy, mark the stated outputs—such as survey records, data analysis, habitat plans, reports or advice—and identify one example from your experience that relates to each. A hypothetical portfolio item might be a short coursework report with a map and a clear explanation of the method and limitations. Label it as coursework or practice, not as a professional assessment. If a description is vague, ask what proportion of the role is field survey, analysis, reporting and stakeholder contact.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "working-life",
+      "label": "Working conditions and practical realities",
+      "title": "Working conditions and practical realities",
+      "paragraphs": [
+        {
+          "text": "Ecologists may work in the countryside, at a university, in an office or in a laboratory, and outdoor work can take place in all weathers. Surveying may be organised in a small team, often two people, although some ecologists may work alone. Field-based survey work can be physically demanding and can require patience to collect the necessary information. Roles and sites vary widely, so the practical experience of one ecologist should not be treated as a universal picture of the occupation.",
+          "sources": ["career-source-1", "career-source-4"]
+        },
+        {
+          "text": "Hours can vary with the role and seniority. Some species-related work, such as bat surveys, may need to be done at night; consultancy hours can become busier when deadlines are approaching. Senior roles tend to involve more office-based management work. The available research does not establish a standard working week, typical travel arrangements, or accessibility provisions across employers. These are practical differences to clarify with the specific organisation, particularly where a post combines field visits with report deadlines.",
+          "sources": ["career-source-4"]
+        },
+        {
+          "text": "Our suggested approach: Ask how often fieldwork happens, whether it involves nights or lone working, and what the physical demands and safety arrangements are. Check where sites are, how travel is arranged, and whether a driving licence is essential for this particular vacancy. Ask what equipment is supplied and whether adjustments can be discussed. If you cannot drive, need accessible travel or have limits on particular field tasks, raise this early and ask about workable alternatives rather than ruling yourself out based on assumptions.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "entry",
+      "label": "Qualifications and routes in",
+      "title": "Qualifications and routes in",
+      "paragraphs": [
+        {
+          "text": "A relevant university course is one route into ecology. Subjects identified by the National Careers Service include ecology, ecology and environmental sustainability, conservation, marine or plant biology, environmental science and zoology. Prospects says a biological-science or environmental degree is generally required for ecologist work, while noting that some employers look for postgraduate qualifications, particularly for specialist consultancy work or academic research and teaching. This does not mean postgraduate study is required for every ecologist post; check the qualifications specified for the work you want.",
+          "sources": ["career-source-1", "career-source-4"]
+        },
+        {
+          "text": "The National Careers Service also describes a possible Level 7 Ecologist Degree Apprenticeship, usually taking around three years. Its stated usual entry condition is a degree in a relevant subject; that condition belongs to this apprenticeship route and is not a universal hiring rule for every ecology job. The career sources linked here do not establish how commonly direct entry without a degree occurs in ecologist posts. Nature-related alternatives include practical conservation work and data or mapping roles, which have their own duties and should not be treated as interchangeable qualifications for ecologist vacancies.",
+          "sources": ["career-source-1", "career-source-3"]
+        },
+        {
+          "text": "Our suggestion: Compare university, apprenticeship and job routes against the actual entry criteria in vacancies you might pursue. For a course, check practical content, field opportunities, fees and travel before enrolling; for an apprenticeship, confirm its entry conditions and whether a suitable vacancy is available. If full-time study is not affordable, do not assume that taking on debt, an unpaid placement or a postgraduate qualification guarantees work. You can investigate related paid roles while building relevant knowledge and ask employers which qualifications they require for their particular posts.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "experience",
+      "label": "Building relevant experience",
+      "title": "Building relevant experience",
+      "paragraphs": [
+        {
+          "text": "Prospects describes pre-entry experience as essential for developing field survey skills. It suggests practical modules where a degree does not include field-based work experience, and notes that relevant experience can be gained through ecological projects and volunteering opportunities found through organisations or careers services. Experience should help develop skills relevant to the intended work, rather than simply add a placement to a CV. Some overseas programmes require significant funds, so their cost and the training they offer need careful consideration.",
+          "sources": ["career-source-4"]
+        },
+        {
+          "text": "The National Careers Service identifies volunteering with organisations including The Conservation Volunteers, the National Trust, Wildlife Trusts and the RHS as a way to gain practical experience and skills, meet people and develop contacts. Volunteering is one option, not a requirement, and the available guidance does not say whether particular opportunities pay expenses or provide transport. People unable to take unpaid work can look for practical course work, accessible local projects or paid roles that develop relevant skills, where such opportunities are available.",
+          "sources": ["career-source-1"]
+        },
+        {
+          "text": "Our suggestion: Keep a concise record of each useful experience: what habitat or question was involved, what you personally did, how information was recorded, what you learned and what you could not conclude. A hypothetical example for an application might describe helping with a local habitat activity, recording observations under supervision and explaining what further training you would need. Ask about travel, expenses, equipment and supervision before accepting unpaid work; relevant experience should not depend on spending money you cannot afford.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "skills",
+      "label": "Technical and people skills",
+      "title": "Technical and people skills",
+      "paragraphs": [
+        {
+          "text": "The National Careers Service identifies science skills, maths for surveying and reporting, analytical thinking, attention to detail, initiative, written communication, wildlife and habitat regulations, persistence and confident computer use. Prospects also lists the ability to identify organisms where appropriate to the role, fieldwork experience, understanding statistics and ecological data, using software to record, analyse and present information, report writing, and survey techniques and identification keys. Which species and tools matter depends on the vacancy, so applicants should not imply expertise beyond their evidence.",
+          "sources": ["career-source-1", "career-source-4"]
+        },
+        {
+          "text": "Communication and cooperation matter alongside technical work. Ecologists may advise site managers, engineers and planners connected with a survey, and build relationships with stakeholders, including members of the public. The National Careers Service also emphasises initiative, written communication and persistence. These skills help turn ecological observations into information that other people can understand and use; the precise balance will differ between posts, particularly where a role focuses on research, field surveys, advice or public engagement.",
+          "sources": ["career-source-4", "career-source-1"]
+        },
+        {
+          "text": "Our suggestion: Prepare evidence that shows both a method and your care in using it. In a hypothetical application, describe a supervised survey or coursework exercise, the information you recorded, how you checked or handled uncertainty, and how you presented the result. Add a separate example of explaining information to someone else or contributing to a team. Be specific about your level of independence, and only claim species identification, software or regulatory knowledge that you can demonstrate.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "applications",
+      "label": "Preparing a strong application",
+      "title": "Preparing a strong application",
+      "paragraphs": [
+        {
+          "text": "Our suggested approach: Read the person specification and organise your application around its criteria, using clear examples rather than a broad claim of enthusiasm. For a hypothetical consultancy application, connect relevant coursework or survey experience to criteria about field data, analysis or written recommendations only where those criteria appear in the advert. For a hypothetical conservation-organisation application, explain how your experience relates to habitat work or public involvement if the vacancy asks for it. These examples are illustrative, not evidence about real employers; do not claim professional responsibility for supervised or practice work.",
+          "sources": []
+        },
+        {
+          "text": "Our suggestion: Make each example easy to assess: state the task, what you did, the method or information you used, the result and what you learned. A short coursework map or report extract may help show your approach, but label its context and limits and remove personal or sensitive information. If the advert distinguishes essential and desirable criteria, address the essential points first and be honest about gaps. Ask the employer for clarification where a requirement is unclear; do not buy a course or take unpaid work simply because you hope it will guarantee selection.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "progression",
+      "label": "Progression and related careers",
+      "title": "Progression and related careers",
+      "paragraphs": [
+        {
+          "text": "With experience, ecologists may move into senior roles leading researchers, consultancy on sustainable development projects, biodiversity policy advice, conservation education or scientific journalism. They may also specialise in an area such as entomology. The National Careers Service lists these as possible directions rather than guaranteed steps. The career guidance linked here does not give a standard timetable for promotion or establish that every employer offers the same progression options, so advancement will depend on the role and organisation.",
+          "sources": ["career-source-1"]
+        },
+        {
+          "text": "Ecological and environmental-management backgrounds can also lead to work across local government, statutory agencies, NGOs, consultancy, business and industry, media, research and teaching. Nature-related roles described elsewhere include environmental advice, data and mapping, practical conservation, project management, policy and research. These are related career possibilities, not automatic promotions from ecologist jobs. With appropriate experience and qualifications, chartership as a Chartered Ecologist is another possible professional route; the sources do not establish it as a general entry requirement.",
+          "sources": ["career-source-2", "career-source-3", "career-source-4"]
+        },
+        {
+          "text": "Our suggestion: Choose a next-step goal based on the work you want more of: deeper knowledge of a species or habitat, stronger data skills, advice, teaching, policy or team leadership. Ask a current employer or professional network about relevant development opportunities and whether training is supported before paying for courses yourself. Consider adjacent roles if they fit your strengths better than a conventional survey post. Treat professional recognition as a possible later goal and check the relevant body’s current criteria when you are ready.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "questions",
+      "label": "Questions before you commit",
+      "title": "Questions before you commit",
+      "paragraphs": [
+        {
+          "text": "Our suggested approach: Before committing to study, volunteering or a job, ask what the work actually involves week to week: how much surveying, analysis, reporting and contact with other people is expected? For field roles, ask about night work, lone working, physical demands, equipment and supervision. For courses, check field content, placement options, total costs and travel. These questions can help distinguish a survey-focused role from research, advice, teaching or management work without relying on the job title alone.",
+          "sources": []
+        },
+        {
+          "text": "Our suggestion: Discuss access and affordability directly. Ask whether travel is organised or reimbursed, whether a driving licence is essential for this particular post, and whether adjustments are possible for field tasks. Before unpaid experience, ask about expenses, equipment and time commitments; before accepting training, ask what support is available. The career guidance linked here does not provide detailed evidence on typical pay, transport support, accessibility provision or training budgets, so seek those details from the employer or course provider rather than assuming they are available.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "market",
+      "label": "Job and salary evidence",
+      "title": "What our advert sample shows",
+      "module": "market",
+      "paragraphs": []
+    },
+    {
+      "id": "jobs",
+      "label": "Current opportunities",
+      "title": "Explore current opportunities",
+      "module": "jobs",
+      "paragraphs": [
+        {
+          "text": "Compare the actual responsibilities, location, working pattern and person specification before applying. These are current directory listings, not a complete measure of the labour market.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "career-course",
+      "label": "Plan your next step",
+      "title": "Build your conservation career plan",
+      "module": "career-course",
+      "paragraphs": []
+    }
+  ],
+  "matchSlug": "ecologist",
+  "description": "A practical guide to ecologist work in conservation: responsibilities, entry routes, experience, skills, working life, applications and progression.",
+  "photoCredit": {
+    "label": "Darren Bockman / Unsplash",
+    "url": "https://unsplash.com/photos/pN3Z2usSIQw"
+  }
+}

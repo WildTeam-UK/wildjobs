@@ -1,0 +1,241 @@
+{
+  "kind": "career",
+  "slug": "biologist",
+  "image": "/images/sectors/marine-conservation.png",
+  "title": "Become a",
+  "accent": "biologist",
+  "sources": [
+    {
+      "id": "career-source-1",
+      "url": "https://nationalcareers.service.gov.uk/job-profiles/biologist",
+      "title": "National Careers Service · biologist careers",
+      "supports": "The role and who it suits; What the work involves; Working conditions and practical realities; Qualifications and routes in; Building relevant experience; Technical and people skills; Progression and related careers",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "career-source-3",
+      "url": "https://www.prospects.ac.uk/job-profiles/research-scientist-life-sciences/",
+      "title": "Prospects · biologist careers",
+      "supports": "Working conditions and practical realities; Building relevant experience; Progression and related careers",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "bls-wildlife",
+      "title": "US Bureau of Labor Statistics · Zoologists and wildlife biologists",
+      "url": "https://www.bls.gov/ooh/life-physical-and-social-science/zoologists-and-wildlife-biologists.htm",
+      "checkedAt": "2026-11-30",
+      "supports": "US wildlife-biologist task and technology examples; US qualifications, pay and forecasts are not presented as UK requirements"
+    }
+  ],
+  "version": 2,
+  "imageAlt": "Illustration representing the study of wildlife and aquatic environments",
+  "sections": [
+    {
+      "id": "role",
+      "label": "The role and who it suits",
+      "title": "The role and who it suits",
+      "paragraphs": [
+        {
+          "text": "This guide focuses on biology connected with conservation. The US Bureau of Labor Statistics describes wildlife biologists as studying animals and their relationships with ecosystems, including human effects on wildlife and habitats. That is one biological specialism: the broader biology routes below also cover laboratory and research careers. Use the original vacancy to identify the actual specialism, level and location. The US source supplies examples of work, not UK entry requirements or salary estimates.",
+          "sources": ["bls-wildlife"]
+        },
+        {
+          "text": "Biologists may work in laboratories, research facilities or universities, and some roles also involve outdoor work.",
+          "sources": ["career-source-1"]
+        },
+        {
+          "text": "Our suggested approach: Think of “biologist” as a broad family of jobs rather than one fixed occupation. Before choosing a route, compare the questions that interest you: how organisms function, how disease develops, how food can be produced, or how living systems might help address pollution or energy challenges. Then look for the day-to-day work behind a job title. A research role, a laboratory role and a role with outdoor work may feel very different, even when each uses biology.",
+          "sources": []
+        },
+        {
+          "text": "Our suggestion: Try writing a short description of a working day you would find satisfying. Include how much time you want to spend investigating a question, handling samples or data, explaining findings, and working with other people. Treat this as a way to narrow your search, not a test of whether you are suited to biology. If you enjoy the subject but are unsure about one setting, explore other specialisms before ruling out the whole field.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "duties",
+      "label": "What the work involves",
+      "title": "What the work involves",
+      "paragraphs": [
+        {
+          "text": "For wildlife-biologist roles, the US occupational profile describes collecting and analysing biological information, monitoring wildlife populations and invasive species, examining human impacts on habitats, and developing conservation plans. It also describes communicating findings to scientists, decision-makers and the public. These are examples of the work, rather than a checklist for every UK biologist vacancy.",
+          "sources": ["bls-wildlife"]
+        },
+        {
+          "text": "Some biologists plan trials and analyse data, including in crop production or medical research. Biologists can make observations, write reports and publish scientific papers. Biology work may include researching sustainable food production, pollution clean-up or biofuels made from non-food crops and waste biomass.",
+          "sources": ["career-source-1"]
+        },
+        {
+          "text": "Our suggested approach: When researching a vacancy or course, trace a biological question from beginning to end. Ask what is being investigated, what observations or measurements are involved, how results are interpreted, and who uses the findings. For example, a hypothetical project about crop production might involve comparing trial results and explaining what they suggest; a different project could focus on a health question. These are illustrations, not claims about any particular employer or job.",
+          "sources": []
+        },
+        {
+          "text": "Our suggestion: Make a list of tasks, not just subjects, that you would like to try. You might include careful observation, planning a small investigation, analysing a set of results, writing a clear account, or presenting an explanation to someone unfamiliar with the topic. Use that list when comparing roles. Biology can connect research with teaching, practical investigation or wider environmental and health questions, so the balance of tasks matters as much as the title.",
+          "sources": []
+        },
+        {
+          "text": "Our suggested approach for a conservation-focused application is to connect a biological question with a decision about nature. A hypothetical wetland example could ask what observations would help a team understand changes at a site, how the information would be recorded, and how uncertainty would be explained before recommending action. Distinguish a proposed method from work you have actually completed. Ask about supervision, permissions and training before collecting samples or handling wildlife; do not represent a classroom exercise as an authorised professional survey.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "working-life",
+      "label": "Working conditions and practical realities",
+      "title": "Working conditions and practical realities",
+      "paragraphs": [
+        {
+          "text": "Biologists may need to wear protective clothing, depending on their work environment. Life-sciences research scientists often work as part of a research group and may collaborate with universities, hospitals, government laboratories and industry; this describes research scientist work specifically.",
+          "sources": ["career-source-1", "career-source-3"]
+        },
+        {
+          "text": "Our suggested approach: Ask about the actual setting and rhythm of the work rather than assuming that every biologist spends the day in a laboratory. Find out where the team works, how much time is spent at a desk or in practical work, whether protective clothing is part of the environment, and how collaboration is organised. Ask what a typical busy period looks like and how work is divided when an experiment or project does not go to plan.",
+          "sources": []
+        },
+        {
+          "text": "Our suggestion: Check practical fit early. If a role involves a site or laboratory you cannot readily reach, ask whether the employer offers a workable travel arrangement or whether the work can be based elsewhere; do not assume you must own a car. Ask about adjustments, accessible facilities, shift patterns, and any physical or sensory demands relevant to the tasks. Seek specific answers about the role rather than relying on assumptions about biology work as a whole.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "entry",
+      "label": "Qualifications and routes in",
+      "title": "Qualifications and routes in",
+      "paragraphs": [
+        {
+          "text": "A common university route is a relevant life-science degree; employers may also seek a postgraduate master's, relevant experience and, in some cases, a PhD. Degree apprenticeships are another route, with examples including Laboratory Scientist Level 6 and Research Scientist or Bioinformatics Scientist Level 7. A person can start as a laboratory technician and work while studying for a relevant qualification to train towards becoming a biologist.",
+          "sources": ["career-source-1"]
+        },
+        {
+          "text": "Our suggested approach: Compare routes against the kind of biology you want to do and the cost and time you can manage. A degree is one route, but consider whether a relevant apprenticeship or starting in a laboratory support role while studying could suit your circumstances. Check the exact entry criteria for each course or vacancy, including subject requirements and whether further study is requested. Requirements vary by role; do not treat one route or qualification as a universal condition for becoming a biologist.",
+          "sources": []
+        },
+        {
+          "text": "Our suggestion: Build a route comparison with columns for study length, fees or pay, location, eligibility, practical learning and next steps. Confirm details directly with the course provider, apprenticeship listing or employer, and ask whether any funding or support is available. If you do not meet a particular entry requirement, ask about equivalent qualifications or alternative routes before abandoning the subject. Avoid taking on expensive study until you have checked what the roles you want actually ask for.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "experience",
+      "label": "Building relevant experience",
+      "title": "Building relevant experience",
+      "paragraphs": [
+        {
+          "text": "Relevant experience in an area of interest may be sought by employers hiring biologists. For life-sciences research scientist roles specifically, practical laboratory experience can strengthen prospects; examples include placements, internships, vacation research projects and part-time university laboratory work. For life-sciences research scientist roles, experience in both academia and industry can help someone compare the two settings and inform career choices.",
+          "sources": ["career-source-1", "career-source-3"]
+        },
+        {
+          "text": "Our suggested approach: Build relevant experience around a small, demonstrable activity rather than assuming you need an unpaid placement. Depending on access and interest, this could be a course investigation, a supervised project, a part-time role, or a clearly documented analysis of publicly available biological information. Keep a record of the question, your method, what you noticed, and what you would improve. Describe your own contribution honestly, especially where work was done in a group.",
+          "sources": []
+        },
+        {
+          "text": "Our suggestion: If you are comparing research settings, seek conversations as well as opportunities to work in them. Ask people in universities, hospitals, public laboratories or industry what their projects involve and what they find rewarding or difficult. Where a placement is offered, check pay, travel costs, accessibility and supervision before accepting. If it is unaffordable, ask about remote conversations, short visits, paid openings or other ways to learn about the work without taking on unsustainable costs.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "skills",
+      "label": "Technical and people skills",
+      "title": "Technical and people skills",
+      "paragraphs": [
+        {
+          "text": "The US wildlife-biologist profile also describes GIS and modelling tools used to examine populations, animal movements, invasive species and habitat threats. This illustrates how biological knowledge can connect with spatial information and quantitative analysis in conservation work.",
+          "sources": ["bls-wildlife"]
+        },
+        {
+          "text": "Biologists need biology and maths knowledge, attention to detail, and analytical thinking. Strong written and verbal communication are listed among the skills needed by biologists. Biologists are expected to use a computer and main software packages confidently.",
+          "sources": ["career-source-1"]
+        },
+        {
+          "text": "Our suggested approach: Practise connecting biological understanding with evidence. For a small investigation, state the question, explain what you would compare, record observations consistently, and describe what the results can and cannot show. Use a spreadsheet or other accessible tool to organise data, then explain the main pattern in plain language. This gives you material to discuss how you approach detail and analysis without overstating your level of technical expertise.",
+          "sources": []
+        },
+        {
+          "text": "Our suggestion: Treat communication and collaboration as part of the scientific work. Practise writing a concise summary for a non-specialist, asking a precise question when instructions are unclear, and explaining how you responded when results differed from expectations. Think of an example showing persistence or initiative, but also how you checked your work and sought input where appropriate. For roles involving experiments, be ready to discuss how you would keep a method organised and manage competing tasks.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "applications",
+      "label": "Preparing a strong application",
+      "title": "Preparing a strong application",
+      "paragraphs": [
+        {
+          "text": "Our suggested approach: Tailor each application to the work described, not just to the word “biology”. Pick two or three duties in the advert and match each with a specific example from study, work, volunteering or personal projects. Explain what you did, how you approached it, and what the outcome or learning was. If you have not done a task directly, say what related experience you can offer and how you would learn, rather than implying you already have the required expertise.",
+          "sources": []
+        },
+        {
+          "text": "Our suggestion: For an interview, prepare to discuss a current biological research project that genuinely interests you: what question it addresses, why it matters, and what you would like to understand better. A hypothetical application example might describe organising observations for a class investigation, checking entries for errors, and summarising the pattern for a group. Make clear that it is a study example, not professional laboratory experience. Prepare questions about supervision, training, accessibility and the practical working arrangements too.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "progression",
+      "label": "Progression and related careers",
+      "title": "Progression and related careers",
+      "paragraphs": [
+        {
+          "text": "With experience, biologists may move into commercial research project management, teaching, science licensing or intellectual-property work, policy advice, consultancy, or science communication. In academic research, experienced biologists may lead projects and progress to senior research fellow or professor roles. For life-sciences research scientists in industry, possible progression includes senior scientist, project leader or management roles, or moves into business development, production, regulatory affairs or scientific consultancy.",
+          "sources": ["career-source-1", "career-source-3"]
+        },
+        {
+          "text": "Our suggested approach: Picture progression as more than moving into management. Depending on your interests, you might deepen a research specialism, take responsibility for a project or team, or move towards teaching, policy, consultancy, science communication or work with commercial and regulatory questions. These are possibilities, not guaranteed outcomes. When speaking with people in a role you are considering, ask which skills they developed over time and what changed in their daily work as their responsibilities grew.",
+          "sources": []
+        },
+        {
+          "text": "Our suggestion: Revisit your direction after gaining experience rather than committing now to one senior destination. Keep examples of work you have enjoyed, skills you have used and tasks you would prefer to do less often. If research appeals, ask about the difference between academic and industry settings; if explaining science appeals, explore roles that make evidence understandable to different audiences. Use those conversations to identify a next step that fits your circumstances, not just a prestigious title.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "questions",
+      "label": "Questions before you commit",
+      "title": "Questions before you commit",
+      "paragraphs": [
+        {
+          "text": "Our suggested approach: Before committing to a course or job, ask: Which area of biology would I actually work on? What would I do during an ordinary week? How much of the role is practical investigation, analysis, writing or collaboration? What training and supervision are available? What qualifications are essential for this particular opportunity, and which are simply helpful? Ask for concrete examples rather than relying on a broad description such as “research” or “laboratory work”.",
+          "sources": []
+        },
+        {
+          "text": "Our suggestion: Check the practical details that can determine whether an opportunity is workable: total costs, pay or funding, travel time, accessible transport, working hours, adjustments, equipment and location. Ask whether training is paid and what happens if you cannot take an unpaid placement or travel independently. Speak to biologists in more than one setting and compare their routes into the work. A careful decision can include uncertainty; you do not need to settle on a specialism before you have had a chance to explore it.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "market",
+      "label": "Job and salary evidence",
+      "title": "What our advert sample shows",
+      "module": "market",
+      "paragraphs": []
+    },
+    {
+      "id": "jobs",
+      "label": "Current opportunities",
+      "title": "Explore current opportunities",
+      "module": "jobs",
+      "paragraphs": [
+        {
+          "text": "Compare the actual responsibilities, location, working pattern and person specification before applying. These are current directory listings, not a complete measure of the labour market.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "career-course",
+      "label": "Plan your next step",
+      "title": "Build your conservation career plan",
+      "module": "career-course",
+      "paragraphs": []
+    }
+  ],
+  "matchSlug": "biologist",
+  "description": "Use biological evidence to understand living things and inform conservation. Explore the science, practical experience and different settings behind nature-focused biology roles."
+}
