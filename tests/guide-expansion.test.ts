@@ -9,6 +9,8 @@ const mocks = vi.hoisted(() => ({
   review: vi.fn(),
   discovery: vi.fn(),
   grouping: vi.fn(),
+  factBank: vi.fn(),
+  factReview: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("openai", () => ({
@@ -53,6 +55,49 @@ function comprehensiveDraft(): ResearchedCareerDraft {
       })),
   };
 }
+function fixtureResearch() {
+  let nextId = 1,
+    splits = 0;
+  const ids = new Map<string, string[]>();
+  const facts = comprehensiveDraft().sections.flatMap((section) =>
+    section.paragraphs.flatMap((p) => {
+      if (p.kind !== "fact") return [];
+      const sentences = p.text.match(/[^.!?]+[.!?]+/g)?.map((s) => s.trim()) ?? [p.text];
+      const split =
+        splits < 2 &&
+        sentences.length > 1 &&
+        sentences[0].length >= 40 &&
+        sentences.slice(1).join(" ").length >= 40;
+      const chunks = split ? [sentences[0], sentences.slice(1).join(" ")] : [p.text];
+      if (split) splits++;
+      const group = chunks.map((text) => ({
+        id: `f${nextId++}`,
+        topic: section.topic,
+        text,
+        evidence: p.evidence,
+      }));
+      ids.set(
+        p.text,
+        group.map((f) => f.id),
+      );
+      return group;
+    }),
+  );
+  return { facts, ids };
+}
+function selectArticle(draft: ResearchedCareerDraft) {
+  const { ids } = fixtureResearch();
+  return {
+    sections: draft.sections.map((s) => ({
+      topic: s.topic,
+      paragraphs: s.paragraphs.map((p) => ({
+        kind: p.kind,
+        text: p.kind === "fact" ? "" : p.text,
+        factIds: p.kind === "fact" ? (ids.get(p.text) ?? ["f99"]) : [],
+      })),
+    })),
+  };
+}
 const approved = () => ({
   approvedParagraphIds: comprehensiveDraft().sections.flatMap((s) =>
     s.paragraphs.map((_, i) => `${s.topic}:${i}`),
@@ -92,6 +137,11 @@ beforeEach(() => {
   mocks.grouping.mockReturnValue({ supportedTitleIds: [1] });
   mocks.draft.mockImplementation(comprehensiveDraft);
   mocks.review.mockImplementation(approved);
+  mocks.factBank.mockImplementation(() => ({ facts: fixtureResearch().facts }));
+  mocks.factReview.mockImplementation(() => ({
+    approvedFactIds: fixtureResearch().facts.map((f) => f.id),
+    issues: [],
+  }));
   mocks.parse.mockImplementation(async (request) => {
     const name = request.text.format.name;
     const output =
@@ -99,11 +149,15 @@ beforeEach(() => {
         ? mocks.discovery()
         : name === "career_family_review"
           ? mocks.grouping()
-          : name === "comprehensive_career_guide"
-            ? mocks.draft()
-            : name === "career_editorial_and_evidence_review"
-              ? mocks.review()
-              : null;
+          : name === "career_fact_bank"
+            ? mocks.factBank()
+            : name === "career_fact_verification"
+              ? mocks.factReview()
+              : name === "comprehensive_career_guide"
+                ? selectArticle(mocks.draft())
+                : name === "career_editorial_and_evidence_review"
+                  ? mocks.review()
+                  : null;
     if (!output) throw new Error(`Unexpected model boundary: ${name}`);
     return { status: "completed", output_parsed: output, usage: { input_tokens: 10, output_tokens: 10 } };
   });
@@ -248,13 +302,18 @@ it("rejects fabricated excerpts and advice that disguises factual requirements",
   expect(mocks.review).not.toHaveBeenCalled();
   expect(mocks.insert).not.toHaveBeenCalled();
 });
-it("requires meaningful citations from two hosts and can correct a single-host article", async () => {
+it("the writer cannot replace the approved citations with its own single-host evidence", async () => {
   const draft = comprehensiveDraft();
   for (const s of draft.sections) for (const p of s.paragraphs) for (const e of p.evidence) e.page = 1;
-  mocks.draft.mockReturnValueOnce(draft).mockImplementation(comprehensiveDraft);
+  mocks.draft.mockReturnValue(draft);
   expect(await expandCareerGuides(workspace())).toMatchObject({ status: "published" });
-  expect(mocks.draft).toHaveBeenCalledTimes(2);
+  expect(mocks.draft).toHaveBeenCalledTimes(1);
   expect(mocks.review).toHaveBeenCalledTimes(1);
+  expect(
+    new Set(
+      mocks.insert.mock.calls[0][0].content.sources.map((s: { url: string }) => new URL(s.url).hostname),
+    ).size,
+  ).toBeGreaterThanOrEqual(2);
 });
 it("cannot research or publish unfetched sources and rejects lookalike hosts", async () => {
   mocks.fetch.mockRejectedValue(new Error("Unavailable source"));

@@ -1,0 +1,110 @@
+import { z } from "zod";
+import {
+  careerTopic,
+  fetchedExcerptExists,
+  researchedCareerDraftSchema,
+  type ResearchedCareerDraft,
+} from "./career-guide-editorial";
+
+export const careerFactBankSchema = z.object({
+  facts: z
+    .array(
+      z.object({
+        id: z.string().regex(/^f[1-9][0-9]?$/),
+        topic: careerTopic,
+        text: z.string().min(40).max(700),
+        evidence: z
+          .array(z.object({ page: z.number().int().min(1).max(4), excerpt: z.string().min(30).max(1800) }))
+          .min(1)
+          .max(2),
+      }),
+    )
+    .max(32),
+});
+export type CareerFact = z.infer<typeof careerFactBankSchema>["facts"][number];
+export const careerArticleSelectionSchema = z.object({
+  sections: z
+    .array(
+      z.object({
+        topic: careerTopic,
+        paragraphs: z
+          .array(
+            z.object({
+              kind: z.enum(["fact", "advice"]),
+              text: z.string().max(2400),
+              factIds: z.array(z.string()).max(3),
+            }),
+          )
+          .min(2)
+          .max(5),
+      }),
+    )
+    .length(9),
+});
+export type CareerArticleSelection = z.infer<typeof careerArticleSelectionSchema>;
+const normaliseEvidence = (text: string) => text.normalize("NFC").replace(/\s+/gu, " ").trim();
+export { fetchedExcerptExists };
+
+export function usableCareerFacts(facts: readonly CareerFact[], pages: readonly { text: string }[]) {
+  const ids = new Set<string>(),
+    texts = new Set<string>();
+  return facts.filter((fact) => {
+    const text = normaliseEvidence(fact.text).toLowerCase();
+    if (
+      ids.has(fact.id) ||
+      texts.has(text) ||
+      fact.evidence.some(
+        (e) => !pages[e.page - 1] || !fetchedExcerptExists(pages[e.page - 1].text, e.excerpt),
+      )
+    )
+      return false;
+    ids.add(fact.id);
+    texts.add(text);
+    return true;
+  });
+}
+export function careerFactCoverageIssues(facts: readonly CareerFact[], pages: readonly { url: string }[]) {
+  const issues: string[] = [];
+  if (facts.length < 14) issues.push("Research needs at least fourteen distinct verified facts");
+  for (const topic of ["role", "duties", "working-life", "entry", "experience", "skills", "progression"])
+    if (
+      facts.filter((f) => f.topic === topic).length < (["duties", "entry", "skills"].includes(topic) ? 2 : 1)
+    )
+      issues.push(`${topic}: insufficient verified research`);
+  if (new Set(facts.flatMap((f) => f.evidence.map((e) => new URL(pages[e.page - 1].url).hostname))).size < 2)
+    issues.push("Research needs substantive evidence from two hosts");
+  return issues;
+}
+
+// The article writer cannot add, paraphrase or mis-cite a factual paragraph.
+// It selects independently verified facts; application code assembles their exact approved wording.
+export function assembleCareerDraft(
+  selection: CareerArticleSelection,
+  facts: readonly CareerFact[],
+): ResearchedCareerDraft {
+  const used = new Set<string>();
+  return researchedCareerDraftSchema.parse({
+    sections: selection.sections.map((section) => ({
+      topic: section.topic,
+      paragraphs: section.paragraphs.map((p) => {
+        if (p.kind === "advice") {
+          if (p.factIds.length) throw new Error("Advice cannot disguise selected facts");
+          return { text: p.text, kind: p.kind, evidence: [] };
+        }
+        if (p.text.trim() || !p.factIds.length)
+          throw new Error("Factual paragraphs must select verified facts only");
+        const selected = p.factIds.map((id) => {
+          const fact = facts.find((f) => f.id === id && f.topic === section.topic);
+          if (!fact || used.has(id)) throw new Error("Unknown, repeated or wrong-topic career fact");
+          used.add(id);
+          return fact;
+        });
+        return {
+          text: selected.map((f) => f.text).join(" "),
+          kind: p.kind,
+          evidence: selected.flatMap((f) => f.evidence),
+        };
+      }),
+    })),
+  });
+}
