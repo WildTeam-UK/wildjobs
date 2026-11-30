@@ -22,6 +22,7 @@ import {
   eligibleDiscoveredFamily,
   isGuideResearchUrl,
   guideResearchUrls,
+  occupationCohorts,
 } from "../lib/guide-expansion";
 import { pilotGuides } from "../lib/guide-content";
 import type { guideWorkspace } from "../lib/guide-workflow";
@@ -334,9 +335,9 @@ it("tries a second eligible occupation when the first lacks usable sources, with
     usage,
   });
   mocks.parse
-    .mockResolvedValueOnce(candidate("trail-crew-leader", "Trail Crew Leader", "Trail Crew Leader"))
-    .mockResolvedValueOnce({ status: "completed", output_parsed: { supportedTitleIds: [1] }, usage })
     .mockResolvedValueOnce(candidate("ranger", "Ranger", "Ranger"))
+    .mockResolvedValueOnce({ status: "completed", output_parsed: { supportedTitleIds: [1] }, usage })
+    .mockResolvedValueOnce(candidate("trail-crew-leader", "Trail Crew Leader", "Trail Crew Leader"))
     .mockResolvedValueOnce({ status: "completed", output_parsed: { supportedTitleIds: [1] }, usage })
     .mockResolvedValueOnce({
       status: "completed",
@@ -359,7 +360,56 @@ it("tries a second eligible occupation when the first lacks usable sources, with
     if (mocks.lookup.mock.calls.length === 1) throw new Error("Source unavailable");
     return { url, text: `<main>${text.repeat(4)}</main>`, contentType: "text/html" };
   });
-  expect(await expandCareerGuides(data)).toMatchObject({ status: "published", slug: "ranger", adverts: 10 });
+  expect(await expandCareerGuides(data)).toMatchObject({
+    status: "published",
+    slug: "trail-crew-leader",
+    adverts: 10,
+  });
   expect(mocks.lookup).toHaveBeenCalledTimes(2);
-  expect(JSON.parse(mocks.parse.mock.calls[2][0].input).unavailableFamilies).toEqual(["trail-crew-leader"]);
+  expect(JSON.parse(mocks.parse.mock.calls[2][0].input).unavailableFamilies).toEqual(["ranger"]);
+});
+
+it("finds qualifying title cohorts from canonical adverts while excluding generic occupation words", () => {
+  const data = workspace();
+  data.jobs = data.jobs.map((job, id) => ({ ...job, title: id % 2 ? "Senior Ranger" : "Ranger" }));
+  const cohorts = occupationCohorts(data.jobs);
+  expect(cohorts.find((cohort) => cohort.phrase === "ranger")).toMatchObject({ adverts: 10, employers: 2 });
+  expect(cohorts.some((cohort) => cohort.phrase === "senior")).toBe(false);
+  expect(occupationCohorts(data.jobs.map((job) => ({ ...job, organisation_name: "Same employer" })))).toEqual(
+    [],
+  );
+});
+
+it("keeps an independently verified qualifying cohort when the naming model proposes no families", async () => {
+  mocks.parse.mockReset();
+  const usage = { input_tokens: 10, output_tokens: 10 };
+  mocks.parse
+    .mockResolvedValueOnce({ status: "completed", output_parsed: { candidates: [] }, usage })
+    .mockResolvedValueOnce({ status: "completed", output_parsed: { supportedTitleIds: [1] }, usage })
+    .mockResolvedValueOnce({
+      status: "completed",
+      output_parsed: {
+        sections: ["duties", "entry", "skills", "progression"].map((topic, i) => ({
+          topic,
+          text,
+          excerpt: text,
+          page: (i % 2) + 1,
+        })),
+      },
+      usage,
+    })
+    .mockResolvedValueOnce({
+      status: "completed",
+      output_parsed: { supported: ["duties", "entry", "skills", "progression"], issues: [] },
+      usage,
+    });
+  expect(await expandCareerGuides(workspace())).toMatchObject({
+    status: "published",
+    slug: "ranger",
+    adverts: 10,
+    employers: 2,
+  });
+  expect(JSON.parse(mocks.parse.mock.calls[0][0].input).cohorts).toEqual(
+    expect.arrayContaining([expect.objectContaining({ phrase: "ranger", adverts: 10, employers: 2 })]),
+  );
 });

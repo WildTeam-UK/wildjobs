@@ -3,7 +3,7 @@ import OpenAI from "openai";
 import { z } from "zod";
 import { zodTextFormat } from "openai/helpers/zod";
 import { normalizeRoleTitle, matchCareerRole } from "./career-role-matching";
-import { buildGuideMarket } from "./guide-market";
+import { buildGuideMarket, type GuideJob } from "./guide-market";
 import { guideContentSchema, validateGuideContent, type GuideContent } from "./guide-content";
 import { autoPublishEligibleGuides, type guideWorkspace } from "./guide-workflow";
 import { createTrustedClient } from "./supabase/trusted";
@@ -76,6 +76,115 @@ export function eligibleDiscoveredFamily(value: unknown, workspace: Workspace) {
   const market = buildGuideMarket(workspace.jobs, { kind: "career", matchSlug: parsed.slug }, aliases);
   if (!market.draftEligible) return null;
   return { ...parsed, titles, aliases, adverts: market.evidence.length, employers: market.employers };
+}
+
+// Frequency only proposes cohorts. The independent occupation review still excludes unrelated titles.
+export function occupationCohorts(jobs: readonly GuideJob[]) {
+  const generic = new Set([
+    "and",
+    "or",
+    "the",
+    "a",
+    "an",
+    "of",
+    "for",
+    "to",
+    "in",
+    "with",
+    "at",
+    "on",
+    "senior",
+    "junior",
+    "assistant",
+    "principal",
+    "lead",
+    "head",
+    "chief",
+    "graduate",
+    "trainee",
+    "regional",
+    "national",
+    "international",
+    "manager",
+    "officer",
+    "director",
+    "coordinator",
+    "specialist",
+    "worker",
+    "leader",
+    "crew",
+    "project",
+    "programme",
+    "program",
+    "conservation",
+    "wildlife",
+    "environmental",
+    "environment",
+    "nature",
+    "natural",
+    "resources",
+    "community",
+    "fixed",
+    "term",
+    "full",
+    "time",
+    "part",
+    "permanent",
+    "temporary",
+    "seasonal",
+    "volunteer",
+    "volunteering",
+    "vacancies",
+    "vacancy",
+    "multiple",
+    "position",
+    "positions",
+    "new",
+    "zealand",
+    "united",
+    "states",
+    "kingdom",
+  ]);
+  const groups = new Map<
+    string,
+    { phrase: string; titles: Set<string>; ids: Set<number>; employers: Set<string> }
+  >();
+  for (const job of jobs) {
+    const words = normalizeRoleTitle(job.title).split(" ");
+    const seen = new Set<string>();
+    for (let size = 1; size <= 3; size++)
+      for (let start = 0; start + size <= words.length; start++) {
+        const tokens = words.slice(start, start + size);
+        if (
+          tokens.some((token) => !/[a-z]/.test(token)) ||
+          (size === 1 && generic.has(tokens[0])) ||
+          tokens.every((token) => generic.has(token))
+        )
+          continue;
+        const phrase = tokens.join(" ");
+        if (seen.has(phrase)) continue;
+        seen.add(phrase);
+        const group = groups.get(phrase) ?? {
+          phrase,
+          titles: new Set<string>(),
+          ids: new Set<number>(),
+          employers: new Set<string>(),
+        };
+        group.titles.add(job.title);
+        group.ids.add(job.id);
+        if (job.organisation_name !== "Organisation not stated") group.employers.add(job.organisation_name);
+        groups.set(phrase, group);
+      }
+  }
+  return [...groups.values()]
+    .filter((group) => group.ids.size >= 10 && group.employers.size >= 2)
+    .map((group) => ({
+      phrase: group.phrase,
+      titles: [...group.titles],
+      adverts: group.ids.size,
+      employers: group.employers.size,
+    }))
+    .toSorted((a, b) => b.adverts - a.adverts || a.phrase.localeCompare(b.phrase));
 }
 
 // Verified source hints improve fetch reliability; they do not define or limit eligible occupations.
@@ -161,6 +270,14 @@ async function expandCareerGuideAttempt(
   };
   const titleCounts = new Map<string, number>();
   for (const job of unmatched) titleCounts.set(job.title, (titleCounts.get(job.title) ?? 0) + 1);
+  const cohorts = occupationCohorts(unmatched);
+  const hintedCandidates = cohorts
+    .filter((cohort) => Object.hasOwn(sourceHints, cohort.phrase))
+    .map((cohort) => ({
+      slug: cohort.phrase,
+      label: cohort.phrase.charAt(0).toUpperCase() + cohort.phrase.slice(1),
+      titles: cohort.titles,
+    }));
   const discoverySchema = z.object({ candidates: z.array(candidateSchema.shape.candidate.unwrap()).max(5) });
   const discovery = await client.responses.parse({
     model: "gpt-6-luna",
@@ -179,14 +296,15 @@ async function expandCareerGuideAttempt(
       existing: workspace.catalogue
         .filter((g) => g.kind === "career")
         .map((g) => ({ slug: g.slug, name: g.accent })),
-      titles: [...titleCounts].map(([title, count]) => ({ title, count })),
+      cohorts: cohorts.slice(0, 20),
+      titles: cohorts.length ? [] : [...titleCounts].map(([title, count]) => ({ title, count })),
     }),
     text: { format: zodTextFormat(discoverySchema, "career_family_discovery") },
   });
   countUsage(discovery);
   if (discovery.status !== "completed" || !discovery.output_parsed)
     throw new Error("Incomplete career discovery.");
-  let family = discovery.output_parsed.candidates
+  let family = [...hintedCandidates, ...discovery.output_parsed.candidates]
     .map((candidate) => eligibleDiscoveredFamily({ candidate }, workspace))
     .filter((candidate) => candidate !== null)
     .filter((candidate) => !excluded.includes(candidate.slug))
