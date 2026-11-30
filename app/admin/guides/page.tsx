@@ -68,6 +68,9 @@ export default async function GuideAdmin({
           {unassessed} awaiting assessment. Existing role matches and staff exclusions are preserved. Each
           scheduled run continues from saved progress; there is no daily publication cap.
         </p>
+        {discovery.progress.reason ? (
+          <p role="status">Discovery is awaiting retry: {discovery.progress.reason}</p>
+        ) : null}
         {discovery.progress.taxonomy_issues?.length ? (
           <p role="status">Occupation grouping checks: {discovery.progress.taxonomy_issues.join("; ")}</p>
         ) : null}

@@ -159,6 +159,14 @@ it("combines independently approved seniority splits before applying the occupat
   expect(() =>
     applyGuideTaxonomy(a, proposal, ["communications-specialist"], ["communications-officer"]),
   ).toThrow("frozen");
+  expect(
+    applyGuideTaxonomy(
+      a,
+      { ...proposal, merges: [{ ...proposal.merges[0], slug: "communications-officer" }] },
+      ["communications-officer"],
+      ["communications-officer"],
+    ).every((row) => row.family_slug === "communications-officer"),
+  ).toBe(true);
 });
 it("assesses related-role review cases such as Project Coordinator rather than silently excluding them", () => {
   const w = workspace();
@@ -270,6 +278,31 @@ it("persists a concrete research blocker and retry date without losing the candi
     attempts: 1,
   });
 });
+it("reports published evidence using approved title mappings rather than rejected proposals", () => {
+  const w = workspace(),
+    a = assessments(w);
+  w.catalogue = [{ ...rangerGuide, slug: "lawyer", matchSlug: "lawyer", accent: "Lawyer" }];
+  w.aliases = a
+    .slice(0, 9)
+    .map((a) => ({ normalized_title: a.normalized_title, role_slug: "lawyer", automatic: true }));
+  w.revisions = [
+    {
+      id: 1,
+      guide_slug: "lawyer",
+      input_hash: "fixture",
+      content: {},
+      evidence: {},
+      status: "published",
+      created_at: now.toISOString(),
+      reviewed_at: now.toISOString(),
+    },
+  ];
+  expect(reconcileGuideBacklog(w, a, [], now)[0]).toMatchObject({
+    status: "published",
+    adverts: 9,
+    title_keys: expect.not.arrayContaining(["legal adviser 9"]),
+  });
+});
 it("reuses the completed taxonomy after publication instead of paying to classify the same archive again", async () => {
   const w = workspace();
   const result = await maintainGuideDiscovery(w);
@@ -293,6 +326,8 @@ it("reuses the completed taxonomy after publication instead of paying to classif
       reviewed_at: now.toISOString(),
     },
   ];
+  expect(await maintainGuideDiscovery(w)).toMatchObject({ status: "up_to_date", unassessed: 0 });
+  w.jobs.push({ ...w.jobs[0], id: 100, title: "Senior Ecologist" });
   expect(await maintainGuideDiscovery(w)).toMatchObject({ status: "up_to_date", unassessed: 0 });
   expect(mocks.parse).toHaveBeenCalledTimes(calls);
 });

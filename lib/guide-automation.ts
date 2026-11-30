@@ -40,7 +40,14 @@ export async function runGuideAutomation() {
         });
         // Preserve pending progress so a transient classification error cannot
         // falsely mark the archive complete for a day.
-        backlog = { status: "research_deferred", unassessed: 1 };
+        backlog = {
+          status: "research_deferred",
+          taxonomy_pending: true,
+          reason:
+            error instanceof Error && !("status" in error)
+              ? error.message.slice(0, 400)
+              : "Occupation assessment provider request failed",
+        };
       }
     }
     result = {

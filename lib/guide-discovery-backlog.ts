@@ -43,7 +43,18 @@ export function reconcileGuideBacklog(
   }
   for (const old of previous) if (!groups.has(old.slug)) groups.set(old.slug, { label: old.label, keys: [] });
   return [...groups].map(([slug, group]) => {
-    const keys = [...new Set(group.keys)].toSorted();
+    const published = workspace.revisions.some((r) => r.guide_slug === slug && r.status === "published");
+    // Published counts use the independently approved matching rules, rather
+    // than continuing to count titles rejected during occupation review.
+    const keys = [
+      ...new Set(
+        published
+          ? workspace.jobs
+              .filter((j) => matchCareerRole(j.title, j.feed_text, workspace.aliases).roleSlug === slug)
+              .map((j) => normalizeRoleTitle(j.title))
+          : group.keys,
+      ),
+    ].toSorted();
     const jobs = [
       ...new Map(
         workspace.jobs
@@ -71,7 +82,6 @@ export function reconcileGuideBacklog(
       jobs.toSorted((a, b) => a.id - b.id).map((j) => [j.id, j.feed_hash, j.title, j.organisation_name]),
     );
     const old = previous.find((p) => p.slug === slug);
-    const published = workspace.revisions.some((r) => r.guide_slug === slug && r.status === "published");
     const eligible = jobs.length >= 10 && employers >= 2;
     const unchanged = old?.evidence_hash === evidence_hash && old.title_keys.join("\n") === keys.join("\n");
     return {
@@ -147,7 +157,11 @@ export async function getGuideDiscoveryBacklog() {
     assessments,
     backlog,
     progress: z
-      .object({ taxonomy_hash: z.string().optional(), taxonomy_issues: z.array(z.string()).optional() })
+      .object({
+        taxonomy_hash: z.string().optional(),
+        taxonomy_issues: z.array(z.string()).optional(),
+        reason: z.string().optional(),
+      })
       .parse(progress.data ?? {}),
   };
 }
@@ -189,7 +203,7 @@ export function applyGuideTaxonomy(
       throw new Error("Conflicting occupation merge target");
     targets.add(m.slug);
     for (const s of m.sourceSlugs) {
-      if (!slugs.has(s) || used.has(s) || frozen.includes(s))
+      if (!slugs.has(s) || used.has(s) || (frozen.includes(s) && s !== m.slug))
         throw new Error("Unknown, repeated or frozen occupation merge");
       used.add(s);
     }
@@ -330,11 +344,7 @@ export async function maintainGuideDiscovery(workspace: Workspace) {
     outputTokens = 0;
   const inventoryHash = hash(
     [
-      ...new Set(
-        workspace.jobs
-          .filter((j) => j.merged_into === null && new Date(j.posted_at) <= new Date())
-          .map((j) => normalizeRoleTitle(j.title)),
-      ),
+      ...new Set([...titles.map((t) => t.key), ...state.assessments.map((a) => a.normalized_title)]),
     ].toSorted(),
   );
   // Batches bound each invocation, never the coverage. Saved assessments make the

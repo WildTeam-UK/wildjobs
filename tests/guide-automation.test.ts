@@ -67,6 +67,16 @@ it("releases failures without consuming the pending evidence fingerprint", async
     expect.objectContaining({ p_success: false }),
   );
 });
+it("records a failed inventory step visibly and keeps it scheduled instead of declaring discovery complete", async () => {
+  mocks.backlog.mockRejectedValue(new Error("Every proposed occupation must receive taxonomy review"));
+  expect(await runGuideAutomation()).toMatchObject({
+    backlog: {
+      status: "research_deferred",
+      taxonomy_pending: true,
+      reason: "Every proposed occupation must receive taxonomy review",
+    },
+  });
+});
 it("rejects unauthorised HTTP requests before any database read", async () => {
   expect(
     (await POST(new Request("https://example.invalid/api/automation/guides", { method: "POST" }))).status,
