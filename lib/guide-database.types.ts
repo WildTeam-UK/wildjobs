@@ -116,6 +116,7 @@ export type DatabaseWithGuides = Omit<Database, "public"> & {
       >;
     };
     Functions: Database["public"]["Functions"] & {
+      get_career_guide_discovery_progress: { Args: never; Returns: Json };
       claim_employer_research: {
         Args: { p_pilot_name?: string };
         Returns: { name: string; website: string; lease: string }[];

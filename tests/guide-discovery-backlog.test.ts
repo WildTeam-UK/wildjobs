@@ -2,6 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   parse: vi.fn(),
   process: vi.fn(),
+  progress: {} as Record<string, unknown>,
   tables: new Map<string, Record<string, unknown>[]>(),
 }));
 vi.mock("server-only", () => ({}));
@@ -13,6 +14,7 @@ vi.mock("openai", () => ({
 vi.mock("../lib/guide-expansion", () => ({ processCareerGuideCandidate: mocks.process }));
 vi.mock("../lib/supabase/trusted", () => ({
   createTrustedClient: () => ({
+    rpc: async () => ({ data: mocks.progress, error: null }),
     from: (name: string) => {
       const rows = () => mocks.tables.get(name) ?? [];
       const key = name === "career_guide_backlog" ? "slug" : "normalized_title";
@@ -46,9 +48,11 @@ import {
   nextGuideCandidate,
   validateTitleAssessments,
   maintainGuideDiscovery,
+  applyGuideTaxonomy,
 } from "../lib/guide-discovery-backlog";
 import type { guideWorkspace } from "../lib/guide-workflow";
 import type { GuideTitleAssessment } from "../lib/guide-database.types";
+import { rangerGuide } from "../lib/ranger-guide-content";
 type Workspace = Awaited<ReturnType<typeof guideWorkspace>>;
 const now = new Date("2026-11-30T14:00:00Z");
 function workspace(count = 10): Workspace {
@@ -90,25 +94,71 @@ const assessments = (w: Workspace): GuideTitleAssessment[] =>
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.tables.clear();
+  mocks.progress = {};
   mocks.process.mockResolvedValue({ status: "published", published: 1 });
-  mocks.parse.mockImplementation(async (r) => ({
-    status: "completed",
-    output_parsed: {
-      results: JSON.parse(r.input).titles.map((t: { id: number }) => ({
-        id: t.id,
-        disposition: "occupation",
-        family: { slug: "lawyer", label: "Lawyer" },
-        reason: "Explicit legal occupation",
-      })),
-    },
-    usage: { input_tokens: 10, output_tokens: 10 },
-  }));
+  mocks.parse.mockImplementation(async (r) =>
+    r.text.format.name === "complete_occupation_taxonomy"
+      ? {
+          status: "completed",
+          output_parsed: {
+            reviewedSlugs: [
+              ...new Set((JSON.parse(r.input).families as { slug: string }[]).map((f) => f.slug)),
+            ],
+            merges: [],
+          },
+          usage: { input_tokens: 10, output_tokens: 10 },
+        }
+      : {
+          status: "completed",
+          output_parsed: {
+            results: JSON.parse(r.input).titles.map((t: { id: number }) => ({
+              id: t.id,
+              disposition: "occupation",
+              family: { slug: "lawyer", label: "Lawyer" },
+              reason: "Explicit legal occupation",
+            })),
+          },
+          usage: { input_tokens: 10, output_tokens: 10 },
+        },
+  );
 });
 it("assesses every archive title, including singleton titles beyond any top-twenty group", () => {
   const w = workspace(250);
   w.jobs.push({ ...w.jobs[0], id: 999, title: "Trail Crew Leader" });
   expect(guideDiscoveryTitles(w, now)).toHaveLength(251);
   expect(guideDiscoveryTitles(w, now).some((t) => t.key === "trail crew leader")).toBe(true);
+});
+it("combines independently approved seniority splits before applying the occupation threshold", () => {
+  const w = workspace(12);
+  const a = assessments(w).map((a, i) => ({
+    ...a,
+    family_slug: i < 6 ? "communications-officer" : "communications-manager",
+    family_label: i < 6 ? "Communications officer" : "Communications manager",
+  }));
+  const proposal = {
+    reviewedSlugs: ["communications-officer", "communications-manager"],
+    merges: [
+      {
+        slug: "communications-specialist",
+        label: "Communications specialist",
+        sourceSlugs: ["communications-officer", "communications-manager"],
+      },
+    ],
+  };
+  expect(reconcileGuideBacklog(w, a, [], now).every((b) => b.status === "below_threshold")).toBe(true);
+  const merged = applyGuideTaxonomy(a, proposal, ["communications-specialist"], []);
+  expect(reconcileGuideBacklog(w, merged, [], now)[0]).toMatchObject({
+    slug: "communications-specialist",
+    adverts: 12,
+    status: "eligible",
+  });
+  expect(applyGuideTaxonomy(a, proposal, [], [])).toEqual(a);
+  expect(() =>
+    applyGuideTaxonomy(a, { ...proposal, reviewedSlugs: ["communications-officer"] }, [], []),
+  ).toThrow("Every proposed occupation");
+  expect(() =>
+    applyGuideTaxonomy(a, proposal, ["communications-specialist"], ["communications-officer"]),
+  ).toThrow("frozen");
 });
 it("assesses related-role review cases such as Project Coordinator rather than silently excluding them", () => {
   const w = workspace();
@@ -189,10 +239,12 @@ it("resumes the complete title inventory across invocations and publishes from t
     unassessed: 0,
     slug: "lawyer",
   });
-  expect(mocks.parse).toHaveBeenCalledTimes(4);
-  const seen = mocks.parse.mock.calls.flatMap(([r]) =>
-    JSON.parse(r.input).titles.map((t: { title: string }) => t.title),
-  );
+  expect(
+    mocks.parse.mock.calls.filter(([r]) => r.text.format.name === "all_archive_occupation_assessment"),
+  ).toHaveLength(4);
+  const seen = mocks.parse.mock.calls
+    .filter(([r]) => r.text.format.name === "all_archive_occupation_assessment")
+    .flatMap(([r]) => JSON.parse(r.input).titles.map((t: { title: string }) => t.title));
   expect(seen).toHaveLength(250);
   expect(new Set(seen).size).toBe(250);
   expect(mocks.process).toHaveBeenCalledWith(
@@ -217,4 +269,30 @@ it("persists a concrete research blocker and retry date without losing the candi
     reason: "editorial_review_deferred; Entry routes lack verified detail",
     attempts: 1,
   });
+});
+it("reuses the completed taxonomy after publication instead of paying to classify the same archive again", async () => {
+  const w = workspace();
+  const result = await maintainGuideDiscovery(w);
+  mocks.progress = result;
+  const calls = mocks.parse.mock.calls.length;
+  w.catalogue = [{ ...rangerGuide, slug: "lawyer", matchSlug: "lawyer", accent: "Lawyer" }];
+  w.aliases = assessments(w).map((a) => ({
+    normalized_title: a.normalized_title,
+    role_slug: "lawyer",
+    automatic: true,
+  }));
+  w.revisions = [
+    {
+      id: 1,
+      guide_slug: "lawyer",
+      input_hash: "fixture",
+      content: {},
+      evidence: {},
+      status: "published",
+      created_at: now.toISOString(),
+      reviewed_at: now.toISOString(),
+    },
+  ];
+  expect(await maintainGuideDiscovery(w)).toMatchObject({ status: "up_to_date", unassessed: 0 });
+  expect(mocks.parse).toHaveBeenCalledTimes(calls);
 });

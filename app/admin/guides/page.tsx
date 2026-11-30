@@ -68,8 +68,12 @@ export default async function GuideAdmin({
           {unassessed} awaiting assessment. Existing role matches and staff exclusions are preserved. Each
           scheduled run continues from saved progress; there is no daily publication cap.
         </p>
+        {discovery.progress.taxonomy_issues?.length ? (
+          <p role="status">Occupation grouping checks: {discovery.progress.taxonomy_issues.join("; ")}</p>
+        ) : null}
         {discovery.backlog.length ? (
           discovery.backlog
+            .filter((entry) => entry.title_keys.length > 0 || entry.status === "published")
             .toSorted((a, b) => b.adverts - a.adverts)
             .map((entry) => (
               <article className="guide-admin-card" key={entry.slug}>

@@ -24,6 +24,7 @@ beforeAll(async () => {
     await db.exec(await migration(name));
   await db.exec((await migration("20261129111819_background_guide_automation")).split("-- Hourly cheap")[0]);
   await db.exec(await migration("20261130140403_complete_career_guide_backlog"));
+  await db.exec(await migration("20261130141853_career_guide_taxonomy_progress"));
   await db.exec(
     "grant all on public.directory_jobs,public.directory_organisations,public.directory_settings,public.directory_runs,public.directory_saved_jobs to service_role;grant usage,select on all sequences in schema public to service_role;",
   );
@@ -87,6 +88,12 @@ it("resumes pending classifications and candidates, respects retry dates, and de
   expect(resume).not.toBeNull();
   await finish(resume.lease);
   await db.exec(
+    'update private.directory_guide_automation set last_result=\'{"backlog":{"taxonomy_pending":true}}\'',
+  );
+  const taxonomy = (await claim())!;
+  expect(taxonomy).not.toBeNull();
+  await finish(taxonomy.lease);
+  await db.exec(
     "insert into public.directory_jobs(feed_id,slug,source_url,title,organisation_name,feed_text,feed_hash,summary,location_text,salary_text,posted_at) values('old-job','old-job','https://example.invalid/old','Attorney','Nature Trust','Legal conservation work','old-hash','Legal work','Exeter','Not stated','2020-01-01')",
   );
   const old = (await claim())!;
@@ -99,6 +106,9 @@ it("resumes pending classifications and candidates, respects retry dates, and de
   await db.exec("set role anon");
   await expect(db.query("select * from public.career_guide_backlog")).rejects.toThrow(/permission denied/);
   await expect(db.query("select * from public.career_guide_title_assessments")).rejects.toThrow(
+    /permission denied/,
+  );
+  await expect(db.query("select public.get_career_guide_discovery_progress()")).rejects.toThrow(
     /permission denied/,
   );
   await db.exec("reset role");
