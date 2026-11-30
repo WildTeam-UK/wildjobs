@@ -34,9 +34,10 @@ vi.mock("../lib/public-employer-profiles", () => ({ getPublishedEmployerIndex: a
 import { autoPublishEligibleGuides } from "../lib/guide-workflow";
 import { getReviewedGuideIndex } from "../lib/public-guides";
 import { PUBLIC_DATA_TAG } from "../lib/public-data-cache";
-import { guideCatalog, guidePath, ecologistGuide } from "../lib/guide-content";
+import { guideCatalog, guidePath } from "../lib/guide-content";
 import CareerGuidesPage, { generateMetadata } from "../app/(templates)/conservation-career-guides/page";
 import sitemap from "../app/sitemap";
+import { rangerGuide } from "../lib/ranger-guide-content";
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -194,32 +195,44 @@ it("keeps the discovery index in catalogue order regardless of database row orde
   );
 });
 
-it("discovers a database-generated seventh occupation on the hub, route, sitemap, salary sample and job filter without a deployment", async () => {
-  const generated = { ...ecologistGuide, slug: "ranger", matchSlug: "ranger", accent: "Ranger" };
+it("discovers a database-generated new occupation on the hub, route, sitemap, salary sample and job filter without a deployment", async () => {
+  vi.setSystemTime(new Date("2026-11-30T12:00:00Z"));
+  const generated = {
+    ...rangerGuide,
+    slug: "reserve-warden",
+    matchSlug: "reserve-warden",
+    accent: "Reserve Warden",
+  };
   // Warm discovery before any new family has been published.
   expect(await getReviewedGuideIndex()).toEqual([]);
-  state.families = [{ slug: "ranger", label: "Ranger", title_keys: ["ranger"], content: generated }];
+  state.families = [
+    { slug: "reserve-warden", label: "Reserve Warden", title_keys: ["reserve warden"], content: generated },
+  ];
   state.jobs = Array.from({ length: 10 }, (_, id) => ({
     ...state.jobs[0],
     id,
-    title: "Ranger",
+    title: "Reserve Warden",
     organisation_name: `Fixture employer ${id % 2}`,
   }));
   expect((await autoPublishEligibleGuides()).published).toBe(2);
   const index = await getReviewedGuideIndex();
-  expect(index.some(({ guide }) => guide.slug === "ranger")).toBe(true);
+  expect(index.some(({ guide }) => guide.slug === "reserve-warden")).toBe(true);
   expect(renderToStaticMarkup(await CareerGuidesPage())).toContain(
-    'href="/conservation-career-guides/ranger"',
+    'href="/conservation-career-guides/reserve-warden"',
   );
-  expect((await sitemap()).some(({ url }) => url.endsWith("/conservation-career-guides/ranger"))).toBe(true);
+  expect(
+    (await sitemap()).some(({ url }) => url.endsWith("/conservation-career-guides/reserve-warden")),
+  ).toBe(true);
   const { getGuideData } = await import("../lib/public-guides");
-  const data = await getGuideData("ranger");
+  const data = await getGuideData("reserve-warden");
   expect(data.isDraft).toBe(false);
   expect(data.market.history).toHaveLength(10);
   const { guideMetadata, guideStructuredData } = await import("../lib/guide-seo");
-  expect(guideMetadata(data).title).toContain("ranger");
+  expect(guideMetadata(data).title).toContain("reserve warden");
   expect(guideStructuredData(data)["@graph"][0]).toMatchObject({ creativeWorkStatus: "Published" });
   const { matchCareerRole } = await import("../lib/career-role-matching");
   const { getPublicRoleAliases } = await import("../lib/public-career-roles");
-  expect(matchCareerRole("Ranger", "", (await getPublicRoleAliases()).aliases).roleSlug).toBe("ranger");
+  expect(matchCareerRole("Reserve Warden", "", (await getPublicRoleAliases()).aliases).roleSlug).toBe(
+    "reserve-warden",
+  );
 });

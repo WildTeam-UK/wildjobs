@@ -85,7 +85,7 @@ it("lists only published guides and includes a newly published guide on the next
     "Explore our conservation sector guides 11",
   );
   expect(updatedDocument.getElementById("career-guides-title")?.textContent).toBe(
-    "Explore our conservation career guides 6",
+    "Explore our conservation career guides 7",
   );
   for (const guide of guideCatalog) expect(updated).toContain(`href="${guidePath(guide)}"`);
 });

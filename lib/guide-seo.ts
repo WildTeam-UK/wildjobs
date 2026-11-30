@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getGuidePhotography } from "./guide-photography";
 import type { GuideContent } from "./guide-content";
-import { guidePath } from "./guide-content";
+import { guidePath, guideCatalog } from "./guide-content";
 import { guideSectorLabels, type SectorGuideSlug } from "./guide-sectors";
 import { guideRobots } from "./guide-indexing";
 import { SITE_URL } from "./site-indexing";
@@ -54,7 +54,7 @@ export function guideSeoCopy(
   };
 }
 export function guideImagePath(slug: GuideContent["slug"] | "guides") {
-  return `/guide-images/${slug === "guides" || isCareerRoleSlug(slug) || Object.hasOwn(guideSectorLabels, slug) ? slug : "guides"}`;
+  return `/guide-images/${slug === "guides" || guideCatalog.some((guide) => guide.slug === slug) ? slug : "guides"}`;
 }
 export function guideName(guide: GuideContent) {
   return guide.kind === "career"

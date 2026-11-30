@@ -261,3 +261,23 @@ it("queues overdue research for private review but blocks its publication", asyn
   );
   expect(revisions[0].status).toBe("draft");
 });
+
+it("blocks thin stored occupation content from bypassing the generator through hourly publication", async () => {
+  const { rangerGuide } = await import("../lib/ranger-guide-content");
+  const thin = {
+    ...rangerGuide,
+    slug: "reserve-warden",
+    matchSlug: "reserve-warden",
+    sections: rangerGuide.sections.slice(0, 1),
+  };
+  const result = await autoPublishEligibleGuides({
+    schemaReady: true,
+    catalogue: [thin],
+    jobs,
+    aliases: [],
+    revisions: [],
+  });
+  expect(result.published).toBe(0);
+  expect(result.deferred[0]).toContain("substantive occupation guidance");
+  expect(revisions).toEqual([]);
+});

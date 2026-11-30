@@ -378,16 +378,16 @@ export function GuidePage({ data }: { data: GuideData }) {
             <p>
               Written guidance is versioned and reviewed separately from live figures.{" "}
               {data.reviewedAt
-                ? `Last editorial review: ${date(data.reviewedAt)}.`
+                ? `Written guide updated: ${date(data.reviewedAt)}.`
                 : "This guide is awaiting editorial approval."}{" "}
               Sources are due for review within 90 days of their checked date, or sooner if relevant
               information changes.
             </p>
             <p>
-              AI assists draft preparation and the organisation of advert evidence. WildTeam reviews sources
-              and approves written guidance before publication. Preview guides have not yet completed that
-              editorial approval. Live job counts and salary samples update independently of the written
-              advice.
+              AI assists research, drafting and checks. New automatically generated career guides must pass
+              source-evidence and editorial-completeness checks before publication; staff can separately
+              review and revise them. Publication does not imply a human editor has reviewed every guide. Live
+              job counts and salary samples update independently of the written advice.
             </p>
             <p>
               <a href="https://training.wildteam.org.uk/contact-us" target="_blank" rel="noopener noreferrer">

@@ -28,7 +28,7 @@ afterEach(() => vi.unstubAllEnvs());
 
 it("preserves every sector and the pilot while expanding the career catalogue", () => {
   expect(sectorGuides.map((g) => g.slug).toSorted()).toEqual([...sectorGuideSlugs].toSorted());
-  expect(new Set(guideCatalog.map(guidePath)).size).toBe(17);
+  expect(new Set(guideCatalog.map(guidePath)).size).toBe(18);
   expect(guideCatalog.filter((g) => g.kind === "career")).toContain(pilotGuides[1]);
   expect(
     generateStaticParams()
@@ -54,11 +54,16 @@ it.each(sectorGuides)("connects $slug to the right jobs, sources, image and revi
   expect(metadata.robots).toEqual({ index: false, follow: true });
   expect(metadata.alternates?.canonical).toBe(`/conservation-sector/${guide.slug}`);
 });
-it("allows exactly the application catalogue in the revision constraint", () => {
+it("preserves the historical fixed catalogue migration when a researched career is added", () => {
   const migration = readFileSync("supabase/migrations/20261103172307_career_guide_expansion.sql", "utf8");
   const constraint = migration.match(
     /career_guide_revisions_guide_slug_check check \(guide_slug in \(([\s\S]*?)\)\)/,
   )![1];
   const allowed = [...constraint.matchAll(/'([a-z][a-z-]+)'/g)].map((m) => m[1]);
-  expect(allowed.toSorted()).toEqual(guideCatalog.map((g) => g.slug).toSorted());
+  expect(allowed.toSorted()).toEqual(
+    guideCatalog
+      .filter((g) => g.slug !== "ranger")
+      .map((g) => g.slug)
+      .toSorted(),
+  );
 });

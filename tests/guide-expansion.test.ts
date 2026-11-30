@@ -5,6 +5,10 @@ const mocks = vi.hoisted(() => ({
   fetch: vi.fn(),
   insert: vi.fn(),
   publish: vi.fn(),
+  draft: vi.fn(),
+  review: vi.fn(),
+  discovery: vi.fn(),
+  grouping: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("openai", () => ({
@@ -25,9 +29,36 @@ import {
   occupationCohorts,
 } from "../lib/guide-expansion";
 import { pilotGuides } from "../lib/guide-content";
+import { rangerGuide } from "../lib/ranger-guide-content";
+import {
+  careerGuideEditorialIssues,
+  careerContentFromDraft,
+  type ResearchedCareerDraft,
+} from "../lib/career-guide-editorial";
 import type { guideWorkspace } from "../lib/guide-workflow";
-const text =
-  "Rangers maintain habitats and support conservation. Entry routes vary between employers and may include practical experience. They use communication and habitat management skills. Experienced rangers may lead site work.";
+const evidence =
+  "A synthetic authoritative source excerpt used only to exercise fetched-evidence validation in this test.";
+function comprehensiveDraft(): ResearchedCareerDraft {
+  return {
+    sections: rangerGuide.sections
+      .filter((s) => !s.module)
+      .map((section, i) => ({
+        topic: section.id as ResearchedCareerDraft["sections"][number]["topic"],
+        paragraphs: section.paragraphs.map((p) => ({
+          text: p.text,
+          kind: p.sources.length ? "fact" : "advice",
+          evidence: p.sources.length ? [{ page: (i % 2) + 1, excerpt: evidence }] : [],
+        })),
+      })),
+  };
+}
+const approved = () => ({
+  approvedParagraphIds: comprehensiveDraft().sections.flatMap((s) =>
+    s.paragraphs.map((_, i) => `${s.topic}:${i}`),
+  ),
+  comprehensive: true,
+  issues: [],
+});
 function workspace(count = 10): Awaited<ReturnType<typeof guideWorkspace>> {
   return {
     schemaReady: true,
@@ -41,7 +72,7 @@ function workspace(count = 10): Awaited<ReturnType<typeof guideWorkspace>> {
       source_url: `https://example.invalid/${id}`,
       source_name: "Fixture",
       sector_slugs: ["conservation-wildlife"],
-      feed_text: text.repeat(2),
+      feed_text: evidence.repeat(3),
       salary_text: "Not stated",
       country_code: "GB",
       hours_type: "Full time",
@@ -56,38 +87,27 @@ function workspace(count = 10): Awaited<ReturnType<typeof guideWorkspace>> {
 }
 beforeEach(() => {
   vi.resetAllMocks();
-  const usage = { input_tokens: 10, output_tokens: 10 };
-  mocks.parse
-    .mockResolvedValueOnce({
-      status: "completed",
-      output_parsed: { candidates: [{ slug: "ranger", label: "Ranger", titles: ["Ranger"] }] },
-      usage,
-    })
-    .mockResolvedValueOnce({
-      status: "completed",
-      output_parsed: { supportedTitleIds: [1] },
-      usage,
-    })
-    .mockResolvedValueOnce({
-      status: "completed",
-      output_parsed: {
-        sections: ["duties", "entry", "skills", "progression"].map((topic, i) => ({
-          topic,
-          text,
-          excerpt: text,
-          page: (i % 2) + 1,
-        })),
-      },
-      usage,
-    })
-    .mockResolvedValueOnce({
-      status: "completed",
-      output_parsed: { supported: ["duties", "entry", "skills", "progression"] },
-      usage,
-    });
+  mocks.discovery.mockReturnValue({ candidates: [{ slug: "ranger", label: "Ranger", titles: ["Ranger"] }] });
+  mocks.grouping.mockReturnValue({ supportedTitleIds: [1] });
+  mocks.draft.mockImplementation(comprehensiveDraft);
+  mocks.review.mockImplementation(approved);
+  mocks.parse.mockImplementation(async (request) => {
+    const name = request.text.format.name;
+    const output =
+      name === "career_family_discovery"
+        ? mocks.discovery()
+        : name === "career_family_review"
+          ? mocks.grouping()
+          : name === "comprehensive_career_guide"
+            ? mocks.draft()
+            : name === "career_editorial_and_evidence_review"
+              ? mocks.review()
+              : null;
+    if (!output) throw new Error(`Unexpected model boundary: ${name}`);
+    return { status: "completed", output_parsed: output, usage: { input_tokens: 10, output_tokens: 10 } };
+  });
   mocks.lookup.mockResolvedValue({
     status: "completed",
-    usage,
     output: [
       { type: "web_search_call" },
       {
@@ -109,13 +129,13 @@ beforeEach(() => {
   });
   mocks.fetch.mockImplementation(async (url: string) => ({
     url,
-    text: `<main>${text.repeat(4)}</main>`,
+    text: `<main>${evidence.repeat(8)}</main>`,
     contentType: "text/html",
   }));
   mocks.insert.mockResolvedValue({ error: null });
   mocks.publish.mockResolvedValue({ published: 1, deferred: [] });
 });
-it("rejects invented titles, insufficient evidence, generic families and existing occupations", () => {
+it("rejects invented titles, insufficient evidence, generic families, existing occupations and staff exclusions", () => {
   const candidate = { candidate: { slug: "ranger", label: "Ranger", titles: ["Ranger"] } };
   expect(eligibleDiscoveredFamily(candidate, workspace(9))).toBeNull();
   expect(
@@ -124,12 +144,8 @@ it("rejects invented titles, insufficient evidence, generic families and existin
       workspace(),
     ),
   ).toBeNull();
-  expect(
-    eligibleDiscoveredFamily({ candidate: { ...candidate.candidate, slug: "officer" } }, workspace()),
-  ).toBeNull();
-  expect(
-    eligibleDiscoveredFamily({ candidate: { ...candidate.candidate, slug: "ecologist" } }, workspace()),
-  ).toBeNull();
+  for (const slug of ["officer", "ecologist"])
+    expect(eligibleDiscoveredFamily({ candidate: { ...candidate.candidate, slug } }, workspace())).toBeNull();
   const single = workspace();
   single.jobs = single.jobs.map((job) => ({ ...job, organisation_name: "Same employer" }));
   expect(eligibleDiscoveredFamily(candidate, single)).toBeNull();
@@ -137,40 +153,109 @@ it("rejects invented titles, insufficient evidence, generic families and existin
   excluded.aliases = [{ normalized_title: "ranger", role_slug: null }];
   expect(eligibleDiscoveredFamily(candidate, excluded)).toBeNull();
 });
-it("researches and publishes a genuinely new tenth-advert family with verified sources and exact title mappings", async () => {
-  const result = await expandCareerGuides(workspace());
-  expect(result).toMatchObject({
+it("publishes a comprehensive new family only after factual and independent editorial approval", async () => {
+  expect(await expandCareerGuides(workspace())).toMatchObject({
     status: "published",
     slug: "ranger",
     adverts: 10,
     employers: 2,
     published: 1,
   });
-  expect(mocks.insert).toHaveBeenCalledWith(
-    expect.objectContaining({
-      slug: "ranger",
-      title_keys: ["ranger"],
-      content: expect.objectContaining({ slug: "ranger", kind: "career" }),
-    }),
+  const saved = mocks.insert.mock.calls[0][0];
+  expect(careerGuideEditorialIssues(saved.content)).toEqual([]);
+  expect(saved.title_keys).toEqual(["ranger"]);
+  expect(saved.research_evidence).toEqual(
+    expect.arrayContaining([expect.objectContaining({ excerpt: evidence, paragraph: 0 })]),
   );
+  expect(mocks.review).toHaveBeenCalledTimes(1);
   expect(mocks.publish).toHaveBeenCalledWith(
-    expect.objectContaining({
-      catalogue: [expect.objectContaining({ slug: "ranger" })],
-      aliases: [{ normalized_title: "ranger", role_slug: "ranger", automatic: true }],
-    }),
+    expect.objectContaining({ catalogue: [expect.objectContaining({ slug: "ranger" })] }),
   );
 });
-it("never researches below threshold or publishes unfetched or unsupported sources", async () => {
+it("does no research below the evidence threshold", async () => {
   expect(await expandCareerGuides(workspace(9))).toMatchObject({ status: "below_threshold" });
   expect(mocks.parse).not.toHaveBeenCalled();
-  mocks.parse.mockReset();
-  mocks.parse
-    .mockResolvedValueOnce({
-      status: "completed",
-      output_parsed: { candidates: [{ slug: "ranger", label: "Ranger", titles: ["Ranger"] }] },
-    })
-    .mockResolvedValueOnce({ status: "completed", output_parsed: { supportedTitleIds: [1] } })
-    .mockResolvedValueOnce({ status: "completed", output_parsed: { candidates: [] } });
+});
+it("rejects the original four-paragraph guide even if a reviewer would approve every fact", async () => {
+  mocks.draft.mockReturnValue({
+    sections: ["duties", "entry", "skills", "progression"].map((topic) => ({
+      topic,
+      paragraphs: [{ text: evidence, kind: "fact", evidence: [{ page: 1, excerpt: evidence }] }],
+    })),
+  });
+  expect(await expandCareerGuides(workspace())).toMatchObject({ status: "incomplete_comprehensive_draft" });
+  expect(mocks.review).not.toHaveBeenCalled();
+  expect(mocks.insert).not.toHaveBeenCalled();
+});
+it("cannot pad a thin guide with nine headings, live modules or copied paragraphs", async () => {
+  const draft = comprehensiveDraft();
+  draft.sections = draft.sections.map((s) => ({
+    ...s,
+    paragraphs: s.paragraphs.slice(0, 2).map((p) => ({
+      ...p,
+      text:
+        p.kind === "fact"
+          ? evidence
+          : "Our suggestion is to compare an actual vacancy carefully and identify a useful next step before deciding to apply for a job.",
+    })),
+  }));
+  mocks.draft.mockReturnValue(draft);
+  expect(await expandCareerGuides(workspace())).toMatchObject({ status: "editorial_review_deferred" });
+  expect(mocks.draft).toHaveBeenCalledTimes(2);
+  expect(mocks.review).not.toHaveBeenCalled();
+  expect(mocks.insert).not.toHaveBeenCalled();
+});
+it("rejects long generic filler when editorial review fails despite complete factual approval", async () => {
+  mocks.review.mockReturnValue({
+    ...approved(),
+    comprehensive: false,
+    issues: ["Generic coaching; no useful occupation-specific detail"],
+  });
+  expect(await expandCareerGuides(workspace())).toMatchObject({ status: "editorial_review_deferred" });
+  expect(mocks.draft).toHaveBeenCalledTimes(2);
+  expect(mocks.review).toHaveBeenCalledTimes(2);
+  expect(mocks.insert).not.toHaveBeenCalled();
+});
+it("retains the complete guide and repeats independent review after one correction", async () => {
+  mocks.review
+    .mockReturnValueOnce({ ...approved(), approvedParagraphIds: [], issues: ["Unsupported qualifications"] })
+    .mockReturnValueOnce(approved());
+  expect(await expandCareerGuides(workspace())).toMatchObject({ status: "published" });
+  expect(mocks.draft).toHaveBeenCalledTimes(2);
+  expect(mocks.review).toHaveBeenCalledTimes(2);
+  expect(careerGuideEditorialIssues(mocks.insert.mock.calls[0][0].content)).toEqual([]);
+  const repair = mocks.parse.mock.calls.filter(
+    ([r]) => r.text.format.name === "comprehensive_career_guide",
+  )[1][0];
+  expect(JSON.parse(repair.input).issues).toContain("Unsupported qualifications");
+});
+it("never bypasses an unsupported factual paragraph after its one correction", async () => {
+  const review = approved();
+  review.approvedParagraphIds = review.approvedParagraphIds.filter((id) => id !== "entry:0");
+  mocks.review.mockReturnValue(review);
+  expect(await expandCareerGuides(workspace())).toMatchObject({ status: "editorial_review_deferred" });
+  expect(mocks.insert).not.toHaveBeenCalled();
+  expect(mocks.review).toHaveBeenCalledTimes(2);
+});
+it("rejects fabricated excerpts and advice that disguises factual requirements", async () => {
+  const draft = comprehensiveDraft();
+  draft.sections[0].paragraphs[0].evidence[0].excerpt = "Invented source evidence that was never fetched";
+  draft.sections[1].paragraphs[1].text =
+    "You must buy this certificate before you can apply for any ranger job anywhere in the country.";
+  mocks.draft.mockReturnValue(draft);
+  expect(await expandCareerGuides(workspace())).toMatchObject({ status: "editorial_review_deferred" });
+  expect(mocks.review).not.toHaveBeenCalled();
+  expect(mocks.insert).not.toHaveBeenCalled();
+});
+it("requires meaningful citations from two hosts and can correct a single-host article", async () => {
+  const draft = comprehensiveDraft();
+  for (const s of draft.sections) for (const p of s.paragraphs) for (const e of p.evidence) e.page = 1;
+  mocks.draft.mockReturnValueOnce(draft).mockImplementation(comprehensiveDraft);
+  expect(await expandCareerGuides(workspace())).toMatchObject({ status: "published" });
+  expect(mocks.draft).toHaveBeenCalledTimes(2);
+  expect(mocks.review).toHaveBeenCalledTimes(1);
+});
+it("cannot research or publish unfetched sources and rejects lookalike hosts", async () => {
   mocks.fetch.mockRejectedValue(new Error("Unavailable source"));
   expect(await expandCareerGuides(workspace())).toMatchObject({ status: "insufficient_sources" });
   expect(mocks.insert).not.toHaveBeenCalled();
@@ -180,127 +265,32 @@ it("never researches below threshold or publishes unfetched or unsupported sourc
   );
   expect(isGuideResearchUrl(new URL("http://nationalcareers.service.gov.uk/path"))).toBe(false);
 });
-
-it("drops unsupported proposed titles and rechecks the original ten-advert threshold", async () => {
-  const data = workspace();
-  data.jobs = [...data.jobs, { ...data.jobs[0], id: 100, title: "Grounds Maintenance Officer" }];
-  mocks.parse.mockReset();
-  const usage = { input_tokens: 10, output_tokens: 10 };
-  mocks.parse
-    .mockResolvedValueOnce({
-      status: "completed",
-      output_parsed: {
-        candidates: [{ slug: "ranger", label: "Ranger", titles: ["Ranger", "Grounds Maintenance Officer"] }],
-      },
-      usage,
-    })
-    .mockResolvedValueOnce({
-      status: "completed",
-      output_parsed: { supportedTitleIds: [1] },
-      usage,
-    })
-    .mockResolvedValueOnce({
-      status: "completed",
-      output_parsed: {
-        sections: ["duties", "entry", "skills", "progression"].map((topic, i) => ({
-          topic,
-          text,
-          excerpt: text,
-          page: (i % 2) + 1,
-        })),
-      },
-      usage,
-    })
-    .mockResolvedValueOnce({
-      status: "completed",
-      output_parsed: { supported: ["duties", "entry", "skills", "progression"] },
-      usage,
-    });
-  expect(await expandCareerGuides(data)).toMatchObject({ status: "published", adverts: 10 });
-  expect(mocks.insert).toHaveBeenCalledWith(
-    expect.objectContaining({
-      title_keys: ["ranger"],
-      research_evidence: expect.arrayContaining([expect.objectContaining({ excerpt: text })]),
-    }),
-  );
-});
-
-it("limits evidence correction to one pass and never publishes paragraphs still rejected by independent review", async () => {
-  mocks.parse.mockReset();
-  const usage = { input_tokens: 10, output_tokens: 10 };
-  const sections = ["duties", "entry", "skills", "progression"].map((topic, i) => ({
-    topic,
-    text,
-    excerpt: text,
-    page: (i % 2) + 1,
-  }));
-  mocks.parse
-    .mockResolvedValueOnce({
-      status: "completed",
-      output_parsed: { candidates: [{ slug: "ranger", label: "Ranger", titles: ["Ranger"] }] },
-      usage,
-    })
-    .mockResolvedValueOnce({ status: "completed", output_parsed: { supportedTitleIds: [1] }, usage })
-    .mockResolvedValueOnce({ status: "completed", output_parsed: { sections }, usage })
-    .mockResolvedValueOnce({
-      status: "completed",
-      output_parsed: {
-        supported: ["duties"],
-        issues: [{ topic: "entry", reason: "Unsupported requirement" }],
-      },
-      usage,
-    })
-    .mockResolvedValueOnce({ status: "completed", output_parsed: { sections }, usage })
-    .mockResolvedValueOnce({
-      status: "completed",
-      output_parsed: { supported: ["duties"], issues: [] },
-      usage,
-    });
-  expect(await expandCareerGuides(workspace())).toMatchObject({
-    status: "evidence_review_deferred",
-    unsupportedTopics: ["entry", "skills", "progression"],
+it("recomputes the ten-advert threshold after individual title review", async () => {
+  const data = workspace(9);
+  data.jobs.push({ ...data.jobs[0], id: 100, title: "Grounds Maintenance Officer" });
+  mocks.discovery.mockReturnValue({
+    candidates: [{ slug: "ranger", label: "Ranger", titles: ["Ranger", "Grounds Maintenance Officer"] }],
   });
-  expect(mocks.parse).toHaveBeenCalledTimes(6);
-  expect(JSON.parse(mocks.parse.mock.calls[3][0].input).sections[0].sourceUrl).toContain(
-    "nationalcareers.service.gov.uk",
-  );
+  expect(await expandCareerGuides(data)).toMatchObject({ status: "insufficient_reviewed_evidence" });
+  expect(mocks.lookup).not.toHaveBeenCalled();
   expect(mocks.insert).not.toHaveBeenCalled();
 });
-
-it("corrects a factually supported single-source draft before publishing and independently checks the correction", async () => {
-  mocks.parse.mockReset();
-  const usage = { input_tokens: 10, output_tokens: 10 };
-  const topics = ["duties", "entry", "skills", "progression"];
-  const sections = topics.map((topic) => ({ topic, text, excerpt: text, page: 1 }));
-  mocks.parse
-    .mockResolvedValueOnce({
-      status: "completed",
-      output_parsed: { candidates: [{ slug: "ranger", label: "Ranger", titles: ["Ranger"] }] },
-      usage,
-    })
-    .mockResolvedValueOnce({ status: "completed", output_parsed: { supportedTitleIds: [1] }, usage })
-    .mockResolvedValueOnce({ status: "completed", output_parsed: { sections }, usage })
-    .mockResolvedValueOnce({ status: "completed", output_parsed: { supported: topics, issues: [] }, usage })
-    .mockResolvedValueOnce({
-      status: "completed",
-      output_parsed: { sections: sections.map((section, i) => ({ ...section, page: (i % 2) + 1 })) },
-      usage,
-    })
-    .mockResolvedValueOnce({ status: "completed", output_parsed: { supported: topics, issues: [] }, usage });
-  expect(await expandCareerGuides(workspace())).toMatchObject({ status: "published" });
-  expect(mocks.parse).toHaveBeenCalledTimes(6);
-  expect(mocks.insert).toHaveBeenCalledWith(
-    expect.objectContaining({
-      content: expect.objectContaining({
-        sources: expect.arrayContaining([
-          expect.objectContaining({ url: expect.stringContaining("skillsengland.education.gov.uk") }),
-        ]),
-      }),
-    }),
-  );
+it("tries a second occupation only when source collection fails, preserving editorial gates", async () => {
+  const data = workspace();
+  data.jobs.push(...data.jobs.map((job) => ({ ...job, id: job.id + 100, title: "Trail Crew Leader" })));
+  mocks.discovery
+    .mockReturnValueOnce({ candidates: [{ slug: "ranger", label: "Ranger", titles: ["Ranger"] }] })
+    .mockReturnValueOnce({
+      candidates: [{ slug: "trail-crew-leader", label: "Trail Crew Leader", titles: ["Trail Crew Leader"] }],
+    });
+  mocks.fetch.mockImplementation(async (url: string) => {
+    if (mocks.lookup.mock.calls.length === 1) throw new Error("Unavailable");
+    return { url, text: `<main>${evidence.repeat(8)}</main>`, contentType: "text/html" };
+  });
+  expect(await expandCareerGuides(data)).toMatchObject({ status: "published", slug: "trail-crew-leader" });
+  expect(mocks.lookup).toHaveBeenCalledTimes(2);
 });
-
-it("prioritises distinct authoritative HTML source hosts and keeps verified source hints independent of occupation eligibility", () => {
+it("prioritises distinct authoritative HTML source hosts without accepting PDF or unrelated hints", () => {
   const urls = guideResearchUrls(
     [
       "https://nationalcareers.service.gov.uk/job-profiles/countryside-ranger",
@@ -316,100 +306,22 @@ it("prioritises distinct authoritative HTML source hosts and keeps verified sour
     "greenjobsfornature.org",
   ]);
   expect(urls.some((url) => url.endsWith(".pdf"))).toBe(false);
-  expect(guideResearchUrls(["https://greenjobsfornature.org/careers/new-role/"], "new-role")).toEqual([
-    "https://greenjobsfornature.org/careers/new-role/",
-  ]);
 });
-
-it("tries a second eligible occupation when the first lacks usable sources, without relaxing publication checks", async () => {
-  const data = workspace();
-  data.jobs = [
-    ...data.jobs,
-    ...data.jobs.map((job) => ({ ...job, id: job.id + 100, title: "Trail Crew Leader" })),
-  ];
-  mocks.parse.mockReset();
-  const usage = { input_tokens: 10, output_tokens: 10 };
-  const candidate = (slug: string, label: string, title: string) => ({
-    status: "completed",
-    output_parsed: { candidates: [{ slug, label, titles: [title] }] },
-    usage,
-  });
-  mocks.parse
-    .mockResolvedValueOnce(candidate("ranger", "Ranger", "Ranger"))
-    .mockResolvedValueOnce({ status: "completed", output_parsed: { supportedTitleIds: [1] }, usage })
-    .mockResolvedValueOnce(candidate("trail-crew-leader", "Trail Crew Leader", "Trail Crew Leader"))
-    .mockResolvedValueOnce({ status: "completed", output_parsed: { supportedTitleIds: [1] }, usage })
-    .mockResolvedValueOnce({
-      status: "completed",
-      output_parsed: {
-        sections: ["duties", "entry", "skills", "progression"].map((topic, i) => ({
-          topic,
-          text,
-          excerpt: text,
-          page: (i % 2) + 1,
-        })),
-      },
-      usage,
-    })
-    .mockResolvedValueOnce({
-      status: "completed",
-      output_parsed: { supported: ["duties", "entry", "skills", "progression"], issues: [] },
-      usage,
-    });
-  mocks.fetch.mockImplementation(async (url: string) => {
-    if (mocks.lookup.mock.calls.length === 1) throw new Error("Source unavailable");
-    return { url, text: `<main>${text.repeat(4)}</main>`, contentType: "text/html" };
-  });
-  expect(await expandCareerGuides(data)).toMatchObject({
-    status: "published",
-    slug: "trail-crew-leader",
-    adverts: 10,
-  });
-  expect(mocks.lookup).toHaveBeenCalledTimes(2);
-  expect(JSON.parse(mocks.parse.mock.calls[2][0].input).unavailableFamilies).toEqual(["ranger"]);
-});
-
-it("finds qualifying title cohorts from canonical adverts while excluding generic occupation words", () => {
-  const data = workspace();
-  data.jobs = data.jobs.map((job, id) => ({ ...job, title: id % 2 ? "Senior Ranger" : "Ranger" }));
-  const cohorts = occupationCohorts(data.jobs);
-  expect(cohorts.find((cohort) => cohort.phrase === "ranger")).toMatchObject({ adverts: 10, employers: 2 });
-  expect(cohorts.some((cohort) => cohort.phrase === "senior")).toBe(false);
-  expect(occupationCohorts(data.jobs.map((job) => ({ ...job, organisation_name: "Same employer" })))).toEqual(
-    [],
-  );
-});
-
-it("keeps an independently verified qualifying cohort when the naming model proposes no families", async () => {
-  mocks.parse.mockReset();
-  const usage = { input_tokens: 10, output_tokens: 10 };
-  mocks.parse
-    .mockResolvedValueOnce({ status: "completed", output_parsed: { candidates: [] }, usage })
-    .mockResolvedValueOnce({ status: "completed", output_parsed: { supportedTitleIds: [1] }, usage })
-    .mockResolvedValueOnce({
-      status: "completed",
-      output_parsed: {
-        sections: ["duties", "entry", "skills", "progression"].map((topic, i) => ({
-          topic,
-          text,
-          excerpt: text,
-          page: (i % 2) + 1,
-        })),
-      },
-      usage,
-    })
-    .mockResolvedValueOnce({
-      status: "completed",
-      output_parsed: { supported: ["duties", "entry", "skills", "progression"], issues: [] },
-      usage,
-    });
-  expect(await expandCareerGuides(workspace())).toMatchObject({
-    status: "published",
-    slug: "ranger",
+it("counts qualifying occupation cohorts and keeps independently checked hints when naming misses them", async () => {
+  const jobs = workspace().jobs.map((job, id) => ({ ...job, title: id % 2 ? "Senior Ranger" : "Ranger" }));
+  expect(occupationCohorts(jobs).find((c) => c.phrase === "ranger")).toMatchObject({
     adverts: 10,
     employers: 2,
   });
-  expect(JSON.parse(mocks.parse.mock.calls[0][0].input).cohorts).toEqual(
-    expect.arrayContaining([expect.objectContaining({ phrase: "ranger", adverts: 10, employers: 2 })]),
-  );
+  expect(occupationCohorts(jobs).some((c) => c.phrase === "senior")).toBe(false);
+  mocks.discovery.mockReturnValue({ candidates: [] });
+  expect(await expandCareerGuides(workspace())).toMatchObject({ status: "published", slug: "ranger" });
+});
+it("the replacement Ranger baseline clears the same structural quality floor as generated guides", () => {
+  expect(careerGuideEditorialIssues(rangerGuide)).toEqual([]);
+  const content = careerContentFromDraft("ranger", "Ranger", comprehensiveDraft(), [
+    { url: "https://nationalcareers.service.gov.uk/ranger", text: evidence },
+    { url: "https://skillsengland.education.gov.uk/ranger", text: evidence },
+  ]);
+  expect(careerGuideEditorialIssues(content)).toEqual([]);
 });

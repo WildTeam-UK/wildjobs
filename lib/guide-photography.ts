@@ -99,6 +99,7 @@ export const guidePhotography: Record<string, GuidePhotography> = {
   sustainability: photos["solar"],
   "sustainable-transport": photos["greenway"],
   ecologist: photos["woodland"],
+  ranger: photos["woodland"],
   "project-manager": photos["teamwork"],
   "project-officer": photos["restoration"],
   "environmental-educator": photos["birdwatching"],

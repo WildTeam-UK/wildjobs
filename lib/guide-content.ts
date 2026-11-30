@@ -2,6 +2,7 @@ import { z } from "zod";
 import { guideSectorLabels, sectorGuideSlugs, type SectorGuideSlug } from "./guide-sectors";
 import { additionalSectorGuides } from "./sector-guide-content";
 import { additionalCareerGuides } from "./career-guide-content";
+import { rangerGuide } from "./ranger-guide-content";
 import { isCareerRoleSlug } from "./career-role-catalog";
 
 const paragraph = z.object({ text: z.string().max(4000), sources: z.array(z.string()) });
@@ -443,6 +444,7 @@ export const guideCatalog: readonly GuideContent[] = [
   ...pilotGuides,
   ...additionalSectorGuides,
   ...additionalCareerGuides,
+  rangerGuide,
 ];
 export const careerGuides = guideCatalog.filter((guide) => guide.kind === "career");
 export const sectorGuides = guideCatalog.filter(
