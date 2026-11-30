@@ -89,7 +89,11 @@ export function assembleCareerDraft(
       paragraphs: section.paragraphs.map((p) => {
         if (p.kind === "advice") {
           if (p.factIds.length) throw new Error("Advice cannot disguise selected facts");
-          return { text: p.text, kind: p.kind, evidence: [] };
+          let text = p.text
+            .trim()
+            .replace(/^\*\*(Our (?:suggested approach|suggestion)):?\*\*:?[ \t]*/i, "$1: ");
+          if (!/^Our suggest(?:ed approach|ion)\b/.test(text)) text = `Our suggested approach: ${text}`;
+          return { text, kind: p.kind, evidence: [] };
         }
         if (p.text.trim() || !p.factIds.length)
           throw new Error("Factual paragraphs must select verified facts only");

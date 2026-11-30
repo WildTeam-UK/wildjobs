@@ -1,3 +1,4 @@
+import { careerGuideTopics } from "../lib/career-guide-editorial";
 import { expect, it } from "vitest";
 import {
   assembleCareerDraft,
@@ -49,4 +50,23 @@ it("deduplicates IDs and fact wording before independent review", () => {
   expect(
     usableCareerFacts([fact, { ...fact, id: "f2" }, fact], [{ text: fact.evidence[0].excerpt }]),
   ).toEqual([fact]);
+});
+
+it("labels advice consistently even when the writer adds markdown or omits the label", () => {
+  const text =
+    "Compare the actual conservation tasks and the support offered by an employer before deciding which example of your experience to include in the application.";
+  const result = assembleCareerDraft(
+    {
+      sections: Object.keys(careerGuideTopics).map((topic) => ({
+        topic: topic as keyof typeof careerGuideTopics,
+        paragraphs: [
+          { kind: "advice", text: "**Our suggestion:** " + text, factIds: [] },
+          { kind: "advice", text, factIds: [] },
+        ],
+      })),
+    },
+    [],
+  );
+  expect(result.sections[0].paragraphs[0].text).toBe("Our suggestion: " + text);
+  expect(result.sections[0].paragraphs[1].text).toBe("Our suggested approach: " + text);
 });

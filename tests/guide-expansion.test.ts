@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   grouping: vi.fn(),
   factBank: vi.fn(),
   factReview: vi.fn(),
+  factRepair: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("openai", () => ({
@@ -137,6 +138,7 @@ beforeEach(() => {
   mocks.grouping.mockReturnValue({ supportedTitleIds: [1] });
   mocks.draft.mockImplementation(comprehensiveDraft);
   mocks.review.mockImplementation(approved);
+  mocks.factRepair.mockReturnValue({ facts: [] });
   mocks.factBank.mockImplementation(() => ({ facts: fixtureResearch().facts }));
   mocks.factReview.mockImplementation(() => ({
     approvedFactIds: fixtureResearch().facts.map((f) => f.id),
@@ -151,13 +153,15 @@ beforeEach(() => {
           ? mocks.grouping()
           : name === "career_fact_bank"
             ? mocks.factBank()
-            : name === "career_fact_verification"
-              ? mocks.factReview()
-              : name === "comprehensive_career_guide"
-                ? selectArticle(mocks.draft())
-                : name === "career_editorial_and_evidence_review"
-                  ? mocks.review()
-                  : null;
+            : name === "career_fact_correction"
+              ? mocks.factRepair()
+              : name === "career_fact_verification"
+                ? mocks.factReview()
+                : name === "comprehensive_career_guide"
+                  ? selectArticle(mocks.draft())
+                  : name === "career_editorial_and_evidence_review"
+                    ? mocks.review()
+                    : null;
     if (!output) throw new Error(`Unexpected model boundary: ${name}`);
     return { status: "completed", output_parsed: output, usage: { input_tokens: 10, output_tokens: 10 } };
   });
@@ -305,16 +309,21 @@ it("revokes a factual paragraph rejected by final review before the correction a
     false,
   );
 });
-it("rejects fabricated excerpts and advice that disguises factual requirements", async () => {
-  const draft = comprehensiveDraft();
-  draft.sections[0].paragraphs[0].evidence[0].excerpt = "Invented source evidence that was never fetched";
-  draft.sections[1].paragraphs[1].text =
-    "You must buy this certificate before you can apply for any ranger job anywhere in the country.";
-  mocks.draft.mockReturnValue(draft);
-  expect(await expandCareerGuides(workspace())).toMatchObject({ status: "editorial_review_deferred" });
+it("rejects fabricated source excerpts before an article can be assembled", async () => {
+  mocks.factBank.mockReturnValue({
+    facts: fixtureResearch().facts.map((f) => ({
+      ...f,
+      evidence: [
+        { page: 1, excerpt: "This invented quotation was never present in the fetched source page." },
+      ],
+    })),
+  });
+  expect(await expandCareerGuides(workspace())).toMatchObject({ status: "insufficient_verified_research" });
+  expect(mocks.draft).not.toHaveBeenCalled();
   expect(mocks.review).not.toHaveBeenCalled();
   expect(mocks.insert).not.toHaveBeenCalled();
 });
+
 it("the writer cannot replace the approved citations with its own single-host evidence", async () => {
   const draft = comprehensiveDraft();
   for (const s of draft.sections) for (const p of s.paragraphs) for (const e of p.evidence) e.page = 1;
@@ -418,4 +427,18 @@ it("cannot assemble an article when independent fact review rejects essential re
   expect(mocks.draft).not.toHaveBeenCalled();
   expect(mocks.insert).not.toHaveBeenCalled();
   expect(mocks.publish).not.toHaveBeenCalled();
+});
+
+it("repairs missing research once and independently verifies the corrected facts before drafting", async () => {
+  const all = fixtureResearch().facts;
+  mocks.factReview
+    .mockReturnValueOnce({
+      approvedFactIds: all.filter((f) => f.topic !== "experience").map((f) => f.id),
+      issues: ["Experience fact has an unsupported clause"],
+    })
+    .mockReturnValue({ approvedFactIds: all.map((f) => f.id), issues: [] });
+  mocks.factRepair.mockReturnValue({ facts: all.filter((f) => f.topic === "experience") });
+  expect(await expandCareerGuides(workspace())).toMatchObject({ status: "published" });
+  expect(mocks.factRepair).toHaveBeenCalledTimes(1);
+  expect(mocks.factReview).toHaveBeenCalledTimes(2);
 });

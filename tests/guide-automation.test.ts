@@ -120,3 +120,29 @@ it("does not allow preview research for an unknown occupation", async () => {
   expect(mocks.research).not.toHaveBeenCalled();
   expect(mocks.publish).not.toHaveBeenCalled();
 });
+
+it("uses actual matching occupation titles for live generation verification", async () => {
+  vi.stubEnv("AUTOMATION_SECRET", "a-secure-test-automation-secret");
+  mocks.workspace.mockResolvedValue({
+    catalogue: [
+      { slug: "ecologist", kind: "career", matchSlug: "ecologist", accent: "Ecologist", sources: [] },
+    ],
+    jobs: [
+      { title: "Senior Ecologist", feed_text: "" },
+      { title: "Project Manager", feed_text: "" },
+    ],
+    aliases: [],
+  });
+  mocks.research.mockResolvedValue({ status: "ready" });
+  await POST(
+    new Request("https://example.invalid/api/automation/guides", {
+      method: "POST",
+      headers: { Authorization: "Bearer a-secure-test-automation-secret" },
+      body: JSON.stringify({ mode: "preview", slug: "ecologist" }),
+    }),
+  );
+  expect(mocks.research).toHaveBeenCalledWith(
+    { slug: "ecologist", label: "Ecologist", titles: ["Senior Ecologist"] },
+    expect.anything(),
+  );
+});

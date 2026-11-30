@@ -5,6 +5,7 @@ import { guideCatalog } from "./guide-content";
 import { roleMatchingVersion } from "./career-role-matching";
 import { autoPublishEligibleGuides, guideWorkspace } from "./guide-workflow";
 import { expandCareerGuides, researchCareerGuide } from "./guide-expansion";
+import { guideMatches } from "./guide-market";
 import type { Json } from "./supabase/database.types";
 
 // Code/catalogue changes and daily window/source ageing must also trigger maintenance.
@@ -67,8 +68,15 @@ export async function previewCareerGuide(slug: string) {
   const workspace = await guideWorkspace(true);
   const guide = workspace.catalogue.find((g) => g.slug === slug && g.kind === "career");
   if (!guide) return { status: "unknown_career" };
+  const titles = [
+    ...new Set(
+      (workspace.jobs ?? [])
+        .filter((job) => guideMatches(job, guide, workspace.aliases))
+        .map((job) => job.title),
+    ),
+  ];
   return researchCareerGuide(
-    { slug, label: guide.accent, titles: [guide.accent] },
+    { slug, label: guide.accent, titles: titles.length ? titles.slice(0, 20) : [guide.accent] },
     {
       sourceUrls: guide.sources.map((source) => source.url),
       includeRejectedContent: true,
