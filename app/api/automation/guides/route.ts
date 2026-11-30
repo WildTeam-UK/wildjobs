@@ -1,10 +1,21 @@
 import { isAutomationRequestAuthorized } from "@/lib/admin/automation-auth";
-import { runGuideAutomation } from "@/lib/guide-automation";
+import { runGuideAutomation, previewCareerGuide } from "@/lib/guide-automation";
 export const maxDuration = 300;
 export async function POST(request: Request) {
   if (!isAutomationRequestAuthorized(request.headers.get("authorization"), process.env.AUTOMATION_SECRET))
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   try {
+    const body = await request.json().catch(() => ({}));
+    if (body.mode === "preview") {
+      if (typeof body.slug !== "string" || !/^[a-z][a-z0-9-]{0,79}$/.test(body.slug))
+        return Response.json({ error: "A known career slug is required." }, { status: 400 });
+      const result = await previewCareerGuide(body.slug);
+      return Response.json(result, {
+        status: result.status === "unknown_career" ? 400 : 200,
+        headers: { "Cache-Control": "no-store" },
+      });
+    }
+    if (body.mode) return Response.json({ error: "Unknown guide operation." }, { status: 400 });
     return Response.json(await runGuideAutomation());
   } catch {
     return Response.json({ error: "Guide maintenance failed. See staff diagnostics." }, { status: 500 });

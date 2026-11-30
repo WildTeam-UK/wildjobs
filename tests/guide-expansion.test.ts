@@ -27,6 +27,7 @@ import {
   isGuideResearchUrl,
   guideResearchUrls,
   occupationCohorts,
+  researchCareerGuide,
 } from "../lib/guide-expansion";
 import { pilotGuides } from "../lib/guide-content";
 import { rangerGuide } from "../lib/ranger-guide-content";
@@ -324,4 +325,12 @@ it("the replacement Ranger baseline clears the same structural quality floor as 
     { url: "https://skillsengland.education.gov.uk/ranger", text: evidence },
   ]);
   expect(careerGuideEditorialIssues(content)).toEqual([]);
+});
+
+it("can run real-engine verification without any family insert or publication side effect", async () => {
+  const result = await researchCareerGuide({ slug: "ranger", label: "Ranger", titles: ["Ranger"] });
+  expect(result.status).toBe("ready");
+  expect(result.editorialReview).toMatchObject({ comprehensive: true });
+  expect(mocks.insert).not.toHaveBeenCalled();
+  expect(mocks.publish).not.toHaveBeenCalled();
 });

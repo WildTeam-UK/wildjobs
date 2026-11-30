@@ -4,7 +4,7 @@ import { createTrustedClient } from "./supabase/trusted";
 import { guideCatalog } from "./guide-content";
 import { roleMatchingVersion } from "./career-role-matching";
 import { autoPublishEligibleGuides, guideWorkspace } from "./guide-workflow";
-import { expandCareerGuides } from "./guide-expansion";
+import { expandCareerGuides, researchCareerGuide } from "./guide-expansion";
 import type { Json } from "./supabase/database.types";
 
 // Code/catalogue changes and daily window/source ageing must also trigger maintenance.
@@ -59,4 +59,18 @@ export async function runGuideAutomation() {
       throw new Error("Guide maintenance completion could not be recorded.");
   }
   return result;
+}
+
+// Authenticated manual verification exercises the actual external model and source fetches.
+// It cannot insert families/revisions, change aliases, invalidate caches or publish.
+export async function previewCareerGuide(slug: string) {
+  const workspace = await guideWorkspace(true);
+  const guide = workspace.catalogue.find((g) => g.slug === slug && g.kind === "career");
+  if (!guide) return { status: "unknown_career" };
+  return researchCareerGuide(
+    { slug, label: guide.accent, titles: [guide.accent] },
+    {
+      sourceUrls: guide.sources.map((source) => source.url),
+    },
+  );
 }

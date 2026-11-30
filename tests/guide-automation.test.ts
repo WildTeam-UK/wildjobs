@@ -1,12 +1,21 @@
-import { beforeEach, expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({ rpc: vi.fn(), workspace: vi.fn(), publish: vi.fn(), expand: vi.fn() }));
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+const mocks = vi.hoisted(() => ({
+  rpc: vi.fn(),
+  workspace: vi.fn(),
+  publish: vi.fn(),
+  expand: vi.fn(),
+  research: vi.fn(),
+}));
 vi.mock("server-only", () => ({}));
 vi.mock("../lib/supabase/trusted", () => ({ createTrustedClient: () => ({ rpc: mocks.rpc }) }));
 vi.mock("../lib/guide-workflow", () => ({
   guideWorkspace: mocks.workspace,
   autoPublishEligibleGuides: mocks.publish,
 }));
-vi.mock("../lib/guide-expansion", () => ({ expandCareerGuides: mocks.expand }));
+vi.mock("../lib/guide-expansion", () => ({
+  expandCareerGuides: mocks.expand,
+  researchCareerGuide: mocks.research,
+}));
 import { runGuideAutomation } from "../lib/guide-automation";
 import { POST } from "../app/api/automation/guides/route";
 beforeEach(() => {
@@ -58,4 +67,53 @@ it("rejects unauthorised HTTP requests before any database read", async () => {
     (await POST(new Request("https://example.invalid/api/automation/guides", { method: "POST" }))).status,
   ).toBe(401);
   expect(mocks.rpc).not.toHaveBeenCalled();
+});
+
+afterEach(() => vi.unstubAllEnvs());
+it("exercises the same research engine in authenticated preview mode without publishing or claiming maintenance", async () => {
+  vi.stubEnv("AUTOMATION_SECRET", "a-secure-test-automation-secret");
+  mocks.workspace.mockResolvedValue({
+    catalogue: [
+      {
+        slug: "ecologist",
+        kind: "career",
+        accent: "Ecologist",
+        sources: [{ url: "https://nationalcareers.service.gov.uk/job-profiles/ecologist" }],
+      },
+    ],
+  });
+  mocks.research.mockResolvedValue({ status: "ready", content: { slug: "ecologist" } });
+  const result = await POST(
+    new Request("https://example.invalid/api/automation/guides", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer a-secure-test-automation-secret",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ mode: "preview", slug: "ecologist" }),
+    }),
+  );
+  expect(result.status).toBe(200);
+  expect(result.headers.get("cache-control")).toBe("no-store");
+  expect(mocks.research).toHaveBeenCalledWith(
+    { slug: "ecologist", label: "Ecologist", titles: ["Ecologist"] },
+    { sourceUrls: ["https://nationalcareers.service.gov.uk/job-profiles/ecologist"] },
+  );
+  expect(mocks.publish).not.toHaveBeenCalled();
+  expect(mocks.expand).not.toHaveBeenCalled();
+  expect(mocks.rpc).not.toHaveBeenCalled();
+});
+it("does not allow preview research for an unknown occupation", async () => {
+  vi.stubEnv("AUTOMATION_SECRET", "a-secure-test-automation-secret");
+  mocks.workspace.mockResolvedValue({ catalogue: [] });
+  const result = await POST(
+    new Request("https://example.invalid/api/automation/guides", {
+      method: "POST",
+      headers: { Authorization: "Bearer a-secure-test-automation-secret" },
+      body: JSON.stringify({ mode: "preview", slug: "invented-career" }),
+    }),
+  );
+  expect(result.status).toBe(400);
+  expect(mocks.research).not.toHaveBeenCalled();
+  expect(mocks.publish).not.toHaveBeenCalled();
 });
