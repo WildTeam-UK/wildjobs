@@ -422,14 +422,18 @@ it("counts qualifying occupation cohorts and keeps independently checked hints w
   mocks.discovery.mockReturnValue({ candidates: [] });
   expect(await expandCareerGuides(workspace())).toMatchObject({ status: "published", slug: "ranger" });
 });
-it("keeps multiple exact professional role profiles after satisfying the two-host minimum", () => {
+it("keeps direct role, working-life and development sources within the four-page research budget", () => {
   const urls = guideResearchUrls(
     ["https://nationalcareers.service.gov.uk/job-profiles/civil-service-manager"],
     "programme-manager",
   );
-  expect(urls[0]).toContain("programme-manager-intermediate");
+  expect(urls[0]).toContain("programme-manager-master");
   expect(new URL(urls[0]).hostname).not.toBe(new URL(urls[1]).hostname);
-  expect(urls[2]).toContain("programme-manager-master");
+  expect(urls[2]).toContain("ucl.ac.uk/career-frameworks/role-profile/ppm-grade-9");
+  expect(urls[3]).toContain("your-next-career-move");
+  expect(guideResearchUrls([], "crew-leader").slice(0, 4).join(" ")).toContain(
+    "washington-conservation-corps/supervisor-positions",
+  );
 });
 it("the replacement Ranger baseline clears the same structural quality floor as generated guides", () => {
   expect(careerGuideEditorialIssues(rangerGuide)).toEqual([]);
