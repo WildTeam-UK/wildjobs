@@ -26,6 +26,8 @@ Public directory rows, guide history and supporting catalogues use the Next.js D
 
 ## Feed to card
 
+Public URL contributions are accepted at `/for-employers`, with private administrator review at `/admin/submissions`. They reuse the existing source readers and job pipeline after source approval. See [URL submissions](docs/URL_SUBMISSIONS.md) for processing, privacy, the 72-hour target and deferred Brevo activation.
+
 1. Supabase Cron checks once per minute. It invokes `/api/automation/feed` only when an hourly feed refresh or AI enrichment is due. The existing automation secret stays in Vault and Vercel.
 2. Admins add a public RSS or Atom feed URL, optionally naming it. The importer checks up to three due feeds per run; feeds refresh hourly. Each successful snapshot changes only that source’s listings. Fetch/parse failures preserve its previous snapshot and retry after 15 minutes, while other feeds continue.
 3. `directory_source_jobs` stores one occurrence per source/GUID beneath stable `directory_jobs` cards. Duplicate URLs (with tracking removed) or normalised employer/title/city/country identities share a card. Different locations and ambiguous missing identities stay separate. Matching excludes distinct same-source listings from identity-only merging; nearby posting dates avoid joining old reposts. Full advert metadata and the existing AI pass can identify and merge an initially unstructured duplicate. Saved jobs follow the canonical ID. Source order gives a deterministic preferred advert; another source takes over if it disappears. Removing a source is recoverable by adding the same URL again.

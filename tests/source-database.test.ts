@@ -19,6 +19,7 @@ beforeAll(async () => {
   await db.exec(await migration("20261101225639_duplicate_advert_location_matching"));
   await db.exec(await migration("20261110095239_career_page_sources"));
   await db.exec(await migration("20261110132906_job_attributes_and_automation"));
+  await db.exec(await migration("20261201123713_public_url_submissions"));
   // Baseline grants normally follow the directory tables in the original full migration.
   await db.exec(
     "grant all on public.directory_jobs,public.directory_organisations,public.directory_settings,public.directory_runs,public.directory_saved_jobs to service_role;grant usage,select on all sequences in schema public to service_role;",
@@ -26,6 +27,154 @@ beforeAll(async () => {
 }, 30000);
 afterAll(async () => {
   await db.close();
+});
+
+async function receive(
+  url: string,
+  email = "submitter@example.org",
+  subscribe = false,
+  key = "a".repeat(64),
+) {
+  const result = await db.query<{ id: number }>(
+    "select public.receive_job_url_submission($1,$1,'Community Trust',$2,$3,$4) id",
+    [url, email, key, subscribe],
+  );
+  return result.rows[0].id;
+}
+it("keeps public intake, review, subscription data and worker claims private", async () => {
+  const result = await db.query(
+    "select relrowsecurity rls,has_table_privilege('anon','public.job_url_submissions','SELECT') readable,has_table_privilege('authenticated','public.job_url_submissions','INSERT') writable,has_function_privilege('anon','public.receive_job_url_submission(text,text,text,text,text,boolean)','EXECUTE') callable from pg_class where oid='public.job_url_submissions'::regclass",
+  );
+  expect(result.rows[0]).toEqual({ rls: true, readable: false, writable: false, callable: false });
+});
+it("receives a URL idempotently, records explicit consent, and leases checks against races", async () => {
+  const id = await receive("https://community.example.org/jobs/one");
+  expect(await receive("https://community.example.org/jobs/one")).toBe(id);
+  expect(
+    (
+      await db.query("select subscribe,brevo_status,consent_at from public.job_url_submissions where id=$1", [
+        id,
+      ])
+    ).rows[0],
+  ).toEqual({ subscribe: false, brevo_status: "not_requested", consent_at: null });
+  await receive("https://community.example.org/jobs/one", "submitter@example.org", true);
+  const consent = (
+    await db.query(
+      "select subscribe,brevo_status,consent_version from public.job_url_submissions where id=$1",
+      [id],
+    )
+  ).rows[0];
+  expect(consent).toEqual({
+    subscribe: true,
+    brevo_status: "pending",
+    consent_version: "wildjobs-jobs-email-v1",
+  });
+  const first = (
+    await db.query<{ s: { lease_token: string } }>("select public.claim_job_url_submission($1) s", [id])
+  ).rows[0].s;
+  expect(first.lease_token).toBeTruthy();
+  expect(
+    (await db.query<{ s: null }>("select public.claim_job_url_submission($1) s", [id])).rows[0].s,
+  ).toBeNull();
+  await db.query("update public.job_url_submissions set lease_until=now()-interval '1 minute' where id=$1", [
+    id,
+  ]);
+  const second = (
+    await db.query<{ s: { lease_token: string } }>("select public.claim_job_url_submission($1) s", [id])
+  ).rows[0].s;
+  expect(second.lease_token).not.toBe(first.lease_token);
+  expect(
+    (
+      await db.query<{ source: null }>(
+        'select public.attach_job_url_submission($1,$2,\'{"complete":true,"count":0}\',\'{"kind":"auto","intervalHours":12}\') source',
+        [id, first.lease_token],
+      )
+    ).rows[0].source,
+  ).toBeNull();
+});
+it("holds checked sources paused until approval and preserves preferred-job IDs and fallback adverts", async () => {
+  const original = await saved("community-original");
+  await enable(original);
+  const posting = postingCard({
+    url: "https://board.example.org/jobs/unique",
+    title: "Community Ranger",
+    organisation: "Community Trust",
+    description: "Protect wetland habitats and lead community conservation projects.",
+    location: "Cambridge",
+  });
+  await imported(original, 2, [posting]);
+  const originalJob = (
+    await db.query<{ id: number }>("select id from public.directory_jobs where title='Community Ranger'")
+  ).rows[0].id;
+  const url = "https://community.example.org/jobs/unique";
+  const id = await receive(url, "review@example.org");
+  const claim = (
+    await db.query<{ s: { lease_token: string } }>("select public.claim_job_url_submission($1) s", [id])
+  ).rows[0].s;
+  const source = (
+    await db.query<{ source: number }>(
+      'select public.attach_job_url_submission($1,$2,\'{"complete":true,"count":1}\',\'{"kind":"job","intervalHours":12}\') source',
+      [id, claim.lease_token],
+    )
+  ).rows[0].source;
+  expect(
+    (await db.query<{ status: string }>("select status from public.job_url_submissions where id=$1", [id]))
+      .rows[0].status,
+  ).toBe("ready");
+  expect(
+    (
+      await db.query<{ enabled: boolean }>("select enabled from public.directory_sources where id=$1", [
+        source,
+      ])
+    ).rows[0].enabled,
+  ).toBe(false);
+  expect((await imported(source, 1, [{ ...posting, source_url: url, canonical_url: url }])).superseded).toBe(
+    true,
+  );
+  await expect(
+    db.query("select public.review_job_url_submission($1,'approve',null,false)", [id]),
+  ).rejects.toThrow("Confirm");
+  await db.query("select public.review_job_url_submission($1,'approve',null,true)", [id]);
+  await imported(source, 2, [
+    { ...posting, source_url: url, canonical_url: url, feed_hash: "community-direct" },
+  ]);
+  const job = (
+    await db.query(
+      "select id,source_url from public.directory_jobs where title='Community Ranger' and is_active",
+    )
+  ).rows[0];
+  expect(job).toEqual({ id: originalJob, source_url: url });
+  await db.query("update public.directory_sources set last_error='HTTP 403' where id=$1", [source]);
+  expect(
+    (await db.query<{ status: string }>("select status from public.job_url_submissions where id=$1", [id]))
+      .rows[0].status,
+  ).toBe("needs_review");
+  await db.query("select public.change_directory_source($1,'remove')", [source]);
+  expect(
+    (await db.query("select id,source_url from public.directory_jobs where id=$1", [originalJob])).rows[0],
+  ).toEqual({ id: originalJob, source_url: posting.source_url });
+});
+it("limits intake atomically and removes contact and rate details under retention rules", async () => {
+  for (let i = 0; i < 10; i++)
+    await receive(`https://limits.example.org/jobs/${i}`, "limits@example.org", false, "b".repeat(64));
+  await expect(
+    receive("https://limits.example.org/jobs/extra", "limits@example.org", false, "b".repeat(64)),
+  ).rejects.toThrow("rate limit");
+  const id = await receive(
+    "https://retention.example.org/jobs/one",
+    "retention@example.org",
+    true,
+    "c".repeat(64),
+  );
+  await db.query(
+    "update public.job_url_submissions set status='declined',resolved_at=now()-interval '91 days',created_at=now()-interval '92 days' where id=$1",
+    [id],
+  );
+  await db.exec("select public.retain_job_url_submissions()");
+  expect(
+    (await db.query("select email,rate_key,brevo_status from public.job_url_submissions where id=$1", [id]))
+      .rows[0],
+  ).toEqual({ email: null, rate_key: null, brevo_status: "suppressed" });
 });
 async function saved(name: string) {
   const result = await db.query<{ id: number }>("select public.save_directory_source($1,$2,$3) as id", [

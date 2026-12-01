@@ -36,6 +36,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         <Link href="/admin/quality">Quality</Link>
         <Link href="/admin/guides">Career guides</Link>
         {staff.role === "admin" ? <Link href="/admin/sources">Sources</Link> : null}
+        {staff.role === "admin" ? <Link href="/admin/submissions">URL submissions</Link> : null}
         <Link href="/admin/courses">Courses</Link>
         <Link href="/admin/organisations">Organisation logos</Link>
       </nav>

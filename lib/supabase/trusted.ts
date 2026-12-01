@@ -3,7 +3,7 @@ import "server-only";
 import { createClient } from "@supabase/supabase-js";
 
 import { getSupabaseConfig } from "./config";
-import type { DatabaseWithSources as Database } from "../source-database.types";
+import type { DatabaseWithSubmissions as Database } from "../job-submission-database.types";
 
 export function createTrustedClient() {
   const { url } = getSupabaseConfig();
