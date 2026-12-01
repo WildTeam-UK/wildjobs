@@ -24,6 +24,8 @@ Bounded source excerpts preserve both the opening and later career-development p
 
 Authenticated `preview-research` checks the two known correction targets using the same live provider, source fetcher and strict research engine without any Data API read, publication or lease claim. This allows non-publishing research verification during a database outage without retrieving provider credentials. Unknown occupations are rejected. The opt-in `tests/live-career-research.test.ts` also supports a locally configured provider; it is skipped in ordinary CI and never writes production data.
 
+Independent fact review now makes one explicit decision per supplied fact, covering support, direct versus related occupation scope and the correct article topic. Missing, duplicate or invented decisions defer research. A reviewer may correct an initial topic assignment while preserving the exact fact wording and excerpts; a transition into programme management, for example, belongs under entry rather than being lost under experience. Source gaps still require verified research, not reassignment of unrelated claims. Private rejected-preview diagnostics include source pages and direct IDs so genuine evidence gaps can be distinguished from extraction or classification errors.
+
 Verification includes a 250-title interrupted/resumed inventory with no repeated or omitted title, a 160-title independent grouping check, all-archive qualification with recent salary isolation, SQL lease/wakeup/backoff and privacy tests, and the existing publication-flow tests. Live rollout must also complete the real inventory, attempt every currently eligible occupation, record remaining blockers, and check new public pages and the sitemap.
 
 ## Comprehensive career guidance · 30 November 2026

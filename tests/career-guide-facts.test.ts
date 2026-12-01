@@ -6,8 +6,43 @@ import {
   boundedCareerSourceText,
   fetchedExcerptExists,
   usableCareerFacts,
+  applyCareerFactReview,
   type CareerFact,
 } from "../lib/career-guide-facts";
+it("allows independent topic correction while preserving exact reviewed wording and evidence", () => {
+  const input = { ...fact, topic: "experience" as const };
+  const result = applyCareerFactReview(
+    [input],
+    [
+      {
+        id: input.id,
+        supported: true,
+        scope: "direct",
+        topic: "entry",
+        reason: "An explicit transition into the target occupation is an entry route",
+      },
+    ],
+  );
+  expect(result?.facts).toEqual([{ ...input, topic: "entry" }]);
+  expect(result?.facts[0].evidence).toBe(input.evidence);
+  expect(result?.directFactIds).toEqual([input.id]);
+});
+it("fails closed when a review omits, duplicates or invents a fact decision", () => {
+  const candidates = [
+    { ...fact, id: "f1" },
+    { ...fact, id: "f2" },
+  ];
+  const decision = {
+    id: "f1",
+    supported: true,
+    scope: "direct" as const,
+    topic: "entry" as const,
+    reason: "Supported",
+  };
+  expect(applyCareerFactReview(candidates, [decision])).toBeNull();
+  expect(applyCareerFactReview(candidates, [decision, decision])).toBeNull();
+  expect(applyCareerFactReview(candidates, [decision, { ...decision, id: "f99" }])).toBeNull();
+});
 it("retains late career-development evidence without increasing source size or allowing invented quote joins", () => {
   const ending = "A later career section explicitly describes progression into programme management.";
   const text = "Opening role definition. " + "Background passage. ".repeat(1000) + ending;

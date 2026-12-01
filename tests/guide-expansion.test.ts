@@ -129,6 +129,21 @@ const approved = () => ({
   comprehensive: true,
   issues: [],
 });
+function factDecisions(facts = fixtureResearch().facts, rejected: string[] = [], related: string[] = []) {
+  return {
+    decisions: facts.map((f) => ({
+      id: f.id,
+      supported: !rejected.includes(f.id),
+      scope: related.includes(f.id) ? "related" : "direct",
+      topic: f.topic,
+      reason: rejected.includes(f.id)
+        ? "Unsupported clause"
+        : related.includes(f.id)
+          ? "Adjacent role"
+          : "Supported",
+    })),
+  };
+}
 function workspace(count = 10): Awaited<ReturnType<typeof guideWorkspace>> {
   return {
     schemaReady: true,
@@ -163,11 +178,7 @@ beforeEach(() => {
   mocks.review.mockImplementation(approved);
   mocks.factRepair.mockReturnValue({ facts: [] });
   mocks.factBank.mockImplementation(() => ({ facts: fixtureResearch().facts }));
-  mocks.factReview.mockImplementation(() => ({
-    approvedFactIds: fixtureResearch().facts.map((f) => f.id),
-    directFactIds: fixtureResearch().facts.map((f) => f.id),
-    issues: [],
-  }));
+  mocks.factReview.mockImplementation(() => factDecisions());
   mocks.parse.mockImplementation(async (request) => {
     const name = request.text.format.name;
     const output =
@@ -453,7 +464,7 @@ it("can run real-engine verification without any family insert or publication si
 });
 
 it("rejects review IDs outside the exact facts supplied to that review", async () => {
-  mocks.factReview.mockReturnValue({ approvedFactIds: ["f99"], directFactIds: ["f99"], issues: [] });
+  mocks.factReview.mockReturnValue(factDecisions([{ ...fixtureResearch().facts[0], id: "f99" }]));
   expect((await researchCareerGuide({ slug: "ranger", label: "Ranger", titles: ["Ranger"] })).status).toBe(
     "fact_review_deferred",
   );
@@ -461,11 +472,13 @@ it("rejects review IDs outside the exact facts supplied to that review", async (
 });
 it("cannot substitute carefully scoped neighbouring-role facts for direct occupational research", async () => {
   const all = fixtureResearch().facts;
-  mocks.factReview.mockReturnValue({
-    approvedFactIds: all.map((f) => f.id),
-    directFactIds: all.filter((f) => !["role", "entry", "duties"].includes(f.topic)).map((f) => f.id),
-    issues: [],
-  });
+  mocks.factReview.mockReturnValue(
+    factDecisions(
+      all,
+      [],
+      all.filter((f) => ["role", "entry", "duties"].includes(f.topic)).map((f) => f.id),
+    ),
+  );
   const result = await researchCareerGuide({ slug: "ranger", label: "Ranger", titles: ["Ranger"] });
   expect(result.status).toBe("insufficient_verified_research");
   expect(
@@ -476,15 +489,14 @@ it("cannot substitute carefully scoped neighbouring-role facts for direct occupa
   expect(mocks.insert).not.toHaveBeenCalled();
 });
 it("cannot assemble an article when independent fact review rejects essential research", async () => {
-  mocks.factReview.mockReturnValue({
-    approvedFactIds: fixtureResearch()
-      .facts.filter((f) => f.topic !== "entry")
-      .map((f) => f.id),
-    directFactIds: fixtureResearch()
-      .facts.filter((f) => f.topic !== "entry")
-      .map((f) => f.id),
-    issues: ["Unsupported entry-route claims"],
-  });
+  mocks.factReview.mockReturnValue(
+    factDecisions(
+      fixtureResearch().facts,
+      fixtureResearch()
+        .facts.filter((f) => f.topic === "entry")
+        .map((f) => f.id),
+    ),
+  );
   expect(await expandCareerGuides(workspace())).toMatchObject({ status: "insufficient_verified_research" });
   expect(mocks.draft).not.toHaveBeenCalled();
   expect(mocks.insert).not.toHaveBeenCalled();
@@ -494,16 +506,13 @@ it("cannot assemble an article when independent fact review rejects essential re
 it("repairs missing research once and independently verifies the corrected facts before drafting", async () => {
   const all = fixtureResearch().facts;
   mocks.factReview
-    .mockReturnValueOnce({
-      approvedFactIds: all.filter((f) => f.topic !== "experience").map((f) => f.id),
-      directFactIds: all.filter((f) => f.topic !== "experience").map((f) => f.id),
-      issues: ["Experience fact has an unsupported clause"],
-    })
-    .mockReturnValue({
-      approvedFactIds: all.filter((f) => f.topic === "experience").map((f) => f.id),
-      directFactIds: all.filter((f) => f.topic === "experience").map((f) => f.id),
-      issues: [],
-    });
+    .mockReturnValueOnce(
+      factDecisions(
+        all,
+        all.filter((f) => f.topic === "experience").map((f) => f.id),
+      ),
+    )
+    .mockReturnValue(factDecisions(all.filter((f) => f.topic === "experience")));
   mocks.factRepair.mockReturnValue({ facts: all.filter((f) => f.topic === "experience") });
   expect(await expandCareerGuides(workspace())).toMatchObject({ status: "published" });
   expect(mocks.factRepair).toHaveBeenCalledTimes(1);
