@@ -3,10 +3,23 @@ import { expect, it } from "vitest";
 import {
   assembleCareerDraft,
   assembleCareerAdvice,
+  boundedCareerSourceText,
   fetchedExcerptExists,
   usableCareerFacts,
   type CareerFact,
 } from "../lib/career-guide-facts";
+it("retains late career-development evidence without increasing source size or allowing invented quote joins", () => {
+  const ending = "A later career section explicitly describes progression into programme management.";
+  const text = "Opening role definition. " + "Background passage. ".repeat(1000) + ending;
+  const selected = boundedCareerSourceText(text);
+  expect(selected.length).toBeLessThanOrEqual(14000);
+  expect(selected.startsWith("Opening role definition.")).toBe(true);
+  expect(selected.endsWith(ending)).toBe(true);
+  const quote = "[WildJobs omitted source passage]";
+  expect(
+    usableCareerFacts([{ ...fact, evidence: [{ page: 1, excerpt: quote }] }], [{ text: selected }]),
+  ).toEqual([]);
+});
 
 it("places every verified fact in its reviewed topic without writer-selected IDs", () => {
   const topics = Object.keys(careerGuideTopics) as (keyof typeof careerGuideTopics)[];

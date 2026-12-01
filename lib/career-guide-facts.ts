@@ -71,6 +71,12 @@ export function assembleCareerAdvice(
 }
 const normaliseEvidence = (text: string) => text.normalize("NFC").replace(/\s+/gu, " ").trim();
 export { fetchedExcerptExists };
+const sourceOmission = "\n[WildJobs omitted source passage]\n";
+export function boundedCareerSourceText(text: string, max = 14000) {
+  if (text.length <= max) return text;
+  const head = Math.floor((max - sourceOmission.length) / 2);
+  return text.slice(0, head) + sourceOmission + text.slice(-(max - head - sourceOmission.length));
+}
 
 export function usableCareerFacts(facts: readonly CareerFact[], pages: readonly { text: string }[]) {
   const ids = new Set<string>(),
@@ -81,7 +87,10 @@ export function usableCareerFacts(facts: readonly CareerFact[], pages: readonly 
       ids.has(fact.id) ||
       texts.has(text) ||
       fact.evidence.some(
-        (e) => !pages[e.page - 1] || !fetchedExcerptExists(pages[e.page - 1].text, e.excerpt),
+        (e) =>
+          !pages[e.page - 1] ||
+          e.excerpt.includes("[WildJobs omitted source passage]") ||
+          !fetchedExcerptExists(pages[e.page - 1].text, e.excerpt),
       )
     )
       return false;
