@@ -14,6 +14,10 @@ The existing durable worker lease prevents overlap. Pending assessment batches a
 
 Both new tables are service-only with RLS and revoked anonymous/authenticated access. Published guides continue through the existing atomic revision operation, invalidation, dynamic routes, filters, hub and sitemap. No external service or subscription was added.
 
+The fact reviewer now separately identifies directly supported target-occupation facts. Carefully qualified examples about an adjacent role remain contextual evidence and cannot satisfy the core topic or two-host minimum. Every required research topic must have direct occupational support. A source's silence is not a researched fact, and a generic programme life-cycle statement cannot substitute for working-condition evidence. This closes a quality gap found in the first Crew Leader and Programme Manager editions. Current source hints include verified professional-body and US public-agency/conservation-organisation pages; any overseas requirements must stay explicitly scoped and cannot become UK-wide prerequisites.
+
+Authenticated `preview-research` checks the two known correction targets using the same live provider, source fetcher and strict research engine without any Data API read, publication or lease claim. This allows non-publishing research verification during a database outage without retrieving provider credentials. Unknown occupations are rejected. The opt-in `tests/live-career-research.test.ts` also supports a locally configured provider; it is skipped in ordinary CI and never writes production data.
+
 Verification includes a 250-title interrupted/resumed inventory with no repeated or omitted title, a 160-title independent grouping check, all-archive qualification with recent salary isolation, SQL lease/wakeup/backoff and privacy tests, and the existing publication-flow tests. Live rollout must also complete the real inventory, attempt every currently eligible occupation, record remaining blockers, and check new public pages and the sitemap.
 
 ## Comprehensive career guidance · 30 November 2026

@@ -90,16 +90,25 @@ export function usableCareerFacts(facts: readonly CareerFact[], pages: readonly 
     return true;
   });
 }
-export function careerFactCoverageIssues(facts: readonly CareerFact[], pages: readonly { url: string }[]) {
+export function careerFactCoverageIssues(
+  facts: readonly CareerFact[],
+  pages: readonly { url: string }[],
+  directFactIds?: readonly string[],
+) {
   const issues: string[] = [];
+  const substantive = directFactIds ? facts.filter((f) => directFactIds.includes(f.id)) : facts;
   if (facts.length < 14) issues.push("Research needs at least fourteen distinct verified facts");
   for (const topic of ["role", "duties", "working-life", "entry", "experience", "skills", "progression"])
     if (
-      facts.filter((f) => f.topic === topic).length < (["duties", "entry", "skills"].includes(topic) ? 2 : 1)
+      substantive.filter((f) => f.topic === topic).length <
+      (["duties", "entry", "skills"].includes(topic) ? 2 : 1)
     )
-      issues.push(`${topic}: insufficient verified research`);
-  if (new Set(facts.flatMap((f) => f.evidence.map((e) => new URL(pages[e.page - 1].url).hostname))).size < 2)
-    issues.push("Research needs substantive evidence from two hosts");
+      issues.push(`${topic}: insufficient ${directFactIds ? "direct occupation" : "verified"} research`);
+  if (
+    new Set(substantive.flatMap((f) => f.evidence.map((e) => new URL(pages[e.page - 1].url).hostname))).size <
+    2
+  )
+    issues.push("Research needs substantive occupation evidence from two hosts");
   return issues;
 }
 

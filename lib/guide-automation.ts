@@ -12,7 +12,7 @@ import type { Json } from "./supabase/database.types";
 
 // Code/catalogue changes and daily window/source ageing must also trigger maintenance.
 const catalogueHash = createHash("sha256")
-  .update(JSON.stringify({ version: 13, guideCatalog, roleMatchingVersion }))
+  .update(JSON.stringify({ version: 14, guideCatalog, roleMatchingVersion }))
   .digest("hex");
 export async function runGuideAutomation() {
   const db = createTrustedClient();
@@ -75,6 +75,17 @@ export async function runGuideAutomation() {
 
 // Authenticated manual verification exercises the actual external model and source fetches.
 // It cannot insert families/revisions, change aliases, invalidate caches or publish.
+export async function previewCareerResearch(slug: string) {
+  // Known published occupations only. This source/research check can run while
+  // the Data API is unavailable, using the existing server-side provider setup.
+  const labels: Record<string, string> = {
+    "crew-leader": "Conservation Crew Leader",
+    "programme-manager": "Programme Manager",
+  };
+  const label = labels[slug];
+  if (!label) return { status: "unknown_career" };
+  return researchCareerGuide({ slug, label, titles: [label] }, { includeRejectedContent: true });
+}
 export async function previewCareerGuide(slug: string) {
   const workspace = await guideWorkspace(true);
   const guide = workspace.catalogue.find((g) => g.slug === slug && g.kind === "career");

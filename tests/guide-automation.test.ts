@@ -122,6 +122,21 @@ it("exercises the same research engine in authenticated preview mode without pub
   expect(mocks.backlog).not.toHaveBeenCalled();
   expect(mocks.rpc).not.toHaveBeenCalled();
 });
+it("can verify known research without a Data API call or publication when the database is unavailable", async () => {
+  vi.stubEnv("AUTOMATION_SECRET", "a-secure-test-automation-secret");
+  mocks.research.mockResolvedValue({ status: "ready" });
+  const response = await POST(
+    new Request("https://example.invalid/api/automation/guides", {
+      method: "POST",
+      headers: { Authorization: "Bearer a-secure-test-automation-secret" },
+      body: JSON.stringify({ mode: "preview-research", slug: "crew-leader" }),
+    }),
+  );
+  expect(response.status).toBe(200);
+  expect(mocks.workspace).not.toHaveBeenCalled();
+  expect(mocks.rpc).not.toHaveBeenCalled();
+  expect(mocks.publish).not.toHaveBeenCalled();
+});
 it("does not allow preview research for an unknown occupation", async () => {
   vi.stubEnv("AUTOMATION_SECRET", "a-secure-test-automation-secret");
   mocks.workspace.mockResolvedValue({ catalogue: [] });

@@ -165,6 +165,7 @@ beforeEach(() => {
   mocks.factBank.mockImplementation(() => ({ facts: fixtureResearch().facts }));
   mocks.factReview.mockImplementation(() => ({
     approvedFactIds: fixtureResearch().facts.map((f) => f.id),
+    directFactIds: fixtureResearch().facts.map((f) => f.id),
     issues: [],
   }));
   mocks.parse.mockImplementation(async (request) => {
@@ -439,6 +440,22 @@ it("can run real-engine verification without any family insert or publication si
   expect(mocks.publish).not.toHaveBeenCalled();
 });
 
+it("cannot substitute carefully scoped neighbouring-role facts for direct occupational research", async () => {
+  const all = fixtureResearch().facts;
+  mocks.factReview.mockReturnValue({
+    approvedFactIds: all.map((f) => f.id),
+    directFactIds: all.filter((f) => !["role", "entry", "duties"].includes(f.topic)).map((f) => f.id),
+    issues: [],
+  });
+  const result = await researchCareerGuide({ slug: "ranger", label: "Ranger", titles: ["Ranger"] });
+  expect(result.status).toBe("insufficient_verified_research");
+  expect(
+    "reviewIssues" in result &&
+      result.reviewIssues?.some((i: { reason: string }) => i.reason.includes("direct occupation")),
+  ).toBe(true);
+  expect(mocks.draft).not.toHaveBeenCalled();
+  expect(mocks.insert).not.toHaveBeenCalled();
+});
 it("cannot assemble an article when independent fact review rejects essential research", async () => {
   mocks.factReview.mockReturnValue({
     approvedFactIds: fixtureResearch()
@@ -457,9 +474,14 @@ it("repairs missing research once and independently verifies the corrected facts
   mocks.factReview
     .mockReturnValueOnce({
       approvedFactIds: all.filter((f) => f.topic !== "experience").map((f) => f.id),
+      directFactIds: all.filter((f) => f.topic !== "experience").map((f) => f.id),
       issues: ["Experience fact has an unsupported clause"],
     })
-    .mockReturnValue({ approvedFactIds: all.map((f) => f.id), issues: [] });
+    .mockReturnValue({
+      approvedFactIds: all.map((f) => f.id),
+      directFactIds: all.map((f) => f.id),
+      issues: [],
+    });
   mocks.factRepair.mockReturnValue({ facts: all.filter((f) => f.topic === "experience") });
   expect(await expandCareerGuides(workspace())).toMatchObject({ status: "published" });
   expect(mocks.factRepair).toHaveBeenCalledTimes(1);
