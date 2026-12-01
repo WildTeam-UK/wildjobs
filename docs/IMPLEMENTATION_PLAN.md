@@ -1,5 +1,9 @@
 # Approved feed directory replacement
 
+## Approved public URL contributions · 1 December 2026
+
+Implement and release the public URL contribution plan in [URL submissions](URL_SUBMISSIONS.md): update `/for-employers`, add private intake and background source checks, preserve administrator source approval and reuse the existing import/publication pipeline. Accept URLs, organisation names and contact emails only; hold issues for review. Prefer verified submitted adverts while preserving existing job IDs and alternative sources. Add an optional, unchecked jobs-email opt-in with a durable Brevo outbox. The user subsequently deferred Brevo credential/activation setup and approved finishing and deploying everything else. Do not send campaigns.
+
 ## Approved job quality automation · 10 November 2026
 
 The user approved publishing the quality fixes, extracting short canonical skills and employer benefits in the existing AI batch, and automatic guide publication after ten matching detailed roles. Source expansion remains paused and pagination remains unchanged.
