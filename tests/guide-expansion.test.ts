@@ -344,6 +344,48 @@ it("revokes a factual paragraph rejected by final review before the correction a
     false,
   );
 });
+it("uses the single research correction to restore core facts revoked by the final article review", async () => {
+  const rejected = {
+    ...approved(),
+    approvedParagraphIds: approved().approvedParagraphIds.filter((id) => !id.startsWith("entry:")),
+    issues: ["Entry criteria must preserve desirable rather than mandatory wording"],
+  };
+  mocks.review.mockReturnValueOnce(rejected).mockReturnValueOnce(approved());
+  const entry = fixtureResearch().facts.filter((f) => f.topic === "entry");
+  mocks.factRepair.mockReturnValue({ facts: entry });
+  mocks.factReview
+    .mockImplementationOnce(() => factDecisions())
+    .mockImplementationOnce(() => factDecisions(entry));
+  expect(await expandCareerGuides(workspace())).toMatchObject({ status: "published" });
+  expect(mocks.factRepair).toHaveBeenCalledTimes(1);
+  expect(mocks.factReview).toHaveBeenCalledTimes(2);
+  expect(mocks.review).toHaveBeenCalledTimes(2);
+  const repair = mocks.parse.mock.calls.find(([r]) => r.text.format.name === "career_fact_correction")![0];
+  expect(JSON.parse(repair.input).review).toContain(
+    "Entry criteria must preserve desirable rather than mandatory wording",
+  );
+});
+it("does not grant another research correction after spending it on initial coverage", async () => {
+  const facts = fixtureResearch().facts;
+  const experience = facts.filter((f) => f.topic === "experience");
+  mocks.factReview
+    .mockReturnValueOnce(
+      factDecisions(
+        facts,
+        experience.map((f) => f.id),
+      ),
+    )
+    .mockReturnValueOnce(factDecisions(experience));
+  mocks.factRepair.mockReturnValue({ facts: experience });
+  mocks.review.mockReturnValue({
+    ...approved(),
+    approvedParagraphIds: approved().approvedParagraphIds.filter((id) => !id.startsWith("entry:")),
+    issues: ["Entry claims rejected"],
+  });
+  expect(await expandCareerGuides(workspace())).toMatchObject({ status: "editorial_review_deferred" });
+  expect(mocks.factRepair).toHaveBeenCalledTimes(1);
+  expect(mocks.insert).not.toHaveBeenCalled();
+});
 it("rejects fabricated source excerpts before an article can be assembled", async () => {
   mocks.factBank.mockReturnValue({
     facts: fixtureResearch().facts.map((f) => ({
