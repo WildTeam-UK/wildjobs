@@ -1,4 +1,4 @@
-import { careerGuideTopics } from "../lib/career-guide-editorial";
+import { careerGuideTopics, careerContentFromDraft } from "../lib/career-guide-editorial";
 import { expect, it } from "vitest";
 import {
   assembleCareerDraft,
@@ -7,6 +7,7 @@ import {
   fetchedExcerptExists,
   usableCareerFacts,
   applyCareerFactReview,
+  careerFactBankSchema,
   type CareerFact,
 } from "../lib/career-guide-facts";
 it("allows independent topic correction while preserving exact reviewed wording and evidence", () => {
@@ -80,6 +81,33 @@ const fact: CareerFact = {
   text: "Rangers combine practical habitat work with public engagement and access management.",
   evidence: [{ page: 1, excerpt: "Practical habitat work and public engagement are described here." }],
 };
+it("preserves citations to later fetched sources and rejects evidence beyond the six-source budget", () => {
+  const laterFact = { ...fact, evidence: [{ ...fact.evidence[0], page: 6 }] };
+  expect(careerFactBankSchema.safeParse({ facts: [laterFact] }).success).toBe(true);
+  expect(
+    careerFactBankSchema.safeParse({
+      facts: [{ ...laterFact, evidence: [{ ...laterFact.evidence[0], page: 7 }] }],
+    }).success,
+  ).toBe(false);
+  const topics = Object.keys(careerGuideTopics) as (keyof typeof careerGuideTopics)[];
+  const advice =
+    "Compare the actual responsibilities with your own experience and ask the employer which support and development opportunities are available before deciding on a next step that is practical for your circumstances.";
+  const draft = assembleCareerAdvice(
+    { sections: topics.map((topic) => ({ topic, paragraphs: [advice, advice] })) },
+    [laterFact],
+  );
+  const guide = careerContentFromDraft(
+    "ranger",
+    "Ranger",
+    draft,
+    Array.from({ length: 6 }, (_, i) => ({
+      url: `https://source${i + 1}.example/role`,
+      text: laterFact.evidence[0].excerpt,
+    })),
+  );
+  expect(guide.sources.map((s) => s.id)).toEqual(["career-source-6"]);
+  expect(guide.sections[0].paragraphs[0].sources).toEqual(["career-source-6"]);
+});
 const selection = (text = "", ids = ["f1"]) => ({
   sections: [
     {

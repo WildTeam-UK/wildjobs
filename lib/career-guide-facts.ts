@@ -14,7 +14,7 @@ export const careerFactBankSchema = z.object({
         topic: careerTopic,
         text: z.string().min(40).max(700),
         evidence: z
-          .array(z.object({ page: z.number().int().min(1).max(4), excerpt: z.string().min(30).max(1800) }))
+          .array(z.object({ page: z.number().int().min(1).max(6), excerpt: z.string().min(30).max(1800) }))
           .min(1)
           .max(2),
       }),
