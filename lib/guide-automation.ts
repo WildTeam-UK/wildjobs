@@ -86,6 +86,25 @@ export async function previewCareerResearch(slug: string) {
   if (!label) return { status: "unknown_career" };
   return researchCareerGuide({ slug, label, titles: [label] }, { includeRejectedContent: true });
 }
+
+// Manual publication for the two requested correction editions. This never
+// claims the general worker, discovers occupations or publishes other guides.
+export async function publishReviewedCareerGuide(slug: string) {
+  if (!["crew-leader", "programme-manager"].includes(slug)) return { status: "unknown_career" };
+  const workspace = await guideWorkspace(true);
+  const guide = workspace.catalogue.find((g) => g.slug === slug && g.kind === "career");
+  if (!guide || guide.version < 3) return { status: "correction_not_ready", slug };
+  const publication = await autoPublishEligibleGuides({ ...workspace, catalogue: [guide] });
+  return {
+    status: publication.published
+      ? "published"
+      : publication.deferred.length
+        ? "publication_deferred"
+        : "unchanged",
+    slug,
+    ...publication,
+  };
+}
 export async function previewCareerGuide(slug: string) {
   const workspace = await guideWorkspace(true);
   const guide = workspace.catalogue.find((g) => g.slug === slug && g.kind === "career");

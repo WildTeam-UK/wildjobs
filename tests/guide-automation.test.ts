@@ -83,6 +83,51 @@ it("rejects unauthorised HTTP requests before any database read", async () => {
   ).toBe(401);
   expect(mocks.rpc).not.toHaveBeenCalled();
 });
+it("publishes only the specifically requested reviewed correction without claiming or running discovery", async () => {
+  vi.stubEnv("AUTOMATION_SECRET", "a-secure-test-automation-secret");
+  const selected = { slug: "programme-manager", kind: "career", version: 3 };
+  mocks.workspace.mockResolvedValue({
+    schemaReady: true,
+    catalogue: [selected, { slug: "crew-leader", kind: "career", version: 3 }],
+  });
+  mocks.publish.mockResolvedValue({ published: 1, deferred: [] });
+  const response = await POST(
+    new Request("https://example.invalid/api/automation/guides", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer a-secure-test-automation-secret",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ mode: "publish-reviewed", slug: "programme-manager" }),
+    }),
+  );
+  expect(await response.json()).toMatchObject({
+    status: "published",
+    slug: "programme-manager",
+    published: 1,
+  });
+  expect(mocks.publish).toHaveBeenCalledWith(expect.objectContaining({ catalogue: [selected] }));
+  expect(mocks.rpc).not.toHaveBeenCalled();
+  expect(mocks.backlog).not.toHaveBeenCalled();
+  expect(mocks.research).not.toHaveBeenCalled();
+});
+it("cannot publish an unrequested occupation or an uncorrected edition through targeted publication", async () => {
+  vi.stubEnv("AUTOMATION_SECRET", "a-secure-test-automation-secret");
+  const request = (slug: string) =>
+    new Request("https://example.invalid/api/automation/guides", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer a-secure-test-automation-secret",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ mode: "publish-reviewed", slug }),
+    });
+  expect((await POST(request("ecologist"))).status).toBe(400);
+  expect(mocks.workspace).not.toHaveBeenCalled();
+  mocks.workspace.mockResolvedValue({ catalogue: [{ slug: "crew-leader", kind: "career", version: 2 }] });
+  expect((await POST(request("crew-leader"))).status).toBe(400);
+  expect(mocks.publish).not.toHaveBeenCalled();
+});
 
 afterEach(() => vi.unstubAllEnvs());
 it("exercises the same research engine in authenticated preview mode without publishing or claiming maintenance", async () => {
