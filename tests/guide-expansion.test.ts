@@ -396,7 +396,7 @@ it("tries a second occupation only when source collection fails, preserving edit
   expect(await expandCareerGuides(data)).toMatchObject({ status: "published", slug: "trail-crew-leader" });
   expect(mocks.lookup).toHaveBeenCalledTimes(2);
 });
-it("prioritises distinct authoritative HTML source hosts without accepting PDF or unrelated hints", () => {
+it("prioritises two authoritative hosts while retaining direct occupational PDFs", () => {
   const urls = guideResearchUrls(
     [
       "https://nationalcareers.service.gov.uk/job-profiles/countryside-ranger",
@@ -406,12 +406,11 @@ it("prioritises distinct authoritative HTML source hosts without accepting PDF o
     ],
     "ranger",
   );
-  expect(urls.slice(0, 3).map((url) => new URL(url).hostname)).toEqual([
+  expect(urls.slice(0, 2).map((url) => new URL(url).hostname)).toEqual([
     "nationalcareers.service.gov.uk",
     "skillsengland.education.gov.uk",
-    "greenjobsfornature.org",
   ]);
-  expect(urls.some((url) => url.endsWith(".pdf"))).toBe(false);
+  expect(urls.some((url) => url.endsWith(".pdf"))).toBe(true);
 });
 it("counts qualifying occupation cohorts and keeps independently checked hints when naming misses them", async () => {
   const jobs = workspace().jobs.map((job, id) => ({ ...job, title: id % 2 ? "Senior Ranger" : "Ranger" }));
@@ -422,6 +421,15 @@ it("counts qualifying occupation cohorts and keeps independently checked hints w
   expect(occupationCohorts(jobs).some((c) => c.phrase === "senior")).toBe(false);
   mocks.discovery.mockReturnValue({ candidates: [] });
   expect(await expandCareerGuides(workspace())).toMatchObject({ status: "published", slug: "ranger" });
+});
+it("keeps multiple exact professional role profiles after satisfying the two-host minimum", () => {
+  const urls = guideResearchUrls(
+    ["https://nationalcareers.service.gov.uk/job-profiles/civil-service-manager"],
+    "programme-manager",
+  );
+  expect(urls[0]).toContain("programme-manager-intermediate");
+  expect(new URL(urls[0]).hostname).not.toBe(new URL(urls[1]).hostname);
+  expect(urls[2]).toContain("programme-manager-master");
 });
 it("the replacement Ranger baseline clears the same structural quality floor as generated guides", () => {
   expect(careerGuideEditorialIssues(rangerGuide)).toEqual([]);
