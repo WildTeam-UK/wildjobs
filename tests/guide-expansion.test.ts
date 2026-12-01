@@ -386,6 +386,42 @@ it("does not grant another research correction after spending it on initial cove
   expect(mocks.factRepair).toHaveBeenCalledTimes(1);
   expect(mocks.insert).not.toHaveBeenCalled();
 });
+it("repairs lost core detail even when enough entry facts remain to satisfy numeric coverage", async () => {
+  const base = fixtureResearch().facts;
+  const all = [
+    ...base,
+    ...Array.from({ length: 4 }, (_, i) => ({
+      ...base.find((f) => f.topic === "entry")!,
+      id: `f${80 + i}`,
+      text: `Additional synthetic entry example ${i}: ${base.find((f) => f.topic === "entry")!.text}`,
+    })),
+  ];
+  const entry = all.filter((f) => f.topic === "entry");
+  expect(entry.length - 3).toBeGreaterThanOrEqual(2);
+  const full = assembleCareerAdvice(selectArticle(comprehensiveDraft()), all);
+  const complete = {
+    ...approved(),
+    approvedParagraphIds: full.sections.flatMap((s) => s.paragraphs.map((_, i) => `${s.topic}:${i}`)),
+  };
+  mocks.factBank.mockReturnValue({ facts: all });
+  mocks.factReview
+    .mockReturnValueOnce(factDecisions(all))
+    .mockReturnValueOnce(factDecisions(entry.slice(0, 3)));
+  mocks.factRepair.mockReturnValue({ facts: entry.slice(0, 3) });
+  mocks.review
+    .mockReturnValueOnce({
+      ...complete,
+      approvedParagraphIds: complete.approvedParagraphIds.filter((id) => id !== "entry:0"),
+      issues: ["Preserve optional qualification wording"],
+    })
+    .mockReturnValueOnce(complete);
+  expect(await expandCareerGuides(workspace())).toMatchObject({ status: "published" });
+  expect(mocks.factRepair).toHaveBeenCalledTimes(1);
+  const repair = mocks.parse.mock.calls.find(([r]) => r.text.format.name === "career_fact_correction")![0];
+  expect(JSON.parse(repair.input).missing).toContain(
+    "entry: repair useful core facts rejected by final review, even if minimum counts remain satisfied",
+  );
+});
 it("rejects fabricated source excerpts before an article can be assembled", async () => {
   mocks.factBank.mockReturnValue({
     facts: fixtureResearch().facts.map((f) => ({

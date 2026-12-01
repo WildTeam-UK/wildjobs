@@ -34,6 +34,8 @@ The two corrected database-owned families retain their existing slugs, title map
 
 The single bounded research correction is shared across initial fact coverage and final article review. If article review revokes core facts and the correction has not already been spent, it can replace those facts from the same fetched sources and independently verify them before rewriting the article. Revoked direct IDs are removed first. The worker cannot spend a second research correction or publish an article that loses a core topic. Private failed previews retain the article-review history to explain the original rejection as well as any later coverage failure.
 
+Repair also addresses rejected core detail when numeric minimums still pass. Entry guidance must explain a researched baseline route or experience alternative; an age minimum and advanced specialist certifications alone are insufficient. Explicitly desirable qualification examples can be retained with their employer and jurisdiction scope. Successful private previews include the article-review history too, so corrections can be inspected rather than treating a final approval as proof that no important detail was lost.
+
 Verification includes a 250-title interrupted/resumed inventory with no repeated or omitted title, a 160-title independent grouping check, all-archive qualification with recent salary isolation, SQL lease/wakeup/backoff and privacy tests, and the existing publication-flow tests. Live rollout must also complete the real inventory, attempt every currently eligible occupation, record remaining blockers, and check new public pages and the sitemap.
 
 ## Comprehensive career guidance · 30 November 2026
