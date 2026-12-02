@@ -122,7 +122,7 @@ export function SubmissionForm() {
         <a href="https://training.wildteam.org.uk/privacy">Read our privacy policy</a>.
       </p>
       <button className="action" type="submit" disabled={pending}>
-        {pending ? "Submitting…" : "Share an opportunity"}
+        {pending ? "Submitting…" : "Share your opportunity"}
       </button>
       <p className={styles.free}>Free to submit. No account needed.</p>
     </form>
