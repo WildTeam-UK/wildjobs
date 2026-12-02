@@ -75,7 +75,8 @@ export default async function PreferencesPage({
             <h1>Tell us what useful looks like</h1>
           </div>
           <p>
-            You can inspect, change or remove these choices at any time. They guide discovery—not eligibility.
+            You can inspect, change or remove these choices at any time. They guide discovery, not
+            eligibility.
           </p>
         </div>
       </section>
@@ -198,7 +199,7 @@ export default async function PreferencesPage({
                 Clear all preferences
               </button>
             ) : null}
-            <p>Only choices you save here are used—WildJobs does not build a hidden profile.</p>
+            <p>Only choices you save here are used. WildJobs does not build a hidden profile.</p>
           </div>
         </form>
       </section>

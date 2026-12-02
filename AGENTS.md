@@ -23,6 +23,8 @@ If `wildteam-shared` is attached or available as `../wildteam-shared`, read its 
 
 ## Working practices
 
+- Do not use em dashes in authored page copy, navigation, metadata or generated content. This applies across all WildTeam sites; use commas, colons, semicolons, parentheses or separate sentences.
+
 - Never commit credentials, tokens, passwords, personal data or real environment values.
 - Preserve accessibility, privacy, security and responsive behaviour from the beginning.
 - Prefer `@wildteam-uk/tokens` and `@wildteam-uk/ui` once an approved package-consumption path exists.

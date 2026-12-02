@@ -1,6 +1,17 @@
 .hero {
-  background: #f6e8ed;
+  background: var(--wt-color-brand-pink);
+  color: var(--wt-color-ink);
   padding: clamp(3.5rem, 8vw, 7rem) 0;
+}
+.hero :global(.eyebrow) {
+  color: inherit;
+}
+.heroAction {
+  background: var(--wt-color-brand-purple);
+  color: var(--wt-color-paper);
+}
+.heroAction:hover {
+  background: var(--wt-color-ink);
 }
 .heroInner {
   max-width: 1000px;

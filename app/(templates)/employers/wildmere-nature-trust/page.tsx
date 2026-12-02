@@ -59,7 +59,7 @@ const sampleJobs: readonly Job[] = [
 ];
 
 export const metadata: Metadata = pageMetadata({
-  title: "Wildmere Nature Trust — example employer profile",
+  title: "Wildmere Nature Trust: example employer profile",
   description:
     "Explore a fictional employer profile showing how conservation organisations, their work and sample vacancies can appear on WildJobs.",
   path: "/employers/wildmere-nature-trust",

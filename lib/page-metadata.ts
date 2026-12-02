@@ -6,7 +6,7 @@ export const siteShareImage = {
   url: `${SITE_URL}/share-image.png`,
   width: 1200,
   height: 630,
-  alt: "WildJobs by WildTeam — conservation jobs, employers and career guidance",
+  alt: "WildJobs by WildTeam: conservation jobs, employers and career guidance",
 };
 
 // Next.js replaces nested sharing objects instead of merging their fields.

@@ -46,7 +46,7 @@ export default function StyleGuidePage() {
       <div className="shell guide-sections">
         <section className="guide-section" aria-labelledby="guide-type">
           <div className="guide-section__heading">
-            <p className="eyebrow">01 — Typography</p>
+            <p className="eyebrow">01 · Typography</p>
             <h2 id="guide-type">VAG Rounded everywhere</h2>
             <p>
               Regular for reading, bold for controls and black for display. No substitute typeface in the
@@ -83,7 +83,7 @@ export default function StyleGuidePage() {
 
         <section className="guide-section" aria-labelledby="guide-colour">
           <div className="guide-section__heading">
-            <p className="eyebrow">02 — Colour</p>
+            <p className="eyebrow">02 · Colour</p>
             <h2 id="guide-colour">Focused, warm and recognisable</h2>
           </div>
           <div className="colour-grid">
@@ -99,7 +99,7 @@ export default function StyleGuidePage() {
 
         <section className="guide-section" aria-labelledby="guide-actions">
           <div className="guide-section__heading">
-            <p className="eyebrow">03 — Buttons and links</p>
+            <p className="eyebrow">03 · Buttons and links</p>
             <h2 id="guide-actions">Pink first, purple on hover</h2>
             <p>
               Action button labels use uppercase without decorative arrows. Filters and sort controls keep
@@ -122,7 +122,7 @@ export default function StyleGuidePage() {
 
         <section className="guide-section" aria-labelledby="guide-pills">
           <div className="guide-section__heading">
-            <p className="eyebrow">04 — Labels and pills</p>
+            <p className="eyebrow">04 · Labels and pills</p>
             <h2 id="guide-pills">Compact labels with one shared behaviour</h2>
             <p>
               Every interactive pill becomes pink with white text on hover. Panel and pill radii are both
@@ -139,9 +139,11 @@ export default function StyleGuidePage() {
 
         <section className="guide-section" aria-labelledby="guide-surfaces">
           <div className="guide-section__heading">
-            <p className="eyebrow">05 — Surfaces and CTAs</p>
+            <p className="eyebrow">05 · Surfaces and CTAs</p>
             <h2 id="guide-surfaces">Flat surfaces, clear hierarchy</h2>
-            <p>Panels use colour, whitespace and subtle rules—not chunky outlines or offset shadows.</p>
+            <p>
+              Panels use colour, whitespace and subtle rules instead of chunky outlines or offset shadows.
+            </p>
           </div>
           <div className="surface-grid">
             <article className="surface-card surface-card--cream">
