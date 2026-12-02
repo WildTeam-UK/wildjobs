@@ -49,7 +49,7 @@ export function SubmissionForm() {
         </p>
       ) : null}
       <div className={styles.field}>
-        <label htmlFor="submission-url">Public job, recruitment page or feed URL</label>
+        <label htmlFor="submission-url">Public opportunity, recruitment page or feed URL</label>
         <p id="url-help">Share a link anyone can open, without signing in. We’ll work out what type it is.</p>
         <input
           id="submission-url"
@@ -122,7 +122,7 @@ export function SubmissionForm() {
         <a href="https://training.wildteam.org.uk/privacy">Read our privacy policy</a>.
       </p>
       <button className="action" type="submit" disabled={pending}>
-        {pending ? "Submitting…" : "Submit URL"}
+        {pending ? "Submitting…" : "Share an opportunity"}
       </button>
       <p className={styles.free}>Free to submit. No account needed.</p>
     </form>

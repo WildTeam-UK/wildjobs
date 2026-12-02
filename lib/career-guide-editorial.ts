@@ -71,6 +71,7 @@ export function careerGuideEditorialIssues(guide: GuideContent) {
 }
 
 export const careerEditorialBrief = [
+  "Do not use em dashes in public-facing copy. Use commas, colons, semicolons, parentheses or separate sentences instead.",
   "Write a comprehensive, useful conservation career guide in UK English, targeting 1,800–2,400 words of original occupation-specific guidance across ALL nine supplied topics. This is a full article, never a short summary or four fact snippets. Explain which jurisdictions the evidence covers. International occupations are valid: do not invent a UK qualification route when authoritative sources describe a different country, and do not present that country's rules as universal.",
   "Each topic needs at least two substantive paragraphs and 100 words; the whole guide needs at least 1,400 words EXCLUDING live salary/job modules, source lists and navigation. Aim for 150–260 words per topic. Do not repeat material or pad the article to meet a word count.",
   "Explain what readers would actually do, different employer settings and role variants; realistic working conditions; university, vocational, apprenticeship and direct routes where supported; affordable experience and transferable skills; specific technical and people skills; concrete application examples; specialist, lateral and management progression; and practical questions about cost, transport, accessibility, training and fit.",

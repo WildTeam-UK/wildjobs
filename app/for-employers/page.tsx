@@ -3,9 +3,9 @@ import { SubmissionForm } from "./submission-form";
 import styles from "./page.module.css";
 
 export const metadata = pageMetadata({
-  title: "Share conservation jobs for free",
+  title: "Share conservation opportunities for free",
   description:
-    "Help conservation opportunities reach more people. Submit a public job advert, recruitment page or jobs feed to WildJobs for free.",
+    "Share conservation jobs, consulting opportunities, volunteering and internships for free. Submit a public advert, recruitment page or jobs feed to WildJobs.",
   path: "/for-employers",
 });
 
@@ -20,20 +20,20 @@ export default async function ForEmployers({
       <section className={styles.hero}>
         <div className={`shell ${styles.heroInner}`}>
           <p className="eyebrow">Free conservation recruitment · Worldwide</p>
-          <h1>Great conservation careers should be open to everyone.</h1>
+          <h1>Great conservation careers should be open to everyone</h1>
           <p className={styles.intro}>
-            Conservation needs talented people everywhere. Finding the right opportunity—or reaching the right
-            candidates—shouldn’t depend on the ability to pay.
+            Conservation needs talented people everywhere. Finding the right opportunity, or reaching the
+            right candidates, shouldn’t depend on the ability to pay.
           </p>
-          <a className="action" href="#submit">
-            Share a job or recruitment page <span aria-hidden="true">↗</span>
+          <a className={`action ${styles.heroAction}`} href="#submit">
+            Share an opportunity <span aria-hidden="true">↗</span>
           </a>
         </div>
       </section>
       <section className={`shell ${styles.content}`}>
         <div className={styles.explanation}>
           <p className="eyebrow">More opportunities. Fewer barriers.</p>
-          <h2>Help conservation talent find its next opportunity.</h2>
+          <h2>Help conservation talent find its next opportunity</h2>
           <p>
             WildJobs is WildTeam’s free conservation jobs board, connecting applicants and recruiters around
             the world. We want everyone to have access to great opportunities and candidates, without the
@@ -41,7 +41,8 @@ export default async function ForEmployers({
           </p>
           <p>
             Help us bring more opportunities to more people by sharing a publicly available job advert,
-            recruitment page or jobs feed.
+            recruitment page or jobs feed. We welcome jobs, consulting opportunities, volunteer roles and
+            internships that help protect and restore nature.
           </p>
           <ol className={styles.steps}>
             <li>
