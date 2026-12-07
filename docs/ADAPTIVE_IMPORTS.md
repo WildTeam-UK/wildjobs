@@ -12,11 +12,15 @@ Browser resources allow at most 25 MB compressed and 40 MB decompressed per resp
 
 Validated source entry points, rendering requirements and selector hints are remembered in the private check result. Every new refresh verifies the current content; remembered settings do not bypass evidence checks. A changed entry point can return to the original submitted page for rediscovery.
 
+Actual linked RSS/Atom feeds use the existing feed parser without model interpretation. Recent-item feed windows do not replace a larger recruitment board's coverage evidence. Browser pagination recognises labelled and arrow links as well as buttons, with at most 100 bounded replays and a 75-second browser limit. Public listing actions in an observed AJAX query are subject to the same read-only request checks. Private, protocol, documentation and reserved IP ranges remain blocked; public ranges such as 192.0.77.0/24 are distinguished using the [IANA special-purpose registry](https://www.iana.org/assignments/iana-ipv4-special-registry/).
+
 ## Progress and publication
 
 Private source checks contain a versioned checkpoint: pending links, visited pages, observed job IDs, learned hints and specific issues. Source revision checks prevent stale work overriding staff changes. The existing leased cron worker resumes the checkpoint in bounded batches. The initial submission check verifies the source; ingestion starts its own checkpoint so checked-but-not-imported jobs cannot be skipped.
 
 Verified batches may add or update individual jobs before a board is complete. An incomplete batch retains all previously present occurrences. Only a completed discovery may withdraw occurrences not observed in that cycle. A failed advert remains an explicit issue while other verified adverts can publish. A complete empty result still requires the existing second spaced observation before withdrawing a previously nonempty source.
+
+Slow resumable crawls still enrich a small batch of four verified jobs when the route has sufficient time remaining. This prevents a large board from starving publication until its whole crawl finishes. Faster runs retain the existing batch of twenty.
 
 A genuine recruitment page with a conditional vacancy message can stay connected in watching mode. It is rechecked automatically but cannot withdraw existing jobs without stronger evidence. This differs from an explicit, verified statement that no vacancies are currently available.
 

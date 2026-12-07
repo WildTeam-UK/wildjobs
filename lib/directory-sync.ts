@@ -155,8 +155,11 @@ export async function syncDirectory(force = false, sourceId?: number) {
       }
     }
     const jobs = await db.rpc("directory_pending_source_jobs");
-    // Slow, crawl-delayed boards finish their complete snapshot before enrichment.
-    const pending = (Date.now() - startedAt > 45000 ? [] : check(jobs).data) as unknown as DirectoryJob[];
+    // A large resumable board must not starve already verified jobs of enrichment.
+    // Keep a small publication batch after a slow crawl, within the 300s route budget.
+    const elapsed = Date.now() - startedAt;
+    const waiting = check(jobs).data as unknown as DirectoryJob[];
+    const pending = elapsed > 120000 ? [] : waiting.slice(0, elapsed > 45000 ? 4 : 20);
     // Matching notes remain fresh and private, but an empty queue needs no catalogue reads.
     const [coursesResult, sectorsResult] = pending.length
       ? await Promise.all([

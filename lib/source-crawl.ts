@@ -76,7 +76,7 @@ export function sourceCrawler(
     permitted.add(originKey(url));
   };
   const raw = async (url: string, allow: (url: URL) => boolean, request?: PublicSourceRequest) => {
-    if (++requests > 100 || Date.now() >= deadline)
+    if (++requests > (linkedRedirects ? 400 : 100) || Date.now() >= deadline)
       throw new SourceReadError(
         "incomplete",
         "Source exceeds the bounded import budget. Its previous jobs have been preserved.",

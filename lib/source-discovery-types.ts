@@ -4,7 +4,7 @@ const target = z.object({
   url: z.string().url().max(2048),
   purpose: z.enum(["page", "job", "pdf"]),
   render: z.boolean().default(false),
-  clicks: z.number().int().min(0).max(30).default(0),
+  clicks: z.number().int().min(0).max(100).default(0),
   attempts: z.number().int().min(0).max(3).default(0),
   lastError: z.string().max(500).optional(),
 });
@@ -28,6 +28,7 @@ export const discoveryStateSchema = z.object({
   phase: z.enum(["discovering", "watching"]).default("discovering"),
   expectedCount: z.number().int().min(0).max(1500).default(0),
   excludedUrls: z.array(z.string().max(2048)).max(1500).default([]),
+  seenUrls: z.array(z.string().max(2048)).max(1500).default([]),
 });
 export type DiscoveryState = z.infer<typeof discoveryStateSchema>;
 export type DiscoveryTarget = z.infer<typeof target>;

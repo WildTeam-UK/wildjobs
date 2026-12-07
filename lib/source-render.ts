@@ -1,7 +1,7 @@
 import { publicUrl } from "./directory-url";
 import { SourceReadError } from "./source-config";
 import type { sourceCrawler } from "./source-crawl";
-import type { PublicSourceRequest } from "./directory-http";
+import { publicBrowserHeaders, type PublicSourceRequest } from "./directory-http";
 
 type Crawler = ReturnType<typeof sourceCrawler>;
 export type RenderedSource = { html: string; url: string; more: boolean; resourceErrors?: string[] };
@@ -18,14 +18,7 @@ export function browserReadRequest(
   body: string,
   headers: Record<string, string>,
 ): PublicSourceRequest | null {
-  const publicHeaders = Object.fromEntries(
-    Object.entries(headers).filter(
-      ([name, value]) =>
-        /^(?:cookie|origin|referer|accept|access-control-request-method|access-control-request-headers|x-requested-with|requestverificationtoken|x-xsrf-token|x-csrf-token)$/i.test(
-          name,
-        ) && value.length <= 12000,
-    ),
-  );
+  const publicHeaders = publicBrowserHeaders(headers);
   if (method === "GET") return { method: "GET", browser: true, publicHeaders };
   if (method === "OPTIONS")
     return /^(?:GET|POST)$/i.test(headers["access-control-request-method"] || "") &&
@@ -48,12 +41,12 @@ export function browserReadRequest(
       return null;
     }
   } else {
+    const route = url.pathname + " " + url.search;
     if (
-      !/(?:search|find|list|get)/i.test(url.pathname) ||
-      (!/search/i.test(url.pathname) &&
-        !/job|vacan|position|requisition|career/i.test(url.pathname + " " + body)) ||
+      !/(?:search|find|list|get)/i.test(route) ||
+      (!/search/i.test(route) && !/job|vacan|position|requisition|career/i.test(route + " " + body)) ||
       /candidate|applicant|application|account|auth|login|register|apply|create|delete|update|save|submit|upload|payment|checkout/i.test(
-        url.pathname,
+        route,
       ) ||
       /\b(?:mutation|password|creditcard|cvupload|delete|saveapplication)\b/i.test(body)
     )
@@ -104,7 +97,7 @@ const renderPage: SourceRenderer = async (value, crawler, deadline, clicks = 0) 
     () => {
       void browser.close();
     },
-    Math.max(1000, Math.min(40000, deadline - Date.now())),
+    Math.max(1000, Math.min(75000, deadline - Date.now())),
   );
   let requests = 0;
   let bytes = 0;
@@ -121,7 +114,7 @@ const renderPage: SourceRenderer = async (value, crawler, deadline, clicks = 0) 
         try {
           const type = request.resourceType();
           if (
-            ++requests > 90 ||
+            ++requests > 200 ||
             Date.now() >= deadline ||
             (!["document", "script", "stylesheet", "xhr", "fetch"].includes(type) &&
               request.method() !== "OPTIONS") ||
@@ -189,7 +182,9 @@ const renderPage: SourceRenderer = async (value, crawler, deadline, clicks = 0) 
     const moreControl = async () =>
       page.evaluate(() => {
         const controls = [
-          ...document.querySelectorAll<HTMLElement>('button,[role="button"],input[type="button"]'),
+          ...document.querySelectorAll<HTMLElement>(
+            'button,[role="button"],input[type="button"],a[rel="next"],[class*="pagination"] a',
+          ),
         ];
         return controls.findIndex((element) => {
           const label =
@@ -198,12 +193,13 @@ const renderPage: SourceRenderer = async (value, crawler, deadline, clicks = 0) 
             element.getAttribute("value") ||
             "";
           return (
-            /^(?:(?:load|show|view|see) more(?: jobs| vacancies| results| opportunities)?|(?:go to )?next(?: page)?|›|»|suivant|siguiente)$/i.test(
+            /^(?:(?:load|show|view|see) more(?: jobs| vacancies| results| opportunities)?|(?:go to )?next(?: page)?(?:\s*[→›»])?|→|›|»|suivant|siguiente)$/i.test(
               label.trim(),
             ) &&
             !element.hasAttribute("disabled") &&
             element.getAttribute("aria-disabled") !== "true" &&
-            !element.closest("form") &&
+            (!element.closest("form") ||
+              /search|jobs?|vacan/i.test(element.closest("form")?.getAttribute("action") || "")) &&
             element.getBoundingClientRect().width > 0
           );
         });
@@ -271,9 +267,9 @@ const renderPage: SourceRenderer = async (value, crawler, deadline, clicks = 0) 
       if (control < 0)
         throw new SourceReadError("incomplete", "The recruitment pagination changed during discovery.");
       await page.evaluate((index) => {
-        const element = document.querySelectorAll<HTMLElement>('button,[role="button"],input[type="button"]')[
-          index
-        ];
+        const element = document.querySelectorAll<HTMLElement>(
+          'button,[role="button"],input[type="button"],a[rel="next"],[class*="pagination"] a',
+        )[index];
         element.click();
       }, control);
       await settle();

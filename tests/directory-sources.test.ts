@@ -92,6 +92,10 @@ describe("public feed URLs", () => {
     ])
       expect(isPublicAddress(value)).toBe(false);
     expect(isPublicAddress("8.8.8.8")).toBe(true);
+    expect(isPublicAddress("192.0.77.33")).toBe(true);
+    expect(isPublicAddress("192.0.78.24")).toBe(true);
+    for (const address of ["192.0.0.1", "192.0.2.1", "192.88.99.1", "198.51.100.1", "203.0.113.1"])
+      expect(isPublicAddress(address)).toBe(false);
     expect(isPublicAddress("2606:4700:4700::1111")).toBe(true);
   });
 });
