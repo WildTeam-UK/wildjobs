@@ -22,7 +22,7 @@ export function observeRecruitmentPage(html: string, url: string): DiscoveryObse
   const linkDocument = sourceDocument(html);
   const title = plainText(document.querySelector("title")?.textContent || "");
   for (const node of document.querySelectorAll(
-    'script,style,noscript,svg,nav,footer,aside,form,[hidden],[aria-hidden="true"]',
+    'script,style,noscript,svg,nav,footer,aside,input,textarea,select,button,[hidden],[aria-hidden="true"]',
   ))
     node.remove();
   for (const header of document.querySelectorAll("header"))
@@ -33,8 +33,11 @@ export function observeRecruitmentPage(html: string, url: string): DiscoveryObse
   let truncated = false;
   // Leaf blocks preserve source order and give the model stable, bounded ranges.
   for (const node of main.querySelectorAll("h1,h2,h3,h4,h5,p,li,td,dt,dd,blockquote,div")) {
-    if (node.querySelector("h1,h2,h3,h4,h5,p,li,td,dt,dd,blockquote,div")) continue;
-    const text = plainText(node.innerHTML);
+    const own = node.cloneNode(true) as typeof node;
+    // Keep direct text from mixed-content containers, such as an advert title
+    // beside a nested description. Removing the whole parent loses that title.
+    for (const child of own.querySelectorAll("h1,h2,h3,h4,h5,p,li,td,dt,dd,blockquote,div")) child.remove();
+    const text = plainText(own.innerHTML);
     if (!text) continue;
     if (characters + text.length > 60000 || blocks.length >= 500) {
       truncated = true;
