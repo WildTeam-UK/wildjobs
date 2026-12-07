@@ -104,6 +104,22 @@ it("publishes a verified advert even when another linked advert fails, and never
   expect(result.preview.complete).toBe(false);
   expect(result.preview.adaptive?.queue).toHaveLength(1);
 });
+it("accepts a complete individual advert without requesting optional application documents", async () => {
+  const url = "https://trust.example.org/storyteller";
+  const read = transport({
+    [url]: `<main><h1>Nature's Storyteller</h1><p>${description}</p><a href="/pack.pdf">Download the recruitment pack</a></main>`,
+  });
+  const result = await discoverRecruitment(
+    { url, name: "Nature Trust" },
+    {
+      transport: read,
+      planner: async (page) => ({ ...advert(page), follow: [{ linkId: 0, purpose: "pdf" }] }),
+    },
+  );
+  expect(result.preview.complete).toBe(true);
+  expect(result.items).toHaveLength(1);
+  expect(vi.mocked(read).mock.calls.some(([u]) => u.endsWith("/pack.pdf"))).toBe(false);
+});
 it("rejects invented titles, links and dates rather than trusting valid model JSON", async () => {
   const page = observeRecruitmentPage(
     `<main><h1>Nature's Storyteller</h1><p>${description} Closing date: 20 December 2026.</p></main>`,
@@ -111,7 +127,7 @@ it("rejects invented titles, links and dates rather than trusting valid model JS
   );
   const proposed = advert(page);
   proposed.jobs[0].title = "Invented Director";
-  expect(() => verifiedDiscoveryJobs(page, proposed, "Nature Trust", new Date())).toThrow("verifiable title");
+  expect(() => verifiedDiscoveryJobs(page, proposed, "Nature Trust", new Date())).toThrow("advert title");
   proposed.jobs[0].title = "Nature's Storyteller";
   proposed.jobs[0].closesAt = { value: "2026-12-31", evidence: "20 December 2026" };
   expect(() => verifiedDiscoveryJobs(page, proposed, "Nature Trust", new Date())).toThrow("date printed");
@@ -186,4 +202,17 @@ it("keeps participation fees out of salary and retains exact fee evidence for pu
     salary_text: "Voluntary",
     participation_fee: fee,
   });
+});
+it("verifies a printed deadline surrounded by weekday and time wording without inventing a posting date", () => {
+  const evidence = "11:59pm on Monday 14 December 2026";
+  const page = observeRecruitmentPage(
+    `<main><h1>Nature's Storyteller</h1><p>${description} Applications close at ${evidence}. Recruitment pack 2026.</p></main>`,
+    "https://trust.example.org/job",
+  );
+  const proposed = advert(page);
+  proposed.jobs[0].closesAt = { value: "2026-12-14T23:59:00Z", evidence };
+  proposed.jobs[0].postedAt = { value: "2026-11-12", evidence: "Recruitment pack 2026" };
+  expect(verifiedDiscoveryJobs(page, proposed, "Nature Trust", new Date("2026-12-07"))[0].closes_at).toBe(
+    "2026-12-14T23:59:00.000Z",
+  );
 });

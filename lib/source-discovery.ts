@@ -90,24 +90,41 @@ const normal = (value: string) =>
   plainText(value)
     .normalize("NFKC")
     .replace(/[’‘]/g, "'")
+    .replace(/[“”]/g, '"')
+    .replace(/[\u2010-\u2015]/g, "-")
     .toLowerCase();
 function evidenced(value: { value: string; evidence: string }, text: string) {
   return value.value && value.evidence.length >= 3 && normal(text).includes(normal(value.evidence))
     ? value.value
     : "";
 }
-function evidencedDate(value: { value: string; evidence: string }, text: string) {
+function evidencedDate(value: { value: string; evidence: string }, text: string, optional = false) {
   const raw = evidenced(value, text);
   // Undated archives must never get a fabricated current year or posting date.
   if (!raw || !/\b(?:19|20)\d{2}\b/.test(value.evidence)) return undefined;
   const date = new Date(raw);
-  const observed = advertClosingDate(value.evidence) || advertClosingDate("Closing date: " + value.evidence);
+  const token = value.evidence.match(
+    /\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]+\s+\d{4}\b|\b[A-Za-z]+\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}\b/i,
+  )?.[0];
+  const observed = token ? advertClosingDate("Closing date: " + token) : null;
   if (
     !Number.isFinite(date.valueOf()) ||
     !observed ||
     observed.slice(0, 10) !== date.toISOString().slice(0, 10)
-  )
+  ) {
+    if (optional) return undefined;
     throw new SourceReadError("incomplete", "A proposed date did not match the date printed in the advert.");
+  }
+  const clock = value.evidence.match(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i);
+  if (clock) {
+    const hour = Number(clock[1]),
+      minute = Number(clock[2] || 0);
+    if (hour >= 1 && hour <= 12 && minute < 60) {
+      const timed = new Date(observed);
+      timed.setUTCHours((hour % 12) + (clock[3].toLowerCase() === "pm" ? 12 : 0), minute, 0, 0);
+      return timed.toISOString();
+    }
+  }
   return observed;
 }
 export function verifiedDiscoveryJobs(
@@ -129,7 +146,7 @@ export function verifiedDiscoveryJobs(
     )
       throw new SourceReadError(
         "incomplete",
-        "An extracted opportunity did not have verifiable title and advert evidence.",
+        `The advert title or work evidence was absent from its selected source range: ${proposed.title}`,
       );
     const volunteer =
       proposed.engagement === "Volunteer" &&
@@ -165,7 +182,7 @@ export function verifiedDiscoveryJobs(
         salary,
         employmentType: volunteer ? "Volunteer" : undefined,
         closesAt,
-        postedAt: evidencedDate(proposed.postedAt, text),
+        postedAt: evidencedDate(proposed.postedAt, text, true),
       },
       now,
     );
@@ -318,6 +335,9 @@ export async function discoverRecruitment(
         }
       let followed = 0;
       for (const follow of plan.follow) {
+        // An individual advert is already the opportunity. Optional PDFs,
+        // application forms and related-role links must not turn it into a crawl.
+        if (plan.kind === "advert" && found.length > 0) continue;
         const link = page.links.find((l) => l.id === follow.linkId);
         if (!link)
           throw new SourceReadError(
@@ -361,7 +381,7 @@ export async function discoverRecruitment(
           "Recruitment content was identified but no complete advert or further vacancy link could be verified.",
         );
       state.verified ||= found.length > 0 || followed > 0 || plan.kind === "empty";
-      if (page.truncated)
+      if (page.truncated && plan.kind !== "hub")
         state.issues.push({
           url: page.url,
           reason: "The recruitment page exceeded its text or link budget; its previous jobs are preserved.",
@@ -413,7 +433,7 @@ export async function discoverRecruitment(
       const blocked =
         /HTTP (401|403|406|429)|robots|access challenge|reuse|permission|does not advertise/i.test(reason);
       if (!blocked && target.attempts < 2) {
-        enqueue({ ...target, attempts: target.attempts + 1 });
+        enqueue({ ...target, attempts: target.attempts + 1, lastError: reason });
         break;
       }
       state.issues.push({ url: target.url, reason });

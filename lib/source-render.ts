@@ -14,7 +14,7 @@ export type SourceRenderer = (
 // Public pages run in an empty, short-lived context. Every HTTP response is
 // supplied by the existing DNS-pinned crawler; Chromium never accesses the
 // network directly, including WebSockets, workers and loopback destinations.
-export const renderRecruitmentPage: SourceRenderer = async (value, crawler, deadline, clicks = 0) => {
+const renderPage: SourceRenderer = async (value, crawler, deadline, clicks = 0) => {
   if (process.platform !== "linux")
     throw new SourceReadError("incomplete", "Rendered recruitment checks run in the deployed Linux worker.");
   const [{ default: chromium }, { default: puppeteer }] = await Promise.all([
@@ -166,5 +166,24 @@ export const renderRecruitmentPage: SourceRenderer = async (value, crawler, dead
   } finally {
     clearTimeout(stop);
     await browser.close();
+  }
+};
+
+// Fluid Compute may share a process across requests. This is only an ephemeral
+// resource semaphore, not progress storage: checkpoints remain in Postgres.
+let rendererTail: Promise<void> = Promise.resolve();
+export const renderRecruitmentPage: SourceRenderer = async (...args) => {
+  const previous = rendererTail;
+  let release!: () => void;
+  rendererTail = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await previous;
+  try {
+    if (Date.now() >= args[2] - 5000)
+      throw new SourceReadError("incomplete", "The browser slot will retry in the next source batch.");
+    return await renderPage(...args);
+  } finally {
+    release();
   }
 };

@@ -1,11 +1,21 @@
 import { describe, expect, it } from "vitest";
 import {
+  advertClosingDate,
   closingDate,
   directoryDeadline,
   directoryFacts,
   isDirectoryJobLive,
   liveDirectoryDateFilter,
 } from "../lib/directory-lifecycle";
+
+it("reads ordinary applicant-deadline labels and printed times without a website-specific rule", () => {
+  expect(advertClosingDate("Deadline for Applicants: 9am Monday 14th December 2026")).toBe(
+    "2026-12-14T09:00:00.000Z",
+  );
+  expect(advertClosingDate("Closing date: 17:30 on Friday 18 December 2026")).toBe(
+    "2026-12-18T17:30:00.000Z",
+  );
+});
 
 describe("directory retirement", () => {
   const posted = "2026-10-01T12:00:00.000Z";
