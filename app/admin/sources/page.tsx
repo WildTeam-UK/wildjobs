@@ -127,9 +127,13 @@ export default async function SourcesAdmin({
                   {preview ? (
                     <details open={!source.enabled}>
                       <summary>
-                        {preview.complete ? "Preview" : "Discovery in progress"}:{" "}
-                        {preview.liveCount ?? preview.count} verified current jobs · {preview.count} read this
-                        run · {preview.kind} · {preview.pages} pages
+                        {preview.complete
+                          ? "Preview"
+                          : preview.adaptive?.phase === "watching"
+                            ? "Connected, watching for vacancies"
+                            : "Discovery in progress"}
+                        : {preview.liveCount ?? preview.count} verified current jobs · {preview.count} read
+                        this run · {preview.kind} · {preview.pages} pages
                       </summary>
                       {preview.count === 0 ? (
                         <p>
