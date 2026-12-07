@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { publicUrl } from "./directory-url";
+import type { DiscoveryState } from "./source-discovery-types";
 
 const webUrl = z
   .string()
@@ -34,7 +35,10 @@ export type SourcePreview = {
   count: number;
   liveCount: number;
   pages: number;
-  complete: true;
+  complete: boolean;
+  adaptive?: DiscoveryState;
+  message?: string;
+  discoveredCount?: number;
   url: string;
   jobs: { title: string; organisation: string; location: string; url: string; closesAt: string | null }[];
 };

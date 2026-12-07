@@ -20,6 +20,11 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  serverExternalPackages: ["@sparticuz/chromium", "puppeteer-core"],
+  outputFileTracingIncludes: {
+    "/api/automation/*": ["./node_modules/@sparticuz/chromium/bin/**/*"],
+    "/admin/*": ["./node_modules/@sparticuz/chromium/bin/**/*"],
+  },
   poweredByHeader: false,
   async headers() {
     return [

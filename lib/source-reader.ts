@@ -30,16 +30,45 @@ const value = (v: unknown): string => (typeof v === "string" || typeof v === "nu
 const sourceHosts =
   /(?:smartrecruiters\.com|teamtailor\.com|icims\.com|jobs\.lever\.co|ats\.rippling\.com|simplify\.hr|catsone\.com|myworkdayjobs\.com|occupop-careers\.com|jobtrain\.co\.uk|recruitment\.cezannehr\.com|elmotalent\.com\.au|employmenthero\.com|applynow\.net\.au|webitrent\.com|ultipro\.com|jobvite\.com|paylocity\.com|saashr\.com|peoplestreme\.net|pinpointhq\.com|livevacancies\.co\.uk|webrecruit\.co|webrecruitjobs\.com|hireroadrecruit\.com|postingpanda\.uk|brassring\.com)$/;
 
-export async function readSource(
-  input: SourceInput,
-  options: {
-    transport?: SourceTransport;
-    now?: Date;
-    organisationNames?: readonly string[];
-    discoveryDepth?: number;
-    deadline?: number;
-  } = {},
-) {
+type ReaderOptions = {
+  transport?: SourceTransport;
+  now?: Date;
+  organisationNames?: readonly string[];
+  discoveryDepth?: number;
+  deadline?: number;
+  memory?: unknown;
+  adaptive?: boolean;
+};
+export type SourceReadResult = { name: string; items: FeedCard[]; preview: SourcePreview };
+export async function readSource(input: SourceInput, options: ReaderOptions = {}): Promise<SourceReadResult> {
+  const memory = options.memory as { version?: number } | undefined;
+  const adaptive = options.adaptive ?? (!options.transport && !!process.env.OPENAI_API_KEY);
+  const fallback = async () =>
+    (await import("./source-discovery")).discoverRecruitment(input, {
+      transport: options.transport,
+      now: options.now,
+      memory: options.memory,
+    });
+  if (adaptive && memory?.version === 1) return fallback();
+  try {
+    const result = await readKnownSource(input, options);
+    // A discovered external board still belongs to the submitted source. Its
+    // saved cursor must resume when that original source URL is checked again.
+    if (result.preview.adaptive) result.preview.adaptive.root = publicUrl(input.url).toString();
+    return result;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (
+      !adaptive ||
+      input.config?.kind === "manual" ||
+      (error instanceof SourceReadError && ["blocked", "permission"].includes(error.code)) ||
+      /HTTP (401|403|406|429)|robots|access challenge/i.test(message)
+    )
+      throw error;
+    return fallback();
+  }
+}
+async function readKnownSource(input: SourceInput, options: ReaderOptions = {}): Promise<SourceReadResult> {
   if ((options.discoveryDepth || 0) > 3)
     throw new SourceReadError("unsupported", "The careers links form a loop or need a dedicated connector.");
   const config = sourceConfigSchema.parse(input.config || {});

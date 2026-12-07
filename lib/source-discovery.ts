@@ -1,0 +1,456 @@
+import { createHash } from "node:crypto";
+import { canonicalUrl, publicUrl } from "./directory-url";
+import { plainText } from "./directory-text";
+import { sourceCrawler, type SourceTransport } from "./source-crawl";
+import { SourceReadError, sourceConfigSchema, type SourceInput, type SourcePreview } from "./source-config";
+import { sourceDocument, postingCard, closedAdvert, emptyVacancies } from "./source-posting";
+import { parseSalary } from "./job-salary";
+import {
+  discoveryStateSchema,
+  type DiscoveryState,
+  type DiscoveryObservation,
+  type DiscoveryPlanner,
+  type DiscoveryTarget,
+  type DiscoveryPlan,
+} from "./source-discovery-types";
+import type { SourceRenderer } from "./source-render";
+import type { FeedCard } from "./directory-sources";
+import { advertClosingDate } from "./directory-lifecycle";
+
+export function observeRecruitmentPage(html: string, url: string): DiscoveryObservation {
+  const document = sourceDocument(html);
+  const linkDocument = sourceDocument(html);
+  const title = plainText(document.querySelector("title")?.textContent || "");
+  for (const node of document.querySelectorAll(
+    'script,style,noscript,svg,nav,footer,aside,form,[hidden],[aria-hidden="true"]',
+  ))
+    node.remove();
+  for (const header of document.querySelectorAll("header"))
+    if (!header.closest("main,article")) header.remove();
+  const main = document.querySelector('main,[role="main"]') || document.body;
+  const blocks: DiscoveryObservation["blocks"] = [];
+  let characters = 0;
+  let truncated = false;
+  // Leaf blocks preserve source order and give the model stable, bounded ranges.
+  for (const node of main.querySelectorAll("h1,h2,h3,h4,h5,p,li,td,dt,dd,blockquote,div")) {
+    if (node.querySelector("h1,h2,h3,h4,h5,p,li,td,dt,dd,blockquote,div")) continue;
+    const text = plainText(node.innerHTML);
+    if (!text) continue;
+    if (characters + text.length > 60000 || blocks.length >= 500) {
+      truncated = true;
+      continue;
+    }
+    characters += text.length;
+    blocks.push({ id: blocks.length, text, heading: /^H[1-5]$/.test(node.tagName) });
+  }
+  if (!blocks.length) blocks.push({ id: 0, text: plainText(main.innerHTML).slice(0, 60000), heading: false });
+  const links: DiscoveryObservation["links"] = [];
+  const seen = new Set<string>();
+  for (const node of linkDocument.querySelectorAll('a[href],iframe[src],link[rel="alternate"]')) {
+    try {
+      const target = publicUrl(node.getAttribute("href") || node.getAttribute("src") || "", url);
+      if (seen.has(target.href) || /\.(?:jpe?g|png|gif|webp|svg|zip|mp4)$/i.test(target.pathname)) continue;
+      seen.add(target.href);
+      const label = plainText(
+        node.innerHTML ||
+          node.getAttribute("title") ||
+          node.getAttribute("aria-label") ||
+          "Embedded recruitment page",
+      ).slice(0, 220);
+      const context = plainText(
+        (node.closest("li,tr,article,section") || node.parentElement)?.innerHTML || "",
+      ).slice(0, 450);
+      const id = node.getAttribute("id") || "",
+        cls = (node.getAttribute("class") || "")
+          .split(/\s+/)
+          .find(
+            (c) =>
+              /job|vacan|opportun|position|career|next|card/i.test(c) && /^[A-Za-z_][\w-]{1,60}$/.test(c),
+          );
+      const selector = /^[A-Za-z_][\w-]{1,60}$/.test(id)
+        ? "#" + id
+        : cls
+          ? node.tagName.toLowerCase() + "." + cls
+          : "";
+      links.push({ id: links.length, label, url: target.href, context, selector });
+      if (links.length >= 350) break;
+    } catch {
+      /* Non-public and non-web links are not candidates. */
+    }
+  }
+  return {
+    url,
+    title,
+    blocks,
+    links,
+    truncated: truncated || characters >= 59000 || blocks.length >= 500 || links.length >= 350,
+  };
+}
+const normal = (value: string) =>
+  plainText(value)
+    .normalize("NFKC")
+    .replace(/[’‘]/g, "'")
+    .toLowerCase();
+function evidenced(value: { value: string; evidence: string }, text: string) {
+  return value.value && value.evidence.length >= 3 && normal(text).includes(normal(value.evidence))
+    ? value.value
+    : "";
+}
+function evidencedDate(value: { value: string; evidence: string }, text: string) {
+  const raw = evidenced(value, text);
+  // Undated archives must never get a fabricated current year or posting date.
+  if (!raw || !/\b(?:19|20)\d{2}\b/.test(value.evidence)) return undefined;
+  const date = new Date(raw);
+  const observed = advertClosingDate(value.evidence) || advertClosingDate("Closing date: " + value.evidence);
+  if (
+    !Number.isFinite(date.valueOf()) ||
+    !observed ||
+    observed.slice(0, 10) !== date.toISOString().slice(0, 10)
+  )
+    throw new SourceReadError("incomplete", "A proposed date did not match the date printed in the advert.");
+  return observed;
+}
+export function verifiedDiscoveryJobs(
+  page: DiscoveryObservation,
+  plan: DiscoveryPlan,
+  organisation: string,
+  now: Date,
+) {
+  const jobs: FeedCard[] = [];
+  for (const proposed of plan.jobs) {
+    const blocks = page.blocks.filter((b) => b.id >= proposed.startBlock && b.id <= proposed.endBlock);
+    const text = blocks.map((b) => b.text).join("\n");
+    if (
+      !blocks.length ||
+      !normal(text).includes(normal(proposed.title)) ||
+      !normal(text).includes(normal(proposed.advertEvidence)) ||
+      text.length < 150 ||
+      closedAdvert.test(text)
+    )
+      throw new SourceReadError(
+        "incomplete",
+        "An extracted opportunity did not have verifiable title and advert evidence.",
+      );
+    const volunteer =
+      proposed.engagement === "Volunteer" &&
+      proposed.engagementEvidence.length >= 3 &&
+      normal(text).includes(normal(proposed.engagementEvidence));
+    const fee = evidenced(proposed.fee, text) ? proposed.fee.evidence : "";
+    const salaryEvidence = evidenced(proposed.salary, text);
+    const salary = volunteer
+      ? "Voluntary"
+      : salaryEvidence
+        ? parseSalary(proposed.salary.evidence, { defaultAnnual: false }).text
+        : undefined;
+    const proposedOrg = evidenced(proposed.organisation, text);
+    const org = proposedOrg && normal(text).includes(normal(proposedOrg)) ? proposedOrg : organisation;
+    if (!org) throw new SourceReadError("incomplete", "The opportunity's employer could not be verified.");
+    const closesAt = evidencedDate(proposed.closesAt, text);
+    if (page.url.toLowerCase().split("?")[0].endsWith(".pdf") && !closesAt)
+      throw new SourceReadError(
+        "incomplete",
+        "The vacancy document has no dated closing evidence; it needs review before publication.",
+      );
+    const country = evidenced(proposed.country, text);
+    const location = evidenced(proposed.location, text);
+    const card = postingCard(
+      {
+        id: canonicalUrl(page.url) + "|" + normal(proposed.title),
+        url: page.url,
+        title: proposed.title.replace(/\u2014/g, ", "),
+        description: text.slice(0, 24000),
+        organisation: org,
+        location: normal(text).includes(normal(location)) ? location : undefined,
+        country: /^[A-Z]{2}$/.test(country) ? country : undefined,
+        salary,
+        employmentType: volunteer ? "Volunteer" : undefined,
+        closesAt,
+        postedAt: evidencedDate(proposed.postedAt, text),
+      },
+      now,
+    );
+    card.source_content_kind = "advert";
+    if (volunteer) card.salary_text = "Voluntary";
+    if (fee) {
+      // The grounded fee is retained separately so enrichment cannot omit it.
+      Object.assign(card, {
+        participation_fee: fee.replace(/\u2014/g, ", "),
+        participation_fee_evidence: proposed.fee.evidence,
+      });
+    }
+    card.feed_hash = createHash("sha256")
+      .update(JSON.stringify({ ...card, posted_at: proposed.postedAt.value || null }))
+      .digest("hex");
+    jobs.push(card);
+  }
+  return jobs;
+}
+
+export async function discoverRecruitment(
+  input: SourceInput,
+  options: {
+    transport?: SourceTransport;
+    planner?: DiscoveryPlanner;
+    renderer?: SourceRenderer;
+    memory?: unknown;
+    now?: Date;
+    deadline?: number;
+    pageBudget?: number;
+  } = {},
+) {
+  const config = sourceConfigSchema.parse(input.config || {}),
+    root = publicUrl(input.url).href;
+  const now = options.now || new Date(),
+    deadline = options.deadline || Date.now() + 100000;
+  const parsed = discoveryStateSchema.safeParse(options.memory);
+  const previous =
+    parsed.success && canonicalUrl(parsed.data.root) === canonicalUrl(root) ? parsed.data : undefined;
+  const continuing =
+    previous &&
+    previous.queue.length > 0 &&
+    new Date(previous.cycleStartedAt).valueOf() > now.valueOf() - 86400000;
+  const entry =
+    previous && !previous.issues.length ? previous.recipes.find((r) => r.kind === "listing") : undefined;
+  const state: DiscoveryState = continuing
+    ? structuredClone(previous)
+    : {
+        version: 1,
+        root,
+        cycleStartedAt: now.toISOString(),
+        queue: [
+          {
+            url: entry?.url || root,
+            purpose: "page",
+            render: entry?.render || false,
+            clicks: 0,
+            attempts: 0,
+          },
+        ],
+        visited: [],
+        seenIds: [],
+        recipes: previous?.recipes || [],
+        issues: [],
+        verified: false,
+      };
+  const crawler = sourceCrawler(
+    [new URL(root).origin, ...config.allowedOrigins],
+    options.transport,
+    deadline,
+  );
+  for (const target of state.queue) crawler.permitLinkedOrigin(target.url);
+  const planner = options.planner || (await import("./source-discovery-model")).planRecruitmentPage;
+  const render = options.renderer || (await import("./source-render")).renderRecruitmentPage;
+  const items: FeedCard[] = [],
+    visited = new Set(state.visited),
+    seenIds = new Set(state.seenIds);
+  const key = (t: DiscoveryTarget) => canonicalUrl(t.url) + `|${t.render ? "render" : "html"}|${t.clicks}`;
+  let pages = 0;
+  const enqueue = (t: DiscoveryTarget) => {
+    if (!visited.has(key(t)) && !state.queue.some((q) => key(q) === key(t))) {
+      if (state.queue.length >= 1500)
+        throw new SourceReadError("incomplete", "The recruitment discovery exceeded its vacancy budget.");
+      state.queue.push(t);
+    }
+  };
+  while (state.queue.length && pages < (options.pageBudget || 6) && Date.now() < deadline - 15000) {
+    const target = state.queue.shift()!;
+    if (visited.has(key(target))) continue;
+    pages++;
+    try {
+      crawler.permitLinkedOrigin(target.url);
+      let html: string,
+        url: string,
+        more = false;
+      if (target.render) {
+        const page = await render(target.url, crawler, deadline, target.clicks);
+        html = page.html;
+        url = page.url;
+        more = page.more;
+      } else {
+        const page = await crawler.read(target.url);
+        url = page.url;
+        html = page.text;
+        if (/application\/pdf/i.test(page.contentType)) {
+          const { getDocumentProxy, extractText } = await import("unpdf");
+          const pdf = await getDocumentProxy(new Uint8Array(page.body), { maxImageSize: 16777216 });
+          try {
+            if (pdf.numPages > 30)
+              throw new SourceReadError("incomplete", "This vacancy PDF exceeds the page budget.");
+            const result = await extractText(pdf, { mergePages: true });
+            html =
+              "<main><p>" +
+              result.text.replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[c]!) +
+              "</p></main>";
+          } finally {
+            await pdf.loadingTask.destroy();
+          }
+        }
+      }
+      const page = observeRecruitmentPage(html, url);
+      if (target.purpose === "job" && closedAdvert.test(page.blocks.map((b) => b.text).join(" "))) {
+        visited.add(key(target));
+        continue;
+      }
+      page.previousRecipe = state.recipes.find((r) => canonicalUrl(r.url) === canonicalUrl(page.url));
+      const plan = await planner(page, target.purpose, config.organisation || input.name || "", deadline);
+      const found: FeedCard[] = [];
+      for (const proposed of plan.jobs) {
+        try {
+          found.push(
+            ...verifiedDiscoveryJobs(
+              page,
+              { ...plan, jobs: [proposed] },
+              config.organisation || input.name || "",
+              new Date(state.cycleStartedAt),
+            ),
+          );
+        } catch (error) {
+          state.issues.push({
+            url: page.url,
+            reason: (error instanceof Error ? error.message : "Advert verification failed.").slice(0, 500),
+          });
+        }
+      }
+      for (const item of found)
+        if (!seenIds.has(item.feed_id)) {
+          items.push(item);
+          seenIds.add(item.feed_id);
+        }
+      let followed = 0;
+      for (const follow of plan.follow) {
+        const link = page.links.find((l) => l.id === follow.linkId);
+        if (!link)
+          throw new SourceReadError(
+            "incomplete",
+            "Recruitment discovery referenced a link absent from the source.",
+          );
+        const u = publicUrl(link.url);
+        if (/(?:login|sign-in|register|privacy|donat|checkout|cart)/i.test(u.pathname)) continue;
+        crawler.permitLinkedOrigin(u.href);
+        enqueue({ url: u.href, purpose: follow.purpose, render: false, clicks: 0, attempts: 0 });
+        followed++;
+      }
+      if (plan.needsRendering && !target.render) enqueue({ ...target, url, render: true, attempts: 0 });
+      else if (plan.needsRendering)
+        throw new SourceReadError(
+          "incomplete",
+          "The rendered recruitment page did not expose verifiable vacancies.",
+        );
+      if (more) {
+        if (target.clicks >= 30)
+          throw new SourceReadError(
+            "incomplete",
+            "The recruitment pagination exceeded its bounded click budget.",
+          );
+        enqueue({ ...target, url: target.url, clicks: target.clicks + 1, render: true, attempts: 0 });
+      }
+      if (
+        plan.kind === "empty" &&
+        (!emptyVacancies.test(plan.evidence) ||
+          !normal(page.blocks.map((b) => b.text).join(" ")).includes(normal(plan.evidence)))
+      )
+        throw new SourceReadError("incomplete", "An empty board was not supported by source evidence.");
+      if (plan.kind === "non_job" && !followed && !found.length)
+        throw new SourceReadError(
+          "unsupported",
+          `This page does not advertise a job or recruitment opportunity. ${plan.evidence.slice(0, 240)}`,
+        );
+      if (!found.length && !followed && !plan.needsRendering && !more && plan.kind !== "empty")
+        throw new SourceReadError(
+          "incomplete",
+          "Recruitment content was identified but no complete advert or further vacancy link could be verified.",
+        );
+      state.verified ||= found.length > 0 || followed > 0 || plan.kind === "empty";
+      if (page.truncated)
+        state.issues.push({
+          url: page.url,
+          reason: "The recruitment page exceeded its text or link budget; its previous jobs are preserved.",
+        });
+      // Only retain selectors that actually select the proposed links. They are
+      // hints for rediscovery, never generated code or a publication bypass.
+      if (plan.kind === "listing" || plan.kind === "hub") {
+        const dom = sourceDocument(html);
+        const valid = (selector: string) => {
+          try {
+            return !!selector && selector.length <= 300 && dom.querySelectorAll(selector).length > 0;
+          } catch {
+            return false;
+          }
+        };
+        const recipe = {
+          url,
+          render: target.render,
+          kind: plan.kind,
+          jobLinkSelector: valid(plan.jobLinkSelector) ? plan.jobLinkSelector : "",
+          nextSelector: valid(plan.nextSelector) ? plan.nextSelector : "",
+        };
+        state.recipes = [...state.recipes.filter((r) => r.url !== url), recipe].slice(-20);
+      }
+      visited.add(key(target));
+    } catch (error) {
+      const reason = (error instanceof Error ? error.message : "Recruitment page could not be read.").slice(
+        0,
+        500,
+      );
+      if (
+        target.url === root &&
+        /HTTP (404|410)/.test(reason) &&
+        /\/(?:jobs?|careers?|vacancies|employment)\/?$/i.test(new URL(root).pathname)
+      ) {
+        visited.add(key(target));
+        enqueue({ url: new URL(root).origin + "/", purpose: "page", render: false, clicks: 0, attempts: 0 });
+        continue;
+      }
+      if (
+        target.url !== root &&
+        target.url === entry?.url &&
+        !visited.size &&
+        /404|does not advertise/.test(reason)
+      ) {
+        enqueue({ url: root, purpose: "page", render: false, clicks: 0, attempts: 0 });
+        continue;
+      }
+      const blocked =
+        /HTTP (401|403|406|429)|robots|access challenge|reuse|permission|does not advertise/i.test(reason);
+      if (!blocked && target.attempts < 2) {
+        enqueue({ ...target, attempts: target.attempts + 1 });
+        break;
+      }
+      state.issues.push({ url: target.url, reason });
+    }
+  }
+  state.visited = [...visited];
+  state.seenIds = [...seenIds];
+  if (!state.verified && !items.length && (state.issues.length || !state.queue.length))
+    throw new SourceReadError(
+      "unsupported",
+      state.issues[0]?.reason || "No verifiable recruitment opportunities were found.",
+    );
+  const complete = state.queue.length === 0 && state.issues.length === 0;
+  const preview: SourcePreview = {
+    kind: "adaptive",
+    checkedAt: now.toISOString(),
+    count: items.length,
+    liveCount: items.filter((j) => !j.closes_at || new Date(j.closes_at) > now).length,
+    pages,
+    complete,
+    url: root,
+    jobs: items.slice(0, 10).map((j) => ({
+      title: j.title,
+      organisation: j.organisation_name,
+      location: j.location_text,
+      url: j.source_url,
+      closesAt: j.closes_at || null,
+    })),
+    adaptive: state,
+    ...(state.issues.length
+      ? {
+          message: state.issues
+            .map((i) => i.reason)
+            .join("; ")
+            .slice(0, 800),
+        }
+      : {}),
+  };
+  return { name: input.name || config.organisation || new URL(root).hostname, items, preview };
+}

@@ -215,6 +215,7 @@ it("keeps a validated API/manual advert when its public application page is a Ja
     feed_hash: "verified",
     processed_hash: null,
     source_content_kind: "advert",
+    participation_fee: "Participation costs €20 per calendar day.",
     source_url: "https://trust.example.org/jobs/9",
     canonical_url: "https://trust.example.org/jobs/9",
     title: "Coastal Ecologist",
@@ -296,6 +297,8 @@ it("keeps a validated API/manual advert when its public application page is a Ja
   const supplied = JSON.parse(parse.mock.calls[0][0].input);
   expect(supplied.jobs[0]).toMatchObject({ title: job.title, description });
   expect(supplied.jobs[0].description).not.toContain("Enable cookies");
+  const aiWrite = rpc.mock.calls.find(([name, args]) => name === "apply_directory_job" && args?.p_ai);
+  expect(aiWrite?.[1]?.p_fields?.summary).toContain("Participation costs €20 per calendar day.");
   const writes = rpc.mock.calls.filter(([name]) => name === "apply_directory_job");
   for (const [, args] of writes)
     expect(args?.p_fields).toMatchObject({

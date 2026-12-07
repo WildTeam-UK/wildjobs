@@ -93,6 +93,12 @@ export function sourceCrawler(
     }
   }
   return {
+    permitLinkedOrigin(value: string) {
+      const url = publicUrl(value);
+      if (permitted.size >= 20 && !permitted.has(originKey(url)))
+        throw new SourceReadError("incomplete", "Recruitment discovery exceeded its origin budget.");
+      permitted.add(originKey(url));
+    },
     async read(value: string, request?: PublicSourceRequest) {
       const url = publicUrl(value);
       if (!scope(url))
