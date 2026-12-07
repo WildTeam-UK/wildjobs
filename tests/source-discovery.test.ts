@@ -496,4 +496,5 @@ it("reads a discovered RSS feed through the existing feed parser without model i
   });
   expect(result.preview.complete).toBe(true);
   expect(result.preview.adaptive?.seenUrls).toEqual(["https://brand.example.org/job/42"]);
+  expect(result.preview.coverage).toBe("rolling");
 });

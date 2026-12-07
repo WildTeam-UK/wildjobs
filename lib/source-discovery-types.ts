@@ -25,6 +25,7 @@ export const discoveryStateSchema = z.object({
   recipes: z.array(recipe).max(20),
   issues: z.array(z.object({ url: z.string().max(2048), reason: z.string().max(500) })).max(50),
   verified: z.boolean(),
+  feedWindow: z.boolean().default(false),
   phase: z.enum(["discovering", "watching"]).default("discovering"),
   expectedCount: z.number().int().min(0).max(1500).default(0),
   excludedUrls: z.array(z.string().max(2048)).max(1500).default([]),

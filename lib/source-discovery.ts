@@ -309,6 +309,7 @@ export async function discoverRecruitment(
         recipes: previous?.recipes || [],
         issues: [],
         verified: false,
+        feedWindow: false,
         phase: "discovering",
         expectedCount: 0,
         excludedUrls: [],
@@ -374,6 +375,7 @@ export async function discoverRecruitment(
             }
           }
           state.verified = true;
+          state.feedWindow = true;
           visited.add(key(target));
           // A linked feed is an additional source of adverts, not evidence that
           // its bounded recent-items window covers the whole recruitment board.
@@ -658,6 +660,7 @@ export async function discoverRecruitment(
     liveCount: items.filter((j) => !j.closes_at || new Date(j.closes_at) > now).length,
     pages,
     complete,
+    coverage: state.feedWindow ? "rolling" : "snapshot",
     url: root,
     jobs: items.slice(0, 10).map((j) => ({
       title: j.title,
