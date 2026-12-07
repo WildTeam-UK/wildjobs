@@ -120,7 +120,7 @@ async function fetchPublicResource(
         let bytes = 0;
         res.on("data", (chunk: Buffer) => {
           bytes += chunk.length;
-          if (bytes > (browser ? 10_000_000 : 3_000_000)) {
+          if (bytes > (browser ? 25_000_000 : 3_000_000)) {
             req.destroy(new Error("Source response is too large."));
             return;
           }
@@ -130,7 +130,7 @@ async function fetchPublicResource(
         res.on("end", () => {
           try {
             let body = Buffer.concat(chunks);
-            const opts = { maxOutputLength: browser ? 15_000_000 : 5_000_000 };
+            const opts = { maxOutputLength: browser ? 40_000_000 : 5_000_000 };
             if (res.headers["content-encoding"] === "gzip") body = gunzipSync(body, opts);
             if (res.headers["content-encoding"] === "deflate") body = inflateSync(body, opts);
             if (res.headers["content-encoding"] === "br") body = brotliDecompressSync(body, opts);

@@ -114,7 +114,9 @@ export function sourceCrawler(
         // returns HTML at /robots.txt. Never execute or render that response.
         policies.set(key, body);
       } catch (error) {
-        if (!(error instanceof Error) || !/^Source HTTP (404|410)$/.test(error.message)) throw error;
+        // RFC 9309 section 2.3.1.3: unavailable robots resources need not block
+        // public reads. Keep explicit denial/rate-limit statuses blocked.
+        if (!(error instanceof Error) || !/^Source HTTP (400|404|405|410)$/.test(error.message)) throw error;
         policies.set(key, "");
       }
     }
