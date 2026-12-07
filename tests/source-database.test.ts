@@ -24,6 +24,7 @@ beforeAll(async () => {
   await db.exec(await migration("20261207110247_adaptive_recruitment_discovery"));
   await db.exec(await migration("20261207123100_match_dated_recruitment_submissions"));
   await db.exec(await migration("20261207132000_canonical_employer_aliases"));
+  await db.exec(await migration("20261207134000_preserve_rolling_feed_listings"));
   // Baseline grants normally follow the directory tables in the original full migration.
   await db.exec(
     "grant all on public.directory_jobs,public.directory_organisations,public.directory_settings,public.directory_runs,public.directory_saved_jobs to service_role;grant usage,select on all sequences in schema public to service_role;",
@@ -278,6 +279,61 @@ async function imported(
   return result.rows[0].result;
 }
 
+it.each(["rss", "adaptive"])(
+  "retains unexpired adverts across a rotating %s feed window and expires older entries",
+  async (kind) => {
+    const source = await saved(`rolling-${kind}`);
+    await enable(source);
+    const item = (id: string, closesAt: string) =>
+      postingCard({
+        url: `https://rolling-${kind}.example.org/${id}`,
+        title: `Rolling ${kind} ${id}`,
+        organisation: `Rolling ${kind} Trust`,
+        description: "Restore habitats and coordinate conservation volunteers.",
+        closesAt,
+      });
+    const future = new Date(Date.now() + 86400000).toISOString();
+    const first = item("first", future),
+      second = item("second", future);
+    const expired = item("expired", new Date(Date.now() - 86400000).toISOString());
+    const preview = (items: (typeof first)[]) => ({
+      kind,
+      complete: true,
+      count: items.length,
+      ...(kind === "adaptive"
+        ? {
+            coverage: "rolling",
+            adaptive: {
+              version: 1,
+              verified: true,
+              queue: [],
+              seenIds: items.map((j) => j.feed_id),
+              issues: [],
+            },
+          }
+        : {}),
+    });
+    await imported(source, 2, [first, expired], preview([first, expired]));
+    await imported(source, 2, [second], preview([second]));
+    await imported(source, 2, [], preview([]));
+    expect(
+      (
+        await db.query(
+          "select external_id from public.directory_source_jobs where source_id=$1 and is_present order by external_id",
+          [source],
+        )
+      ).rows,
+    ).toEqual([{ external_id: first.feed_id }, { external_id: second.feed_id }]);
+    expect(
+      (
+        await db.query(
+          "select j.is_active from public.directory_jobs j join public.directory_source_jobs l on l.job_id=j.id where l.source_id=$1 and l.external_id=$2",
+          [source, expired.feed_id],
+        )
+      ).rows[0],
+    ).toEqual({ is_active: false });
+  },
+);
 it("imports verified batches without withdrawing unseen jobs, then withdraws only after complete discovery", async () => {
   const source = await saved("partial-discovery");
   await enable(source);

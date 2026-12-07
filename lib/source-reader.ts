@@ -764,6 +764,7 @@ async function readKnownSource(input: SourceInput, options: ReaderOptions = {}):
       ).length,
       pages: pageCount,
       complete: true,
+      coverage: reader === "rss" ? "rolling" : "snapshot",
       url: resolvedUrl,
       jobs: items.slice(0, 10).map((j) => ({
         title: j.title,

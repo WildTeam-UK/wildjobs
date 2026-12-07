@@ -36,6 +36,7 @@ export type SourcePreview = {
   liveCount: number;
   pages: number;
   complete: boolean;
+  coverage?: "snapshot" | "rolling";
   adaptive?: DiscoveryState;
   message?: string;
   renderWarnings?: string[];

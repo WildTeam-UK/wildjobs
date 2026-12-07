@@ -18,7 +18,7 @@ Actual linked RSS/Atom feeds use the existing feed parser without model interpre
 
 Private source checks contain a versioned checkpoint: pending links, visited pages, observed job IDs, learned hints and specific issues. Source revision checks prevent stale work overriding staff changes. The existing leased cron worker resumes the checkpoint in bounded batches. The initial submission check verifies the source; ingestion starts its own checkpoint so checked-but-not-imported jobs cannot be skipped.
 
-Verified batches may add or update individual jobs before a board is complete. An incomplete batch retains all previously present occurrences. Only a completed discovery may withdraw occurrences not observed in that cycle. A failed advert remains an explicit issue while other verified adverts can publish. A complete empty result still requires the existing second spaced observation before withdrawing a previously nonempty source.
+Verified batches may add or update individual jobs before a board is complete. An incomplete batch retains all previously present occurrences. Only a completed vacancy-board snapshot may withdraw occurrences not observed in that cycle. RSS and Atom feeds are rolling windows, so older unexpired adverts remain even when absent from a later feed window. Adaptive discovery that encounters a feed carries the same rolling coverage. Source deadlines or the existing 30-day fallback still expire retained jobs. A failed advert remains an explicit issue while other verified adverts can publish. A complete empty board still requires the existing second spaced observation before withdrawing a previously nonempty source.
 
 Slow resumable crawls still enrich a small batch of four verified jobs when the route has sufficient time remaining. This prevents a large board from starving publication until its whole crawl finishes. Faster runs retain the existing batch of twenty.
 
@@ -33,3 +33,5 @@ The production source-check endpoint is authenticated with the existing automati
 Regression coverage includes unknown external recruitment hosts, unusual role titles, source-range evidence, invented links/titles/dates, individual failures, rendered pagination, explicit empty boards, course rejection, participation fees, partial import preservation, complete-snapshot withdrawal and stale source revisions.
 
 The live acceptance set is chosen independently of parser implementation. New employer domains must not be added as special cases to pass it. Each successful publication requires database ingestion and a public browser check of the actual listing and application URL. The existing-source audit includes working, broken and deliberately paused sources. Technical success does not itself release a deliberate reuse or access hold.
+
+The [7 December production verification report](./IMPORT_VERIFICATION_2026-12-07.md) records all 81 existing sources, unfamiliar-site results, public publication evidence and outstanding review cases.
