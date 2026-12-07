@@ -60,8 +60,9 @@ export function sourceCrawler(
   origins: string[],
   transport: SourceTransport = fetchPublicSourceResource,
   deadline = Date.now() + 55000,
+  linkedRedirects = false,
 ) {
-  const originKey = (url: URL) => `${url.protocol}//${url.hostname.replace(/^www\./, "")}`;
+  const originKey = (url: URL) => url.hostname.replace(/^www\./, "");
   const permitted = new Set(origins.map((url) => originKey(publicUrl(url))));
   const policies = new Map<string, string>();
   const queues = new Map<string, Promise<unknown>>();
@@ -105,7 +106,11 @@ export function sourceCrawler(
         throw new SourceReadError("incomplete", "Recruitment discovery exceeded its origin budget.");
       permitted.add(originKey(url));
     },
-    async read(value: string, request?: PublicSourceRequest) {
+    async read(
+      value: string,
+      request?: PublicSourceRequest,
+      redirects = 4,
+    ): Promise<SourceResource & { text: string }> {
       const url = publicUrl(value);
       if (!scope(url))
         throw new SourceReadError(
@@ -132,13 +137,30 @@ export function sourceCrawler(
           (m) => Number(m[1]) * 1000,
         );
         nextRequest.set(key, Date.now() + Math.max(0, ...delays));
-        return raw(url.toString(), allow, request);
+        return raw(
+          url.toString(),
+          allow,
+          request || (linkedRedirects ? { method: "GET", browser: true } : undefined),
+        );
       });
       queues.set(
         key,
         pending.catch(() => undefined),
       );
       const page = await pending;
+      if (linkedRedirects && !request && page.status && [301, 302, 303, 307, 308].includes(page.status)) {
+        const location = page.headers?.location;
+        if (!redirects || typeof location !== "string")
+          throw new SourceReadError(
+            "incomplete",
+            "The recruitment page redirected too many times or omitted its destination.",
+          );
+        const target = publicUrl(location, url.href).href;
+        this.permitLinkedOrigin(target);
+        // A redirect is observed source evidence. Check its own public host and
+        // crawl policy before fetching it, just as for an observed vacancy link.
+        return this.read(target, undefined, redirects - 1);
+      }
       const text = Buffer.from(page.body).toString("utf8");
       if (
         /html/i.test(page.contentType) &&

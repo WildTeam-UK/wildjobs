@@ -22,6 +22,7 @@ beforeAll(async () => {
   await db.exec(await migration("20261201123713_public_url_submissions"));
   await db.exec(await migration("20261207103250_automatically_accept_checked_submissions"));
   await db.exec(await migration("20261207110247_adaptive_recruitment_discovery"));
+  await db.exec(await migration("20261207123100_match_dated_recruitment_submissions"));
   // Baseline grants normally follow the directory tables in the original full migration.
   await db.exec(
     "grant all on public.directory_jobs,public.directory_organisations,public.directory_settings,public.directory_runs,public.directory_saved_jobs to service_role;grant usage,select on all sequences in schema public to service_role;",
@@ -493,4 +494,69 @@ it("requires a second spaced empty observation and preserves a job supplied by a
     [b],
   );
   expect(result.rows[0]).toEqual({ present: true, active: true });
+});
+
+it("matches one dated submission without location, preserves its ID and preferred URL, and rejects ambiguous or conflicting matches", async () => {
+  const original = await saved("dated-feed");
+  await enable(original);
+  const closesAt = new Date(Date.now() + 86400000 * 7).toISOString();
+  const job = postingCard({
+    url: "https://board.example.org/dated-role",
+    title: "Dated Field Research Officer",
+    organisation: "Dated Nature Trust",
+    description: "Lead research and coordinate habitat surveys.",
+    location: "London",
+    country: "GB",
+    closesAt,
+  });
+  await imported(original, 2, [job]);
+  const find = async (p: object) =>
+    (await db.query<{ id: number | null }>("select private.directory_find_job($1) id", [JSON.stringify(p)]))
+      .rows[0].id;
+  const candidate = {
+    ...job,
+    feed_id: "direct-role",
+    source_url: "https://trust.example.org/dated-role",
+    canonical_url: "https://trust.example.org/dated-role",
+    location_text: "Location not stated",
+    feed_hash: "direct-hash",
+  };
+  const id = await find(candidate);
+  expect(id).toBeTypeOf("number");
+  expect(await find({ ...candidate, closes_at: null })).toBeNull();
+  expect(await find({ ...candidate, country_code: "US" })).toBeNull();
+  expect(await find({ ...candidate, location_text: "Exeter" })).toBeNull();
+  expect(await find({ ...candidate, _source_id: original })).toBeNull();
+  const source = await saved("dated-direct");
+  await enable(source);
+  await db.query("update public.directory_sources set submission_priority=now() where id=$1", [source]);
+  await imported(source, 2, [candidate]);
+  expect(
+    (
+      await db.query(
+        "select id,source_url from public.directory_jobs where title=$1 and is_active and merged_into is null",
+        [job.title],
+      )
+    ).rows,
+  ).toEqual([{ id, source_url: candidate.source_url }]);
+  // Two locations advertised simultaneously are not proof of one vacancy.
+  const ambiguousTitle = "Ambiguous Field Research Officer";
+  await imported(original, 2, [
+    {
+      ...job,
+      title: ambiguousTitle,
+      feed_id: "north",
+      source_url: "https://board.example.org/north",
+      canonical_url: "https://board.example.org/north",
+    },
+    {
+      ...job,
+      title: ambiguousTitle,
+      feed_id: "south",
+      location_text: "Exeter",
+      source_url: "https://board.example.org/south",
+      canonical_url: "https://board.example.org/south",
+    },
+  ]);
+  expect(await find({ ...candidate, title: ambiguousTitle })).toBeNull();
 });
