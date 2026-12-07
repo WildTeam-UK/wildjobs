@@ -25,6 +25,7 @@ beforeAll(async () => {
   await db.exec(await migration("20261207123100_match_dated_recruitment_submissions"));
   await db.exec(await migration("20261207132000_canonical_employer_aliases"));
   await db.exec(await migration("20261207134000_preserve_rolling_feed_listings"));
+  await db.exec(await migration("20261207135500_preserve_numbered_advert_identity"));
   // Baseline grants normally follow the directory tables in the original full migration.
   await db.exec(
     "grant all on public.directory_jobs,public.directory_organisations,public.directory_settings,public.directory_runs,public.directory_saved_jobs to service_role;grant usage,select on all sequences in schema public to service_role;",
@@ -279,6 +280,61 @@ async function imported(
   return result.rows[0].result;
 }
 
+it("preserves a numbered publisher advert across title and slug edits without merging different requisitions", async () => {
+  const source = await saved("numbered-publisher");
+  await enable(source);
+  const original = postingCard({
+    url: "https://environmentjob.co.uk/jobs/987654-original-role",
+    title: "Original role",
+    organisation: "Numbered Trust",
+    description: "Lead habitat restoration and coordinate conservation volunteers.",
+    location: "Exeter",
+  });
+  const check = (count: number) => ({ kind: "rss", complete: true, count });
+  await imported(source, 2, [original], check(1));
+  const originalId = (
+    await db.query<{ job_id: number }>(
+      "select job_id from public.directory_source_jobs where source_id=$1 and external_id=$2",
+      [source, original.feed_id],
+    )
+  ).rows[0].job_id;
+  const revised = postingCard({
+    url: "https://environmentjob.co.uk/jobs/987654-revised-role",
+    title: "Revised role",
+    organisation: "Numbered Trust",
+    description: "Lead habitat restoration and coordinate conservation volunteers.",
+    location: "Exeter",
+  });
+  await imported(source, 2, [revised], check(1));
+  expect(
+    (await db.query("select id,title,source_url from public.directory_jobs where id=$1", [originalId]))
+      .rows[0],
+  ).toEqual({ id: originalId, title: "Revised role", source_url: revised.source_url });
+  const distinct = {
+    ...revised,
+    feed_id: "distinct-numbered-role",
+    feed_hash: "different-numbered-hash",
+    source_url: "https://environmentjob.co.uk/jobs/987655-revised-role",
+    canonical_url: "https://environmentjob.co.uk/jobs/987655-revised-role",
+  };
+  await imported(source, 2, [distinct], check(1));
+  expect(
+    (
+      await db.query(
+        "select count(distinct job_id)::int n from public.directory_source_jobs where source_id=$1 and is_present",
+        [source],
+      )
+    ).rows[0],
+  ).toEqual({ n: 2 });
+  expect(
+    (
+      await db.query(
+        "select is_present from public.directory_source_jobs where source_id=$1 and external_id=$2",
+        [source, original.feed_id],
+      )
+    ).rows[0],
+  ).toEqual({ is_present: false });
+});
 it.each(["rss", "adaptive"])(
   "retains unexpired adverts across a rotating %s feed window and expires older entries",
   async (kind) => {
