@@ -346,3 +346,40 @@ it("verifies a redirected robots policy before reading the employer page", async
     "https://policies.example.org/employer-robots.txt",
   ]);
 });
+
+it("ignores unresolved JavaScript template links and follows the real title link when a listing adds a requisition code", async () => {
+  const root = "https://brand.example.org/careers";
+  const job = "https://brand.example.org/job/42";
+  const pages = {
+    [root]: `<main><a href="{{job.Link}}">{{job.Title}}</a><a href="${job}">Nature's Storyteller</a><p>${description}</p></main>`,
+    [job]: `<main><h1>Nature's Storyteller</h1><p>${description}</p></main>`,
+  };
+  expect(observeRecruitmentPage(pages[root], root).links).toHaveLength(1);
+  const planner = vi.fn(async (page: DiscoveryObservation) => {
+    const p = advert(page, page.url === root ? "Nature's Storyteller ABC123" : "Nature's Storyteller");
+    if (page.url === root) p.kind = "listing";
+    return p;
+  });
+  const result = await discoverRecruitment(
+    { url: root, name: "Nature Trust" },
+    { transport: transport(pages), planner },
+  );
+  expect(result.preview.complete).toBe(true);
+  expect(result.items.map((j) => j.source_url)).toEqual([job]);
+});
+
+it("does not call a recent-jobs preview complete when the source advertises a larger result count", async () => {
+  const root = "https://brand.example.org/jobs";
+  const result = await discoverRecruitment(
+    { url: root, name: "Nature Trust" },
+    {
+      transport: transport({
+        [root]: `<main><h1>108 opportunities</h1><h2>Nature's Storyteller</h2><p>${description}</p></main>`,
+      }),
+      planner: async (page) => ({ ...advert(page), kind: "listing" }),
+    },
+  );
+  expect(result.items).toHaveLength(1);
+  expect(result.preview.complete).toBe(false);
+  expect(result.preview.adaptive?.issues[0].reason).toContain("108 opportunities but only 1");
+});

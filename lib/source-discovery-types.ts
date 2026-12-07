@@ -26,6 +26,7 @@ export const discoveryStateSchema = z.object({
   issues: z.array(z.object({ url: z.string().max(2048), reason: z.string().max(500) })).max(50),
   verified: z.boolean(),
   phase: z.enum(["discovering", "watching"]).default("discovering"),
+  expectedCount: z.number().int().min(0).max(1500).default(0),
 });
 export type DiscoveryState = z.infer<typeof discoveryStateSchema>;
 export type DiscoveryTarget = z.infer<typeof target>;
@@ -36,6 +37,7 @@ export type DiscoveryObservation = {
   blocks: { id: number; text: string; heading: boolean }[];
   links: { id: number; label: string; url: string; context: string; selector?: string }[];
   truncated: boolean;
+  reportedCount?: number;
   previousRecipe?: DiscoveryRecipe;
 };
 const fact = z.object({ value: z.string().max(500), evidence: z.string().max(600) });

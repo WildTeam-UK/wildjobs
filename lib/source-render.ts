@@ -4,7 +4,7 @@ import type { sourceCrawler } from "./source-crawl";
 import type { PublicSourceRequest } from "./directory-http";
 
 type Crawler = ReturnType<typeof sourceCrawler>;
-export type RenderedSource = { html: string; url: string; more: boolean };
+export type RenderedSource = { html: string; url: string; more: boolean; resourceErrors?: string[] };
 export type SourceRenderer = (
   url: string,
   crawler: Crawler,
@@ -21,12 +21,17 @@ export function browserReadRequest(
   const publicHeaders = Object.fromEntries(
     Object.entries(headers).filter(
       ([name, value]) =>
-        /^(?:cookie|origin|referer|accept|x-requested-with|requestverificationtoken|x-xsrf-token|x-csrf-token)$/i.test(
+        /^(?:cookie|origin|referer|accept|access-control-request-method|access-control-request-headers|x-requested-with|requestverificationtoken|x-xsrf-token|x-csrf-token)$/i.test(
           name,
         ) && value.length <= 12000,
     ),
   );
   if (method === "GET") return { method: "GET", browser: true, publicHeaders };
+  if (method === "OPTIONS")
+    return /^(?:GET|POST)$/i.test(headers["access-control-request-method"] || "") &&
+      !/authorization/i.test(headers["access-control-request-headers"] || "")
+      ? { method: "OPTIONS", browser: true, publicHeaders }
+      : null;
   if (method !== "POST" || body.length > 100000) return null;
   const type = (headers["content-type"] || "application/json").split(";")[0];
   if (type !== "application/json" && type !== "application/x-www-form-urlencoded") return null;
@@ -102,6 +107,7 @@ const renderPage: SourceRenderer = async (value, crawler, deadline, clicks = 0) 
   let requests = 0;
   let bytes = 0;
   let mainError: unknown;
+  const resourceErrors: string[] = [];
   try {
     const context = await browser.createBrowserContext();
     const page = await context.newPage();
@@ -115,7 +121,8 @@ const renderPage: SourceRenderer = async (value, crawler, deadline, clicks = 0) 
           if (
             ++requests > 90 ||
             Date.now() >= deadline ||
-            !["document", "script", "stylesheet", "xhr", "fetch"].includes(type) ||
+            (!["document", "script", "stylesheet", "xhr", "fetch"].includes(type) &&
+              request.method() !== "OPTIONS") ||
             /(?:google-analytics|googletagmanager|doubleclick|facebook|hotjar|clarity\.ms|segment\.|sentry)/i.test(
               request.url(),
             )
@@ -131,6 +138,14 @@ const renderPage: SourceRenderer = async (value, crawler, deadline, clicks = 0) 
             request.headers(),
           );
           if (!readRequest) {
+            if (resourceErrors.length < 5) {
+              resourceErrors.push(
+                `${url.hostname}${url.pathname}: ${request.method()} is outside the public read-only job-search policy.`.slice(
+                  0,
+                  300,
+                ),
+              );
+            }
             await request.abort();
             return;
           }
@@ -147,6 +162,15 @@ const renderPage: SourceRenderer = async (value, crawler, deadline, clicks = 0) 
           });
         } catch (error) {
           if (request.isNavigationRequest() && request.frame() === page.mainFrame()) mainError = error;
+          if (resourceErrors.length < 5) {
+            const url = new URL(request.url());
+            resourceErrors.push(
+              `${url.hostname}${url.pathname}: ${error instanceof Error ? error.message : "Resource unavailable"}`.slice(
+                0,
+                300,
+              ),
+            );
+          }
           if (!request.isInterceptResolutionHandled()) await request.abort().catch(() => undefined);
         }
       })();
@@ -183,6 +207,29 @@ const renderPage: SourceRenderer = async (value, crawler, deadline, clicks = 0) 
         });
       });
     await settle();
+    // Hydration can finish after the first network-idle timeout. Wait briefly
+    // for an actual visible search control rather than clicking an empty shell.
+    await page
+      .waitForFunction(
+        () =>
+          [
+            ...document.querySelectorAll<HTMLElement>(
+              'button,[role="button"],input[type="button"],input[type="submit"]',
+            ),
+          ].some(
+            (element) =>
+              /^(?:search(?: jobs| vacancies| opportunities)?|find jobs|view(?: all)? jobs|show all(?: jobs| vacancies))$/i.test(
+                (
+                  element.innerText?.trim() ||
+                  element.getAttribute("aria-label") ||
+                  element.getAttribute("value") ||
+                  ""
+                ).trim(),
+              ) && element.getBoundingClientRect().width > 0,
+          ),
+        { timeout: Math.max(1000, Math.min(7000, deadline - Date.now())) },
+      )
+      .catch(() => undefined);
     // Some public portals do not list anything until the empty job-search form
     // is submitted. Only explicit vacancy-search controls are activated; the
     // transport independently rejects application/account/payment operations.
@@ -230,7 +277,7 @@ const renderPage: SourceRenderer = async (value, crawler, deadline, clicks = 0) 
       await settle();
     }
     if (mainError) throw mainError;
-    return { html: await page.content(), url: page.url(), more: (await moreControl()) >= 0 };
+    return { html: await page.content(), url: page.url(), more: (await moreControl()) >= 0, resourceErrors };
   } finally {
     clearTimeout(stop);
     await browser.close();

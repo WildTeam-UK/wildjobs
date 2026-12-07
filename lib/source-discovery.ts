@@ -21,6 +21,13 @@ export function observeRecruitmentPage(html: string, url: string): DiscoveryObse
   const document = sourceDocument(html);
   const linkDocument = sourceDocument(html);
   const title = plainText(document.querySelector("title")?.textContent || "");
+  const totals = [
+    ...plainText(document.body.innerHTML).matchAll(
+      /\b(\d{1,4})\s+(?:results|vacancies|opportunities|job openings|jobs)\b/gi,
+    ),
+  ]
+    .map((match) => Number(match[1]))
+    .filter((count) => count <= 1500);
   for (const node of document.querySelectorAll(
     'script,style,noscript,svg,nav,footer,aside,input,textarea,select,button,[hidden],[aria-hidden="true"]',
   ))
@@ -51,7 +58,9 @@ export function observeRecruitmentPage(html: string, url: string): DiscoveryObse
   const seen = new Set<string>();
   for (const node of linkDocument.querySelectorAll('a[href],iframe[src],link[rel="alternate"]')) {
     try {
-      const target = publicUrl(node.getAttribute("href") || node.getAttribute("src") || "", url);
+      const value = node.getAttribute("href") || node.getAttribute("src") || "";
+      if (/\{\{|\$\{|<%|%7b%7b/i.test(value)) continue;
+      const target = publicUrl(value, url);
       if (seen.has(target.href) || /\.(?:jpe?g|png|gif|webp|svg|zip|mp4)$/i.test(target.pathname)) continue;
       seen.add(target.href);
       const label = plainText(
@@ -87,6 +96,7 @@ export function observeRecruitmentPage(html: string, url: string): DiscoveryObse
     blocks,
     links,
     truncated: truncated || characters >= 59000 || blocks.length >= 500 || links.length >= 350,
+    reportedCount: Math.max(0, ...totals),
   };
 }
 const normal = (value: string) =>
@@ -275,6 +285,7 @@ export async function discoverRecruitment(
         issues: [],
         verified: false,
         phase: "discovering",
+        expectedCount: 0,
       };
   const crawler = sourceCrawler(
     [new URL(root).origin, ...config.allowedOrigins],
@@ -306,11 +317,13 @@ export async function discoverRecruitment(
       let html: string,
         url: string,
         more = false;
+      let resourceErrors: string[] = [];
       if (target.render) {
         const page = await render(target.url, crawler, deadline, target.clicks);
         html = page.html;
         url = page.url;
         more = page.more;
+        resourceErrors = page.resourceErrors || [];
       } else {
         const page = await crawler.read(target.url);
         url = page.url;
@@ -338,15 +351,21 @@ export async function discoverRecruitment(
       }
       page.previousRecipe = state.recipes.find((r) => canonicalUrl(r.url) === canonicalUrl(page.url));
       const plan = await planner(page, target.purpose, config.organisation || input.name || "", deadline);
+      if (plan.kind === "listing" && page.reportedCount)
+        state.expectedCount = Math.max(state.expectedCount, page.reportedCount);
       const found: FeedCard[] = [];
       const ownLinkJobs = new Set<DiscoveryPlan["jobs"][number]>();
       for (const proposed of plan.jobs) {
         if (plan.kind !== "advert") {
-          const links = page.links.filter(
-            (link) =>
-              normal(link.label) === normal(proposed.title) &&
-              canonicalUrl(link.url) !== canonicalUrl(page.url),
-          );
+          const title = normal(proposed.title);
+          const links = page.links.filter((link) => {
+            const label = normal(link.label);
+            return (
+              label.length >= 12 &&
+              (title === label || title.startsWith(label + " ") || label.startsWith(title + " ")) &&
+              canonicalUrl(link.url) !== canonicalUrl(page.url)
+            );
+          });
           if (links.length === 1) {
             crawler.permitLinkedOrigin(links[0].url);
             enqueue({ url: links[0].url, purpose: "job", render: false, clicks: 0, attempts: 0 });
@@ -397,7 +416,8 @@ export async function discoverRecruitment(
       else if (plan.needsRendering)
         throw new SourceReadError(
           "incomplete",
-          "The rendered recruitment page did not expose verifiable vacancies.",
+          "The rendered recruitment page did not expose verifiable vacancies." +
+            (resourceErrors.length ? " " + resourceErrors.join("; ").slice(0, 350) : ""),
         );
       if (more) {
         if (target.clicks >= 30)
@@ -496,6 +516,11 @@ export async function discoverRecruitment(
   }
   state.visited = [...visited];
   state.seenIds = [...seenIds];
+  if (!state.queue.length && !state.issues.length && state.expectedCount > seenIds.size)
+    state.issues.push({
+      url: root,
+      reason: `The recruitment page reports ${state.expectedCount} opportunities but only ${seenIds.size} could be verified. Previous listings are preserved until the remaining results can be checked.`,
+    });
   if (!state.verified && !items.length && (state.issues.length || !state.queue.length))
     throw new SourceReadError(
       "unsupported",

@@ -10,6 +10,7 @@ import { occupopMissingPolicy } from "./source-provider-policy";
 export type PublicSourceRequest = (
   | { method: "POST"; body: string; contentType?: "application/json" | "application/x-www-form-urlencoded" }
   | { method: "GET"; companyId?: string; body?: never; contentType?: never }
+  | { method: "OPTIONS"; companyId?: never; body?: never; contentType?: never }
 ) & { browser?: boolean; publicHeaders?: Record<string, string> };
 type ResourceHeaders = Record<string, string | string[]>;
 
@@ -72,7 +73,7 @@ async function fetchPublicResource(
             ? Object.fromEntries(
                 Object.entries(sourceRequest.publicHeaders || {}).filter(
                   ([name, value]) =>
-                    /^(?:cookie|origin|referer|accept|x-requested-with|requestverificationtoken|x-xsrf-token|x-csrf-token)$/i.test(
+                    /^(?:cookie|origin|referer|accept|access-control-request-method|access-control-request-headers|x-requested-with|requestverificationtoken|x-xsrf-token|x-csrf-token)$/i.test(
                       name,
                     ) && value.length <= 12000,
                 ),
@@ -92,7 +93,7 @@ async function fetchPublicResource(
           Object.entries(res.headers).filter(
             ([name, value]) =>
               value !== undefined &&
-              /^(?:set-cookie|location|access-control-allow-origin|access-control-allow-credentials|access-control-allow-headers|content-security-policy|content-security-policy-report-only)$/i.test(
+              /^(?:set-cookie|location|access-control-allow-origin|access-control-allow-credentials|access-control-allow-headers|access-control-allow-methods|access-control-expose-headers|access-control-max-age|content-security-policy|content-security-policy-report-only)$/i.test(
                 name,
               ),
           ),

@@ -39,3 +39,20 @@ it("permits observed public job searches and query-only GraphQL without permitti
   ])
     expect(browserReadRequest("POST", new URL("https://jobs.example.org" + path), body, headers)).toBeNull();
 });
+
+it("permits anonymous read preflights but excludes authenticated or non-read methods", () => {
+  const url = new URL("https://recruitment.example.org/jobs/search");
+  expect(
+    browserReadRequest("OPTIONS", url, "", {
+      "access-control-request-method": "POST",
+      "access-control-request-headers": "content-type",
+    }),
+  ).toMatchObject({ method: "OPTIONS", browser: true });
+  expect(browserReadRequest("OPTIONS", url, "", { "access-control-request-method": "DELETE" })).toBeNull();
+  expect(
+    browserReadRequest("OPTIONS", url, "", {
+      "access-control-request-method": "GET",
+      "access-control-request-headers": "authorization",
+    }),
+  ).toBeNull();
+});
