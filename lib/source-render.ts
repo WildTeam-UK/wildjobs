@@ -167,9 +167,12 @@ const renderPage: SourceRenderer = async (value, crawler, deadline, clicks = 0) 
         ];
         return controls.findIndex((element) => {
           const label =
-            element.innerText || element.getAttribute("aria-label") || element.getAttribute("value") || "";
+            element.innerText.trim() ||
+            element.getAttribute("aria-label") ||
+            element.getAttribute("value") ||
+            "";
           return (
-            /^(?:(?:load|show|view|see) more(?: jobs| vacancies| results| opportunities)?|next(?: page)?|›|»|suivant|siguiente)$/i.test(
+            /^(?:(?:load|show|view|see) more(?: jobs| vacancies| results| opportunities)?|(?:go to )?next(?: page)?|›|»|suivant|siguiente)$/i.test(
               label.trim(),
             ) &&
             !element.hasAttribute("disabled") &&
@@ -191,12 +194,17 @@ const renderPage: SourceRenderer = async (value, crawler, deadline, clicks = 0) 
       ];
       const search = controls.find((element) => {
         const label = (
-          element.innerText ||
+          element.innerText.trim() ||
           element.getAttribute("aria-label") ||
           element.getAttribute("value") ||
           ""
         ).trim();
-        const context = (element.closest("form") || element.parentElement)?.textContent || "";
+        let parent: HTMLElement | null = element;
+        let context = "";
+        for (let level = 0; parent && level < 5; level++, parent = parent.parentElement) {
+          context += " " + (parent.textContent || "").slice(0, 1500);
+          if (/jobs?|vacancies|careers|opportunities|requisition/i.test(context)) break;
+        }
         return (
           /^(?:search(?: jobs| vacancies| opportunities)?|find jobs|view(?: all)? jobs|show all(?: jobs| vacancies))$/i.test(
             label,

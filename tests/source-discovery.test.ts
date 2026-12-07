@@ -46,6 +46,14 @@ function transport(pages: Record<string, string>): SourceTransport {
     return { url, body: Buffer.from(text), contentType: "text/html" };
   });
 }
+it("uses the actual title link for a complete inline advert rather than the recruitment homepage", () => {
+  const page = observeRecruitmentPage(
+    `<main><h2><a href="/vacancy/42">Nature's Storyteller</a></h2><p>${description}</p></main>`,
+    "https://new.example.org/jobs",
+  );
+  const jobs = verifiedDiscoveryJobs(page, advert(page), "Nature Trust", new Date());
+  expect(jobs[0].source_url).toBe("https://new.example.org/vacancy/42");
+});
 it("follows a previously unknown external recruitment site using only observed links, then resumes without rereading completed pages", async () => {
   const root = "https://trust.example.org/about",
     board = "https://new-recruiter.example.com/list",
@@ -229,4 +237,47 @@ it("verifies a printed deadline surrounded by weekday and time wording without i
   expect(verifiedDiscoveryJobs(page, proposed, "Nature Trust", new Date("2026-12-07"))[0].closes_at).toBe(
     "2026-12-14T23:59:00.000Z",
   );
+});
+
+it("follows observed cross-host redirects only after checking the destination crawl policy", async () => {
+  const { sourceCrawler } = await import("../lib/source-crawl");
+  const calls: string[] = [];
+  const fetch: SourceTransport = async (url, _timeout, allow) => {
+    calls.push(url);
+    expect(allow(new URL(url))).toBe(true);
+    if (url.endsWith("/robots.txt"))
+      return {
+        url,
+        contentType: "text/plain",
+        body: Buffer.from(url.includes("blocked") ? "User-agent: *\nDisallow: /" : "User-agent: *\nAllow: /"),
+      };
+    if (url.endsWith("/start"))
+      return {
+        url,
+        contentType: "text/html",
+        body: Buffer.alloc(0),
+        status: 302,
+        headers: { location: "https://newportal.example.org/jobs" },
+      };
+    return { url, contentType: "text/html", body: Buffer.from("Verified public vacancies") };
+  };
+  const crawler = sourceCrawler(["https://employer.example.org"], fetch, Date.now() + 10000, true);
+  expect((await crawler.read("https://employer.example.org/start")).text).toContain("Verified public");
+  expect(calls).toContain("https://newportal.example.org/robots.txt");
+  const blocked = sourceCrawler(
+    ["https://employer.example.org"],
+    async (url, timeout, allow, request) =>
+      url.endsWith("/start")
+        ? {
+            url,
+            contentType: "text/html",
+            body: Buffer.alloc(0),
+            status: 302,
+            headers: { location: "https://blocked.example.org/jobs" },
+          }
+        : fetch(url, timeout, allow, request),
+    Date.now() + 10000,
+    true,
+  );
+  await expect(blocked.read("https://employer.example.org/start")).rejects.toThrow("robots.txt");
 });

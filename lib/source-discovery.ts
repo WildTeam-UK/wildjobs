@@ -170,10 +170,14 @@ export function verifiedDiscoveryJobs(
       );
     const country = evidenced(proposed.country, text);
     const location = evidenced(proposed.location, text);
+    // Inline listings often expose a full advert plus its own stable title link.
+    // Use only an actual, unambiguous matching source link, never a model URL.
+    const titleLinks = page.links.filter((link) => normal(link.label) === normal(proposed.title));
+    const advertUrl = titleLinks.length === 1 ? titleLinks[0].url : page.url;
     const card = postingCard(
       {
-        id: canonicalUrl(page.url) + "|" + normal(proposed.title),
-        url: page.url,
+        id: canonicalUrl(advertUrl) + "|" + normal(proposed.title),
+        url: advertUrl,
         title: proposed.title.replace(/\u2014/g, ", "),
         description: text.slice(0, 24000),
         organisation: org,
@@ -254,6 +258,7 @@ export async function discoverRecruitment(
     [new URL(root).origin, ...config.allowedOrigins],
     options.transport,
     deadline,
+    true,
   );
   for (const target of state.queue) crawler.permitLinkedOrigin(target.url);
   const planner = options.planner || (await import("./source-discovery-model")).planRecruitmentPage;
@@ -390,7 +395,11 @@ export async function discoverRecruitment(
           "Recruitment content was identified but no complete advert or further vacancy link could be verified.",
         );
       state.verified ||= found.length > 0 || followed > 0 || plan.kind === "empty";
-      if (page.truncated && plan.kind !== "hub")
+      if (
+        page.truncated &&
+        plan.kind !== "hub" &&
+        !(plan.kind === "listing" && followed > 0 && page.links.length < 350)
+      )
         state.issues.push({
           url: page.url,
           reason: "The recruitment page exceeded its text or link budget; its previous jobs are preserved.",
