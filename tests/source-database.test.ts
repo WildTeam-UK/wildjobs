@@ -23,6 +23,7 @@ beforeAll(async () => {
   await db.exec(await migration("20261207103250_automatically_accept_checked_submissions"));
   await db.exec(await migration("20261207110247_adaptive_recruitment_discovery"));
   await db.exec(await migration("20261207123100_match_dated_recruitment_submissions"));
+  await db.exec(await migration("20261207132000_canonical_employer_aliases"));
   // Baseline grants normally follow the directory tables in the original full migration.
   await db.exec(
     "grant all on public.directory_jobs,public.directory_organisations,public.directory_settings,public.directory_runs,public.directory_saved_jobs to service_role;grant usage,select on all sequences in schema public to service_role;",
@@ -559,4 +560,39 @@ it("matches one dated submission without location, preserves its ID and preferre
     },
   ]);
   expect(await find({ ...candidate, title: ambiguousTitle })).toBeNull();
+});
+
+it("recognises verified full-name acronym expansions and rounded deadlines without merging unrelated employers", async () => {
+  const names = (
+    await db.query<Record<string, string>>(
+      "select private.directory_org('NRT Cymru (Nature Restoration Trust)') a,private.directory_org('Nature Restoration Trust') b,private.directory_org('Alpha Bird Conservation (ABC)') c,private.directory_org('Another Bird Charity (ABC)') d,private.directory_org('Nature Trust (Scotland)') regional",
+    )
+  ).rows[0];
+  expect(names.a).toBe(names.b);
+  expect(names.c).not.toBe(names.d);
+  expect(names.regional).toBe("nature trust scotland");
+  const source = await saved("employer-expansion");
+  await enable(source);
+  const date = new Date(Date.now() + 86400000 * 10).toISOString().slice(0, 10);
+  const job = postingCard({
+    url: "https://board.example.org/acronym-role",
+    title: "Regional Habitat Scientist",
+    organisation: "NRT Cymru (Nature Restoration Trust)",
+    location: "Bangor",
+    country: "GB",
+    description: "Deliver habitat research and conservation monitoring.",
+    closesAt: date + "T23:55:00Z",
+  });
+  await imported(source, 2, [job]);
+  const found = await db.query<{ id: number | null }>("select private.directory_find_job($1) id", [
+    JSON.stringify({
+      ...job,
+      feed_id: "direct-acronym-role",
+      source_url: "https://trust.example.org/acronym-role",
+      canonical_url: "https://trust.example.org/acronym-role",
+      organisation_name: "Nature Restoration Trust",
+      closes_at: date + "T23:59:59.999Z",
+    }),
+  ]);
+  expect(found.rows[0].id).toBeTypeOf("number");
 });

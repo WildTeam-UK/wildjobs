@@ -179,6 +179,12 @@ export function extractSalary(value: string): string {
     /\b(?:salary|salaries|pay(?:ing)?|compensation|remuneration|living allowance|stipend|bursary|hourly rate)\b/gi,
   )) {
     const context = text.slice(match.index, match.index + 250);
+    if (
+      /^(?:salary|salaries|pay|compensation|remuneration)\b(?:\s+(?:and|&)\s+benefits)?\s*[:–-]?\s*(?:unpaid|voluntary)\b/i.test(
+        context,
+      )
+    )
+      return "Voluntary";
     const firstMoney = [...context.matchAll(moneyPattern)].find((m) => m[1] || m[5]);
     if (
       !firstMoney ||
