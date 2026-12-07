@@ -1,0 +1,650 @@
+[
+  {
+    "sourceId": 1,
+    "jobId": 1000417,
+    "title": "Chief Executive",
+    "url": "https://environmentjob.co.uk/jobs/112202-chief-executive",
+    "status": "confirmed-closed",
+    "observedTitle": null,
+    "observedClosingDate": null
+  },
+  {
+    "sourceId": 1,
+    "jobId": 1000461,
+    "title": "Operations Officer - Glasgow",
+    "url": "https://environmentjob.co.uk/jobs/112247-operations-officer-glasgow",
+    "status": "confirmed-closed",
+    "observedTitle": null,
+    "observedClosingDate": null
+  },
+  {
+    "sourceId": 1,
+    "jobId": 1000477,
+    "title": "Senior Software Engineer - Backend & Data Services",
+    "url": "https://environmentjob.co.uk/jobs/112255-senior-software-engineer-backend-data-services",
+    "status": "confirmed-closed",
+    "observedTitle": null,
+    "observedClosingDate": null
+  },
+  {
+    "sourceId": 1,
+    "jobId": 1001033,
+    "title": "Volunteer and Engagement Manager",
+    "url": "https://environmentjob.co.uk/jobs/112462-volunteer-and-engagement-manager",
+    "status": "verified-title-change-restored",
+    "observedTitle": "Volunteer and Engagement Manager - Chief Executive of Heath Hands",
+    "observedClosingDate": "2026-12-14T23:55:00.000Z"
+  },
+  {
+    "sourceId": 1,
+    "jobId": 1001139,
+    "title": "Project Officer x3",
+    "url": "https://environmentjob.co.uk/jobs/112490-project-officer-x3",
+    "status": "verified-title-change-restored",
+    "observedTitle": "Project Officer",
+    "observedClosingDate": "2027-01-10T17:00:00.000Z"
+  },
+  {
+    "sourceId": 4,
+    "jobId": 1000199,
+    "title": "Staff Attorney",
+    "url": "https://greenjobs.greenjobsearch.org/jobs/staff-attorney-8/",
+    "status": "verified-open-restored",
+    "observedTitle": "Staff Attorney",
+    "observedClosingDate": "2026-12-28T20:10:15.000Z"
+  },
+  {
+    "sourceId": 4,
+    "jobId": 1000200,
+    "title": "Senior Attorney for Enforcement Program",
+    "url": "https://greenjobs.greenjobsearch.org/jobs/senior-attorney-for-enforcement-program-3/",
+    "status": "verified-open-restored",
+    "observedTitle": "Senior Attorney for Enforcement Program",
+    "observedClosingDate": "2026-12-27T17:01:06.000Z"
+  },
+  {
+    "sourceId": 4,
+    "jobId": 1000201,
+    "title": "Executive Director",
+    "url": "https://greenjobs.greenjobsearch.org/jobs/executive-director-213/",
+    "status": "blocked-http-403",
+    "observedTitle": null,
+    "observedClosingDate": null
+  },
+  {
+    "sourceId": 4,
+    "jobId": 1000202,
+    "title": "Corporate Engagement Director",
+    "url": "https://greenjobs.greenjobsearch.org/jobs/corporate-engagement-director/",
+    "status": "blocked-http-403",
+    "observedTitle": null,
+    "observedClosingDate": null
+  },
+  {
+    "sourceId": 4,
+    "jobId": 1000203,
+    "title": "Senior Gardener",
+    "url": "https://greenjobs.greenjobsearch.org/jobs/senior-gardener/",
+    "status": "blocked-http-403",
+    "observedTitle": null,
+    "observedClosingDate": null
+  },
+  {
+    "sourceId": 4,
+    "jobId": 1000204,
+    "title": "Finance & Accounting Manager",
+    "url": "https://greenjobs.greenjobsearch.org/jobs/finance-accounting-manager/",
+    "status": "blocked-http-403",
+    "observedTitle": null,
+    "observedClosingDate": null
+  },
+  {
+    "sourceId": 4,
+    "jobId": 1000205,
+    "title": "Associate Director of Brand & Digital Strategy",
+    "url": "https://greenjobs.greenjobsearch.org/jobs/associate-director-of-brand-digital-strategy/",
+    "status": "blocked-http-403",
+    "observedTitle": null,
+    "observedClosingDate": null
+  },
+  {
+    "sourceId": 4,
+    "jobId": 1000206,
+    "title": "Digital Engagement Specialist",
+    "url": "https://greenjobs.greenjobsearch.org/jobs/digital-engagement-specialist-2/",
+    "status": "blocked-http-403",
+    "observedTitle": null,
+    "observedClosingDate": null
+  },
+  {
+    "sourceId": 4,
+    "jobId": 1000207,
+    "title": "Vice President of Horticulture",
+    "url": "https://greenjobs.greenjobsearch.org/jobs/vice-president-of-horticulture/",
+    "status": "blocked-http-403",
+    "observedTitle": null,
+    "observedClosingDate": null
+  },
+  {
+    "sourceId": 4,
+    "jobId": 1000208,
+    "title": "Senior Construction Project Manager",
+    "url": "https://greenjobs.greenjobsearch.org/jobs/senior-construction-project-manager/",
+    "status": "blocked-http-403",
+    "observedTitle": null,
+    "observedClosingDate": null
+  },
+  {
+    "sourceId": 4,
+    "jobId": 1000209,
+    "title": "Senior Software Product Manager",
+    "url": "https://greenjobs.greenjobsearch.org/jobs/senior-software-product-manager/",
+    "status": "verified-open-restored",
+    "observedTitle": "Senior Software Product Manager",
+    "observedClosingDate": "2026-12-21T18:23:23.000Z"
+  },
+  {
+    "sourceId": 4,
+    "jobId": 1000210,
+    "title": "Social Media Intern",
+    "url": "https://greenjobs.greenjobsearch.org/jobs/social-media-intern/",
+    "status": "verified-open-restored",
+    "observedTitle": "Social Media Intern",
+    "observedClosingDate": "2026-12-20T17:37:23.000Z"
+  },
+  {
+    "sourceId": 4,
+    "jobId": 1000211,
+    "title": "Field Support Technician (ALL Programs)",
+    "url": "https://greenjobs.greenjobsearch.org/jobs/field-support-technician-all-programs/",
+    "status": "blocked-http-403",
+    "observedTitle": null,
+    "observedClosingDate": null
+  },
+  {
+    "sourceId": 4,
+    "jobId": 1000212,
+    "title": "Field Organizer",
+    "url": "https://greenjobs.greenjobsearch.org/jobs/field-organizer-3/",
+    "status": "verified-open-restored",
+    "observedTitle": "Field Organizer",
+    "observedClosingDate": "2026-12-19T20:57:19.000Z"
+  },
+  {
+    "sourceId": 4,
+    "jobId": 1000213,
+    "title": "Technical Services Manager",
+    "url": "https://greenjobs.greenjobsearch.org/jobs/technical-services-manager/",
+    "status": "blocked-http-403",
+    "observedTitle": null,
+    "observedClosingDate": null
+  },
+  {
+    "sourceId": 4,
+    "jobId": 1000214,
+    "title": "2027 Future Talent Program – Social Impact Sustainability – Co-op",
+    "url": "https://greenjobs.greenjobsearch.org/jobs/2027-future-talent-program-social-impact-sustainability-co-op/",
+    "status": "blocked-http-403",
+    "observedTitle": null,
+    "observedClosingDate": null
+  },
+  {
+    "sourceId": 4,
+    "jobId": 1000215,
+    "title": "Youth Crew Leader",
+    "url": "https://greenjobs.greenjobsearch.org/jobs/youth-crew-leader-2/",
+    "status": "blocked-http-403",
+    "observedTitle": null,
+    "observedClosingDate": null
+  },
+  {
+    "sourceId": 4,
+    "jobId": 1000216,
+    "title": "Wildland Restoration Team Leader",
+    "url": "https://greenjobs.greenjobsearch.org/jobs/wildland-restoration-team-leader/",
+    "status": "verified-open-restored",
+    "observedTitle": "Wildland Restoration Team Leader",
+    "observedClosingDate": "2026-12-18T20:13:11.000Z"
+  },
+  {
+    "sourceId": 4,
+    "jobId": 1000217,
+    "title": "Field Crew Leader (Backcountry, Forestry, Fuels, Trails)",
+    "url": "https://greenjobs.greenjobsearch.org/jobs/field-crew-leader-backcountry-forestry-fuels-trails/",
+    "status": "blocked-http-403",
+    "observedTitle": null,
+    "observedClosingDate": null
+  },
+  {
+    "sourceId": 4,
+    "jobId": 1000218,
+    "title": "Land Conservation Manager",
+    "url": "https://greenjobs.greenjobsearch.org/jobs/land-conservation-manager-3/",
+    "status": "blocked-http-403",
+    "observedTitle": null,
+    "observedClosingDate": null
+  },
+  {
+    "sourceId": 4,
+    "jobId": 1000413,
+    "title": "Digital Media Strategist",
+    "url": "https://greenjobs.greenjobsearch.org/jobs/digital-media-strategist/",
+    "status": "blocked-http-403",
+    "observedTitle": null,
+    "observedClosingDate": null
+  },
+  {
+    "sourceId": 4,
+    "jobId": 1000414,
+    "title": "Digital Fundraiser",
+    "url": "https://greenjobs.greenjobsearch.org/jobs/digital-fundraiser/",
+    "status": "verified-open-restored",
+    "observedTitle": "Digital Fundraiser",
+    "observedClosingDate": "2027-01-01T16:58:34.000Z"
+  },
+  {
+    "sourceId": 4,
+    "jobId": 1000415,
+    "title": "Event Coordinator",
+    "url": "https://greenjobs.greenjobsearch.org/jobs/event-coordinator/",
+    "status": "blocked-http-403",
+    "observedTitle": null,
+    "observedClosingDate": null
+  },
+  {
+    "sourceId": 4,
+    "jobId": 1000447,
+    "title": "Seasonal Ranger Aide",
+    "url": "https://greenjobs.greenjobsearch.org/jobs/seasonal-ranger-aide-5/",
+    "status": "blocked-http-403",
+    "observedTitle": null,
+    "observedClosingDate": null
+  },
+  {
+    "sourceId": 4,
+    "jobId": 1000907,
+    "title": "Watershed Protection Specialist",
+    "url": "https://greenjobs.greenjobsearch.org/jobs/watershed-protection-specialist/",
+    "status": "blocked-http-403",
+    "observedTitle": null,
+    "observedClosingDate": null
+  },
+  {
+    "sourceId": 4,
+    "jobId": 1001127,
+    "title": "Regional Campaign Manager, MI",
+    "url": "https://greenjobs.greenjobsearch.org/jobs/regional-campaign-manager-mi/",
+    "status": "blocked-http-403",
+    "observedTitle": null,
+    "observedClosingDate": null
+  },
+  {
+    "sourceId": 4,
+    "jobId": 1001128,
+    "title": "Regional Campaign Manager, NV",
+    "url": "https://greenjobs.greenjobsearch.org/jobs/regional-campaign-manager-nv/",
+    "status": "verified-open-restored",
+    "observedTitle": "Regional Campaign Manager, NV",
+    "observedClosingDate": "2027-01-17T17:25:53.000Z"
+  },
+  {
+    "sourceId": 4,
+    "jobId": 1001129,
+    "title": "Regional Campaign Manager, AZ",
+    "url": "https://greenjobs.greenjobsearch.org/jobs/regional-campaign-manager-az/",
+    "status": "blocked-http-403",
+    "observedTitle": null,
+    "observedClosingDate": null
+  },
+  {
+    "sourceId": 4,
+    "jobId": 1001130,
+    "title": "Regional Campaign Manager, Southwest",
+    "url": "https://greenjobs.greenjobsearch.org/jobs/regional-campaign-manager-southwest-3/",
+    "status": "verified-open-restored",
+    "observedTitle": "Regional Campaign Manager, Southwest",
+    "observedClosingDate": "2027-01-17T17:20:07.000Z"
+  },
+  {
+    "sourceId": 4,
+    "jobId": 1001132,
+    "title": "Characterization Center Lead",
+    "url": "https://greenjobs.greenjobsearch.org/jobs/characterization-center-lead/",
+    "status": "blocked-http-403",
+    "observedTitle": null,
+    "observedClosingDate": null
+  },
+  {
+    "sourceId": 4,
+    "jobId": 1001133,
+    "title": "Local Power Campaign Director, Common Charge",
+    "url": "https://greenjobs.greenjobsearch.org/jobs/local-power-campaign-director-common-charge/",
+    "status": "blocked-http-403",
+    "observedTitle": null,
+    "observedClosingDate": null
+  },
+  {
+    "sourceId": 4,
+    "jobId": 1001134,
+    "title": "Manager",
+    "url": "https://greenjobs.greenjobsearch.org/jobs/manager-2/",
+    "status": "blocked-http-403",
+    "observedTitle": null,
+    "observedClosingDate": null
+  },
+  {
+    "sourceId": 4,
+    "jobId": 1001135,
+    "title": "People and Culture Manager",
+    "url": "https://greenjobs.greenjobsearch.org/jobs/people-and-culture-manager/",
+    "status": "blocked-http-403",
+    "observedTitle": null,
+    "observedClosingDate": null
+  },
+  {
+    "sourceId": 4,
+    "jobId": 1001136,
+    "title": "Flood Risk Reduction Coordinator (Environmental Planner 4)",
+    "url": "https://greenjobs.greenjobsearch.org/jobs/flood-risk-reduction-coordinator-environmental-planner-4/",
+    "status": "verified-open-restored",
+    "observedTitle": "Flood Risk Reduction Coordinator (Environmental Planner 4)",
+    "observedClosingDate": "2027-01-09T21:31:25.000Z"
+  },
+  {
+    "sourceId": 5,
+    "jobId": 1000207,
+    "title": "Vice President of Horticulture",
+    "url": "https://www.conservationjobboard.com/job-listing-vice-president-of-horticulture-st-louis-missouri/3526274828",
+    "status": "confirmed-closed",
+    "observedTitle": "Vice President of Horticulture",
+    "observedClosingDate": "2026-12-09T05:00:00.000Z"
+  },
+  {
+    "sourceId": 5,
+    "jobId": 1000221,
+    "title": "Partnership Projects Manager",
+    "url": "https://www.conservationjobboard.com/job-listing-partnership-projects-manager-jackson-wyoming/3935657610",
+    "status": "verified-open-restored",
+    "observedTitle": "Partnership Projects Manager",
+    "observedClosingDate": "2026-12-10T05:00:00.000Z"
+  },
+  {
+    "sourceId": 5,
+    "jobId": 1000265,
+    "title": "Naturalist",
+    "url": "https://www.conservationjobboard.com/job-listing-naturalist-healy-alaska/4934548845",
+    "status": "confirmed-closed",
+    "observedTitle": "Naturalist",
+    "observedClosingDate": "2027-02-19T05:00:00.000Z"
+  },
+  {
+    "sourceId": 5,
+    "jobId": 1000300,
+    "title": "Field Support Technician",
+    "url": "https://www.conservationjobboard.com/job-listing-field-support-technician-all-programs-bozeman-montana/4330582436",
+    "status": "confirmed-closed",
+    "observedTitle": "Field Support Technician",
+    "observedClosingDate": "2027-01-31T05:00:00.000Z"
+  },
+  {
+    "sourceId": 5,
+    "jobId": 1000310,
+    "title": "AmeriCorps Individual Placement – Engineering Technician",
+    "url": "https://www.conservationjobboard.com/job-listing-americorps-individual-placement--engineering-technician-blairsville-georgia/3881638973",
+    "status": "confirmed-closed",
+    "observedTitle": "AmeriCorps Individual Placement – Engineering Technician",
+    "observedClosingDate": "2027-04-05T04:00:00.000Z"
+  },
+  {
+    "sourceId": 5,
+    "jobId": 1000319,
+    "title": "Maintenance Specialis Individual Placement",
+    "url": "https://www.conservationjobboard.com/job-listing-maintenance-specialis-individual-placement-san-acacia-new-mexico/6450723832",
+    "status": "confirmed-closed",
+    "observedTitle": "Maintenance Specialis Individual Placement",
+    "observedClosingDate": "2026-12-12T05:00:00.000Z"
+  },
+  {
+    "sourceId": 5,
+    "jobId": 1000325,
+    "title": "Outdoor Education/Field Study Instructor/Naturalist",
+    "url": "https://www.conservationjobboard.com/job-listing-outdoor-educationfield-study-instructornaturalist-pickens-south-carolina/6306669806",
+    "status": "confirmed-closed",
+    "observedTitle": "Outdoor Education/Field Study Instructor/Naturalist",
+    "observedClosingDate": "2026-12-18T05:00:00.000Z"
+  },
+  {
+    "sourceId": 5,
+    "jobId": 1000327,
+    "title": "2026 - AmeriCorps Member Positions Across Montana",
+    "url": "https://www.conservationjobboard.com/job-listing-2026---americorps-member-positions-across-montana-helena-montana/5528025217",
+    "status": "confirmed-closed",
+    "observedTitle": "2026 - AmeriCorps Member Positions Across Montana",
+    "observedClosingDate": "2027-01-08T05:00:00.000Z"
+  },
+  {
+    "sourceId": 5,
+    "jobId": 1000343,
+    "title": "Outdoor Trip Leader",
+    "url": "https://www.conservationjobboard.com/job-listing-outdoor-trip-leader-brunswick-maine/2805376719",
+    "status": "confirmed-closed",
+    "observedTitle": "Outdoor Trip Leader",
+    "observedClosingDate": "2027-03-07T05:00:00.000Z"
+  },
+  {
+    "sourceId": 5,
+    "jobId": 1000437,
+    "title": "Trail Coordinator",
+    "url": "https://www.conservationjobboard.com/job-listing-trail-intern-cedar-mountain-north-carolina/6296229399",
+    "status": "verified-open-restored",
+    "observedTitle": "Trail Coordinator",
+    "observedClosingDate": "2027-03-30T04:00:00.000Z"
+  },
+  {
+    "sourceId": 5,
+    "jobId": 1000442,
+    "title": "Environmental Educators",
+    "url": "https://www.conservationjobboard.com/job-listing-environmental-educators-cedar-mountain-north-carolina/1192743280",
+    "status": "verified-open-restored",
+    "observedTitle": "Environmental Educators",
+    "observedClosingDate": "2027-03-30T04:00:00.000Z"
+  },
+  {
+    "sourceId": 5,
+    "jobId": 1000470,
+    "title": "Spring & Summer Silviculture Crew Member",
+    "url": "https://www.conservationjobboard.com/job-listing-spring--summer-silviculture-crew-member-harrisonburg-virginia/9043540601",
+    "status": "verified-open-restored",
+    "observedTitle": "Spring & Summer Silviculture Crew Member",
+    "observedClosingDate": "2027-01-08T05:00:00.000Z"
+  },
+  {
+    "sourceId": 5,
+    "jobId": 1000489,
+    "title": "USFS Wildland Fire Academy Fuels Team Leader",
+    "url": "https://www.conservationjobboard.com/job-listing-usfs-wildland-fire-academy-fuels-team-leader-multiple-california/9914091487",
+    "status": "verified-open-restored",
+    "observedTitle": "USFS Wildland Fire Academy Fuels Team Leader",
+    "observedClosingDate": "2027-02-19T05:00:00.000Z"
+  },
+  {
+    "sourceId": 5,
+    "jobId": 1000498,
+    "title": "Wildlife Intern (Anderson, Weaverville, or Westwood)",
+    "url": "https://www.conservationjobboard.com/job-listing-wildlife-intern-anderson-weaverville-or-westwood-anderson-california/7044586480",
+    "status": "verified-open-restored",
+    "observedTitle": "Wildlife Intern (Anderson, Weaverville, or Westwood)",
+    "observedClosingDate": "2027-01-15T05:00:00.000Z"
+  },
+  {
+    "sourceId": 5,
+    "jobId": 1000499,
+    "title": "Reforestation Intern (Weaverville District)",
+    "url": "https://www.conservationjobboard.com/job-listing-reforestation-intern-weaverville-district-weaverville-california/7172890860",
+    "status": "verified-open-restored",
+    "observedTitle": "Reforestation Intern (Weaverville District)",
+    "observedClosingDate": "2027-01-15T05:00:00.000Z"
+  },
+  {
+    "sourceId": 5,
+    "jobId": 1000503,
+    "title": "Spring Conservation Crew Member",
+    "url": "https://www.conservationjobboard.com/job-listing-spring-conservation-crew-member-harrisonburg-virginia/4779891805",
+    "status": "verified-open-restored",
+    "observedTitle": "Spring Conservation Crew Member",
+    "observedClosingDate": "2027-01-08T05:00:00.000Z"
+  },
+  {
+    "sourceId": 5,
+    "jobId": 1000507,
+    "title": "Research Intern (Forestry)",
+    "url": "https://www.conservationjobboard.com/job-listing-research-intern-forestry-anderson-california/4548425817",
+    "status": "verified-open-restored",
+    "observedTitle": "Research Intern (Forestry)",
+    "observedClosingDate": "2027-01-15T05:00:00.000Z"
+  },
+  {
+    "sourceId": 5,
+    "jobId": 1000514,
+    "title": "Spring & Summer Timber Crew Member",
+    "url": "https://www.conservationjobboard.com/job-listing-spring--summer-timber-crew-member-harrisonburg-virginia/7867212280",
+    "status": "verified-open-restored",
+    "observedTitle": "Spring & Summer Timber Crew Member",
+    "observedClosingDate": "2027-01-08T05:00:00.000Z"
+  },
+  {
+    "sourceId": 5,
+    "jobId": 1000528,
+    "title": "Field Staff/Program Leader",
+    "url": "https://www.conservationjobboard.com/job-listing-field-staffprogram-leader-mancos-colorado/6751740526",
+    "status": "verified-open-restored",
+    "observedTitle": "Field Staff/Program Leader",
+    "observedClosingDate": "2027-01-01T05:00:00.000Z"
+  },
+  {
+    "sourceId": 5,
+    "jobId": 1000536,
+    "title": "Forestry Intern (Multiple Districts)",
+    "url": "https://www.conservationjobboard.com/job-listing-forestry-intern-multiple-districts-anderson-california/3462781607",
+    "status": "verified-open-restored",
+    "observedTitle": "Forestry Intern (Multiple Districts)",
+    "observedClosingDate": "2027-01-15T05:00:00.000Z"
+  },
+  {
+    "sourceId": 5,
+    "jobId": 1000712,
+    "title": "Conifer Nursery Intern (Conifer Nursery & Seed Center)",
+    "url": "https://www.conservationjobboard.com/job-listing-conifer-nursery-intern-conifer-nursery--seed-center-grenada-california/3601434251",
+    "status": "verified-open-restored",
+    "observedTitle": "Conifer Nursery Intern (Conifer Nursery & Seed Center)",
+    "observedClosingDate": "2027-01-15T05:00:00.000Z"
+  },
+  {
+    "sourceId": 5,
+    "jobId": 1000729,
+    "title": "Research Manager",
+    "url": "https://www.conservationjobboard.com/job-listing-research-manager-canada--united-states-remote/8476432697",
+    "status": "confirmed-closed",
+    "observedTitle": null,
+    "observedClosingDate": null
+  },
+  {
+    "sourceId": 5,
+    "jobId": 1000779,
+    "title": "Communications Director",
+    "url": "https://www.conservationjobboard.com/job-listing-communications-director-remote-remote/8033489229",
+    "status": "confirmed-closed",
+    "observedTitle": null,
+    "observedClosingDate": null
+  },
+  {
+    "sourceId": 5,
+    "jobId": 1000788,
+    "title": "Campaigns Director",
+    "url": "https://www.conservationjobboard.com/job-listing-campaigns-director-remote-remote/1188807947",
+    "status": "confirmed-closed",
+    "observedTitle": null,
+    "observedClosingDate": null
+  },
+  {
+    "sourceId": 5,
+    "jobId": 1000796,
+    "title": "Senior Communications Coordinator",
+    "url": "https://www.conservationjobboard.com/job-listing-senior-communications-coordinator-denver-colorado/4480476154",
+    "status": "verified-open-restored",
+    "observedTitle": "Senior Communications Coordinator",
+    "observedClosingDate": "2026-12-10T05:00:00.000Z"
+  },
+  {
+    "sourceId": 5,
+    "jobId": 1000800,
+    "title": "Restoration Ecologist",
+    "url": "https://www.conservationjobboard.com/job-listing-restoration-ecologist-corvallis-oregon/5526286758",
+    "status": "verified-open-restored",
+    "observedTitle": "Restoration Ecologist",
+    "observedClosingDate": "2026-12-31T05:00:00.000Z"
+  },
+  {
+    "sourceId": 5,
+    "jobId": 1000826,
+    "title": "Program and Engagement Coordinator",
+    "url": "https://www.conservationjobboard.com/job-listing-program--engagement-coordinator-united-states-remote/9988349416",
+    "status": "confirmed-closed",
+    "observedTitle": null,
+    "observedClosingDate": null
+  },
+  {
+    "sourceId": 5,
+    "jobId": 1000924,
+    "title": "Conservation Policy Apprentice",
+    "url": "https://www.conservationjobboard.com/job-listing-conservation-policy-apprentice-remote-remote/4856301197",
+    "status": "confirmed-closed",
+    "observedTitle": null,
+    "observedClosingDate": null
+  },
+  {
+    "sourceId": 5,
+    "jobId": 1000939,
+    "title": "Development Partnerships Director",
+    "url": "https://www.conservationjobboard.com/job-listing-development-partnerships-director-remote-remote/8499477304",
+    "status": "confirmed-closed",
+    "observedTitle": null,
+    "observedClosingDate": null
+  },
+  {
+    "sourceId": 5,
+    "jobId": 1000940,
+    "title": "Biologist I",
+    "url": "https://www.conservationjobboard.com/job-listing-biologist-i-lufkin-texas/5971753781",
+    "status": "verified-open-restored",
+    "observedTitle": "Biologist I",
+    "observedClosingDate": "2026-12-15T05:00:00.000Z"
+  },
+  {
+    "sourceId": 5,
+    "jobId": 1000944,
+    "title": "Panhandle Seasonal Shorebird Biologist",
+    "url": "https://www.conservationjobboard.com/job-listing-panhandle-seasonal-shorebird-biologist-panama-city-florida/7111870030",
+    "status": "verified-open-restored",
+    "observedTitle": "Panhandle Seasonal Shorebird Biologist",
+    "observedClosingDate": "2027-01-31T05:00:00.000Z"
+  },
+  {
+    "sourceId": 5,
+    "jobId": 1001070,
+    "title": "Vegetation Technician (NPS, Sausalito CA)",
+    "url": "https://www.conservationjobboard.com/job-listing-vegetation-technician-nps-sausalito-ca-sausalito-california/9187116097",
+    "status": "confirmed-closed",
+    "observedTitle": "Vegetation Technician (NPS, Sausalito CA)",
+    "observedClosingDate": "2026-12-16T05:00:00.000Z"
+  },
+  {
+    "sourceId": 5,
+    "jobId": 1001190,
+    "title": "Geographic Information System (GIS) Specialist (NPS, Golden Gate National Recreation Area)",
+    "url": "https://www.conservationjobboard.com/job-listing-geographic-information-system-gis-specialist-nps-golden-gate-national-recreation-area-san-francisco-california/5720180098",
+    "status": "confirmed-closed",
+    "observedTitle": "Geographic Information System (GIS) Specialist (NPS, Golden Gate National Recreation Area)",
+    "observedClosingDate": "2026-12-23T05:00:00.000Z"
+  }
+]
