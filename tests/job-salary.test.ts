@@ -38,6 +38,8 @@ describe("international salary formatting", () => {
     ["BRL 4.000,00 por mes", "BRL 4,000", "BRL", 4000],
     ["¥300000", "¥300,000", null, 300000],
     ["£30–35k per year pro rata + benefits", "£30,000 – £35,000 per year pro rata + Benefits", "GBP", 30000],
+    ["£30-35,000 per annum", "£30,000 – £35,000 per year", "GBP", 30000],
+    ["£30-35,000 per hour", "£30 – £35,000 per hour", "GBP", 30],
     ["Up to £40,000 per year", "Up to £40,000 per year", "GBP", null],
     ["From EUR 40000 annually", "From €40,000 per year", "EUR", 40000],
     ["$1,440 biweekly ($2,880 p/month)", "$1,440 per fortnight", null, 1440],
