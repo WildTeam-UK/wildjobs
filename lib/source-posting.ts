@@ -224,6 +224,7 @@ export function advertPosting(html: string, url: string, organisation = "", sele
     description: text.slice(0, 24000),
     organisation,
     employmentType: /\bvolunteer(?:ing)?\b/i.test(title) ? "Volunteer" : undefined,
+    salary: volunteerProgramme ? "Voluntary" : undefined,
     closesAt:
       advertClosingDate(text) ||
       (elmo

@@ -56,6 +56,7 @@ it("accepts a concrete field volunteer programme and preserves its participation
   expect(result.items[0]).toMatchObject({
     title: "Field volunteer program",
     engagement_type: "Volunteer",
+    salary_text: "Voluntary",
     source_url: url,
   });
   expect(result.items[0].feed_text).toContain("20 euros per day");
