@@ -120,3 +120,12 @@ it("reads feed pay headers and completes only matching amounts", () => {
   expect(completeSalary("$70,000 per year", "USD 70,000")).toBe("USD 70,000 per year");
   expect(completeSalary("$70,000 per year", "GBP 70,000")).toBe("$70,000 per year");
 });
+
+it("preserves explicitly unpaid compensation without misclassifying paid volunteer-coordination roles", () => {
+  expect(
+    extractSalary("Salary and benefits Unpaid, voluntary position with no fees. Accommodation is provided."),
+  ).toBe("Voluntary");
+  expect(extractSalary("Salary: £35,000 per year. Coordinate unpaid volunteers and training.")).toBe(
+    "£35,000 per year",
+  );
+});

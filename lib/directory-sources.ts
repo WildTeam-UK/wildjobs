@@ -175,7 +175,7 @@ export function parseSourceFeed(
       }),
       ...(closesAt ? { closes_at: closesAt } : {}),
       ...(logoUrl ? { logo_url: logoUrl } : {}),
-      engagement_type: /volunt|unpaid/i.test(types) ? "Volunteer" : "Paid",
+      engagement_type: /volunt|unpaid/i.test(types) || salary === "Voluntary" ? "Volunteer" : "Paid",
       posted_at: Number.isFinite(date.valueOf()) ? date.toISOString() : now.toISOString(),
       last_seen_at: now.toISOString(),
       is_active: true,

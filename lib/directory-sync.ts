@@ -235,6 +235,7 @@ export async function syncDirectory(force = false, sourceId?: number) {
         const { advert, website } = result.value;
         const salary = completeSalary(job.salary_text, advert.salary);
         const fields = {
+          ...(salary === "Voluntary" ? { engagement_type: "Volunteer" } : {}),
           ...(advert.organisationName ? { organisation_name: advert.organisationName } : {}),
           ...(advert.title ? { title: advert.title } : {}),
           ...(advert.locationText && job.location_text === "Location not stated"
