@@ -3,7 +3,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EventEmitter } from "node:events";
 import { Readable } from "node:stream";
 import type { RequestOptions } from "node:https";
-import { fetchPublicText, fetchWebsiteIcon, verifyPublicImage } from "../lib/directory-http";
+import {
+  fetchPublicText,
+  fetchWebsiteIcon,
+  verifyPublicImage,
+  fetchPublicSourceResource,
+} from "../lib/directory-http";
 const mocks = vi.hoisted(() => ({ lookup: vi.fn(), https: vi.fn(), http: vi.fn() }));
 vi.mock("node:dns/promises", () => ({ lookup: mocks.lookup }));
 vi.mock("node:https", () => ({ request: mocks.https }));
@@ -33,6 +38,38 @@ beforeEach(() => {
   mocks.lookup.mockResolvedValue([{ address: "8.8.8.8", family: 4 }]);
 });
 describe("public feed HTTP reader", () => {
+  it("preserves public browser redirect and cookie semantics without forwarding authorization headers", async () => {
+    response("", 302, {
+      location: "https://portal.example.org/jobs",
+      "set-cookie": "anonymous=public; Secure; SameSite=Lax",
+    });
+    const result = await fetchPublicSourceResource("https://jobs.example.org/careers", 8000, () => true, {
+      method: "GET",
+      browser: true,
+      publicHeaders: { cookie: "anonymous=public", authorization: "must-not-forward" },
+    });
+    expect(result).toMatchObject({
+      status: 302,
+      headers: {
+        location: "https://portal.example.org/jobs",
+        "set-cookie": "anonymous=public; Secure; SameSite=Lax",
+      },
+    });
+    expect(mocks.https).toHaveBeenCalledTimes(1);
+    const options = mocks.https.mock.calls[0][1] as RequestOptions;
+    expect(options.headers).toMatchObject({ cookie: "anonymous=public" });
+    expect(options.headers).not.toHaveProperty("authorization");
+  });
+  it("rejects browser redirects into internal services before the browser can follow them", async () => {
+    response("", 302, { location: "http://169.254.169.254/latest" });
+    await expect(
+      fetchPublicSourceResource("https://jobs.example.org/careers", 8000, () => true, {
+        method: "GET",
+        browser: true,
+      }),
+    ).rejects.toThrow("public HTTP");
+    expect(mocks.http).not.toHaveBeenCalled();
+  });
   it("pins the validated DNS result for the actual request", async () => {
     response("<rss/>");
     expect(await fetchPublicText("https://jobs.example.org/feed")).toEqual({

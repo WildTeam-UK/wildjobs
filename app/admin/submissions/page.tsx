@@ -127,8 +127,12 @@ export default async function Submissions({
                 {preview?.complete || preview?.adaptive?.verified ? (
                   <details>
                     <summary>
-                      {preview.complete ? "Source preview" : "Discovery in progress"}: {preview.liveCount}{" "}
-                      verified current jobs · {preview.kind}
+                      {preview.complete
+                        ? "Source preview"
+                        : preview.adaptive?.phase === "watching"
+                          ? "Connected, watching for vacancies"
+                          : "Discovery in progress"}
+                      : {preview.liveCount} verified current jobs · {preview.kind}
                     </summary>
                     {preview.count === 0 ? (
                       <p>

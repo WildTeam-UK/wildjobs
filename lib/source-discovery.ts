@@ -248,6 +248,7 @@ export async function discoverRecruitment(
         recipes: previous?.recipes || [],
         issues: [],
         verified: false,
+        phase: "discovering",
       };
   const crawler = sourceCrawler(
     [new URL(root).origin, ...config.allowedOrigins],
@@ -364,12 +365,20 @@ export async function discoverRecruitment(
           );
         enqueue({ ...target, url: target.url, clicks: target.clicks + 1, render: true, attempts: 0 });
       }
-      if (
-        plan.kind === "empty" &&
-        (!emptyVacancies.test(plan.evidence) ||
-          !normal(page.blocks.map((b) => b.text).join(" ")).includes(normal(plan.evidence)))
-      )
-        throw new SourceReadError("incomplete", "An empty board was not supported by source evidence.");
+      if (plan.kind === "empty") {
+        if (
+          !plan.evidence ||
+          !normal(page.blocks.map((b) => b.text).join(" ")).includes(normal(plan.evidence))
+        )
+          throw new SourceReadError("incomplete", "An empty board was not supported by source evidence.");
+        // A conditional message or lack of visible roles can establish a
+        // recruitment source without proving that old jobs should be withdrawn.
+        if (
+          !emptyVacancies.test(plan.evidence) &&
+          !/\b(?:not|no longer)\b.{0,60}\b(?:recruiting|hiring)\b/i.test(plan.evidence)
+        )
+          state.phase = "watching";
+      }
       if (plan.kind === "non_job" && !followed && !found.length)
         throw new SourceReadError(
           "unsupported",
@@ -388,7 +397,7 @@ export async function discoverRecruitment(
         });
       // Only retain selectors that actually select the proposed links. They are
       // hints for rediscovery, never generated code or a publication bypass.
-      if (plan.kind === "listing" || plan.kind === "hub") {
+      if (plan.kind === "listing" || plan.kind === "hub" || plan.kind === "empty") {
         const dom = sourceDocument(html);
         const valid = (selector: string) => {
           try {
@@ -400,7 +409,7 @@ export async function discoverRecruitment(
         const recipe = {
           url,
           render: target.render,
-          kind: plan.kind,
+          kind: plan.kind === "empty" ? ("listing" as const) : plan.kind,
           jobLinkSelector: valid(plan.jobLinkSelector) ? plan.jobLinkSelector : "",
           nextSelector: valid(plan.nextSelector) ? plan.nextSelector : "",
         };
@@ -446,7 +455,7 @@ export async function discoverRecruitment(
       "unsupported",
       state.issues[0]?.reason || "No verifiable recruitment opportunities were found.",
     );
-  const complete = state.queue.length === 0 && state.issues.length === 0;
+  const complete = state.queue.length === 0 && state.issues.length === 0 && state.phase !== "watching";
   const preview: SourcePreview = {
     kind: "adaptive",
     checkedAt: now.toISOString(),

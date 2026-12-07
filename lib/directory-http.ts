@@ -7,9 +7,11 @@ import { gunzipSync, inflateSync, brotliDecompressSync } from "node:zlib";
 import { isPublicAddress, publicUrl } from "./directory-url";
 import { occupopMissingPolicy } from "./source-provider-policy";
 
-export type PublicSourceRequest =
-  | { method: "POST"; body: string }
-  | { method: "GET"; companyId: string; body?: never };
+export type PublicSourceRequest = (
+  | { method: "POST"; body: string; contentType?: "application/json" | "application/x-www-form-urlencoded" }
+  | { method: "GET"; companyId?: string; body?: never; contentType?: never }
+) & { browser?: boolean; publicHeaders?: Record<string, string> };
+type ResourceHeaders = Record<string, string | string[]>;
 
 async function fetchPublicResource(
   value: string,
@@ -18,10 +20,12 @@ async function fetchPublicResource(
   deadline = Date.now() + timeout,
   allow?: (url: URL) => boolean,
   sourceRequest?: PublicSourceRequest,
-): Promise<{ body: Buffer; contentType: string; url: string }> {
+): Promise<{ body: Buffer; contentType: string; url: string; status?: number; headers?: ResourceHeaders }> {
+  const browser = sourceRequest?.browser === true;
   if (
     sourceRequest?.method === "GET" &&
-    !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(sourceRequest.companyId)
+    !browser &&
+    !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(sourceRequest.companyId || "")
   )
     throw new Error("A public recruitment employer identifier is required.");
   const url = publicUrl(value);
@@ -43,84 +47,127 @@ async function fetchPublicResource(
     if (options.all) callback(null, [selected]);
     else callback(null, selected.address, selected.family);
   };
-  const result = await new Promise<{ status: number; location?: string; body: Buffer; contentType: string }>(
-    (resolve, reject) => {
-      const req = (url.protocol === "https:" ? httpsRequest : httpRequest)(
-        url,
-        {
-          ...(sourceRequest ? { method: sourceRequest.method } : {}),
-          lookup: pinned,
-          signal: AbortSignal.timeout(Math.max(1, deadline - Date.now())),
-          headers: {
-            "User-Agent": "WildJobs/1.0 (WildTeam job directory)",
-            "Accept-Encoding": "identity",
-            ...(sourceRequest?.method === "GET" ? { "x-company-id": sourceRequest.companyId } : {}),
-            Accept:
-              "application/json, application/rss+xml, application/atom+xml, application/xml, text/xml, text/html;q=0.9",
-            ...(sourceRequest?.method === "POST"
-              ? {
-                  "Content-Type": "application/json",
-                  "Content-Length": Buffer.byteLength(sourceRequest.body),
-                }
-              : {}),
-          },
+  const result = await new Promise<{
+    status: number;
+    location?: string;
+    body: Buffer;
+    contentType: string;
+    headers?: ResourceHeaders;
+  }>((resolve, reject) => {
+    const req = (url.protocol === "https:" ? httpsRequest : httpRequest)(
+      url,
+      {
+        ...(sourceRequest ? { method: sourceRequest.method } : {}),
+        lookup: pinned,
+        signal: AbortSignal.timeout(Math.max(1, deadline - Date.now())),
+        headers: {
+          "User-Agent": "WildJobs/1.0 (WildTeam job directory)",
+          "Accept-Encoding": "identity",
+          ...(sourceRequest?.method === "GET" && sourceRequest.companyId
+            ? { "x-company-id": sourceRequest.companyId }
+            : {}),
+          Accept:
+            "application/json, application/rss+xml, application/atom+xml, application/xml, text/xml, text/html;q=0.9",
+          ...(browser
+            ? Object.fromEntries(
+                Object.entries(sourceRequest.publicHeaders || {}).filter(
+                  ([name, value]) =>
+                    /^(?:cookie|origin|referer|accept|x-requested-with|requestverificationtoken|x-xsrf-token|x-csrf-token)$/i.test(
+                      name,
+                    ) && value.length <= 12000,
+                ),
+              )
+            : {}),
+          ...(sourceRequest?.method === "POST"
+            ? {
+                "Content-Type": sourceRequest.contentType || "application/json",
+                "Content-Length": Buffer.byteLength(sourceRequest.body),
+              }
+            : {}),
         },
-        (res) => {
-          const status = res.statusCode ?? 0;
-          if ([301, 302, 303, 307, 308].includes(status)) {
-            res.resume();
-            resolve({ status, location: res.headers.location, body: Buffer.alloc(0), contentType: "" });
+      },
+      (res) => {
+        const status = res.statusCode ?? 0;
+        const headers: ResourceHeaders = Object.fromEntries(
+          Object.entries(res.headers).filter(
+            ([name, value]) =>
+              value !== undefined &&
+              /^(?:set-cookie|location|access-control-allow-origin|access-control-allow-credentials|access-control-allow-headers|content-security-policy|content-security-policy-report-only)$/i.test(
+                name,
+              ),
+          ),
+        ) as ResourceHeaders;
+        if ([301, 302, 303, 307, 308].includes(status)) {
+          res.resume();
+          resolve({
+            status,
+            location: res.headers.location,
+            body: Buffer.alloc(0),
+            contentType: "",
+            headers,
+          });
+          return;
+        }
+        const policyProbe =
+          !!allow && url.href === "https://gateway.server.occupop.com/robots.txt" && status === 400;
+        if ((status < 200 || status >= 300) && !policyProbe) {
+          res.resume();
+          reject(new Error(`Source HTTP ${status}`));
+          return;
+        }
+        const chunks: Buffer[] = [];
+        let bytes = 0;
+        res.on("data", (chunk: Buffer) => {
+          bytes += chunk.length;
+          if (bytes > (browser ? 10_000_000 : 3_000_000)) {
+            req.destroy(new Error("Source response is too large."));
             return;
           }
-          const policyProbe =
-            !!allow && url.href === "https://gateway.server.occupop.com/robots.txt" && status === 400;
-          if ((status < 200 || status >= 300) && !policyProbe) {
-            res.resume();
-            reject(new Error(`Source HTTP ${status}`));
-            return;
+          chunks.push(chunk);
+        });
+        res.on("error", reject);
+        res.on("end", () => {
+          try {
+            let body = Buffer.concat(chunks);
+            const opts = { maxOutputLength: browser ? 15_000_000 : 5_000_000 };
+            if (res.headers["content-encoding"] === "gzip") body = gunzipSync(body, opts);
+            if (res.headers["content-encoding"] === "deflate") body = inflateSync(body, opts);
+            if (res.headers["content-encoding"] === "br") body = brotliDecompressSync(body, opts);
+            const contentType = String(res.headers["content-type"] ?? "");
+            if (policyProbe) {
+              if (!occupopMissingPolicy(url, status, contentType, body.toString("utf8"))) {
+                reject(new Error(`Source HTTP ${status}`));
+                return;
+              }
+              // Permit only the public endpoint needed by this connector.
+              resolve({
+                status: 200,
+                body: Buffer.from("User-agent: *\nAllow: /graphql\nDisallow: /"),
+                contentType: "text/plain",
+              });
+            } else resolve({ status, body, contentType, headers });
+          } catch (error) {
+            reject(error);
           }
-          const chunks: Buffer[] = [];
-          let bytes = 0;
-          res.on("data", (chunk: Buffer) => {
-            bytes += chunk.length;
-            if (bytes > 3_000_000) {
-              req.destroy(new Error("Source response is too large."));
-              return;
-            }
-            chunks.push(chunk);
-          });
-          res.on("error", reject);
-          res.on("end", () => {
-            try {
-              let body = Buffer.concat(chunks);
-              const opts = { maxOutputLength: 5_000_000 };
-              if (res.headers["content-encoding"] === "gzip") body = gunzipSync(body, opts);
-              if (res.headers["content-encoding"] === "deflate") body = inflateSync(body, opts);
-              if (res.headers["content-encoding"] === "br") body = brotliDecompressSync(body, opts);
-              const contentType = String(res.headers["content-type"] ?? "");
-              if (policyProbe) {
-                if (!occupopMissingPolicy(url, status, contentType, body.toString("utf8"))) {
-                  reject(new Error(`Source HTTP ${status}`));
-                  return;
-                }
-                // Permit only the public endpoint needed by this connector.
-                resolve({
-                  status: 200,
-                  body: Buffer.from("User-agent: *\nAllow: /graphql\nDisallow: /"),
-                  contentType: "text/plain",
-                });
-              } else resolve({ status, body, contentType });
-            } catch (error) {
-              reject(error);
-            }
-          });
-        },
-      );
-      req.on("error", reject);
-      req.end(sourceRequest?.method === "POST" ? sourceRequest.body : undefined);
-    },
-  );
+        });
+      },
+    );
+    req.on("error", reject);
+    req.end(sourceRequest?.method === "POST" ? sourceRequest.body : undefined);
+  });
   if (result.location) {
+    // Let the empty browser context apply cookie scope and follow the redirect.
+    // Its next request is independently checked and DNS-pinned again.
+    if (browser) {
+      publicUrl(result.location, url.href);
+      return {
+        body: result.body,
+        contentType: result.contentType,
+        url: url.href,
+        status: result.status,
+        headers: result.headers,
+      };
+    }
     if (!redirects) throw new Error("Source redirected too many times.");
     if (sourceRequest)
       throw new Error("The source API redirected a scoped request. Check its current endpoint.");
@@ -132,7 +179,12 @@ async function fetchPublicResource(
       allow,
     );
   }
-  return { body: result.body, contentType: result.contentType, url: url.toString() };
+  return {
+    body: result.body,
+    contentType: result.contentType,
+    url: url.toString(),
+    ...(browser ? { status: result.status, headers: result.headers } : {}),
+  };
 }
 
 export async function fetchPublicText(value: string, timeout = 8000) {

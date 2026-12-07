@@ -184,6 +184,20 @@ it("requires explicit empty-board evidence and holds non-job course pages", asyn
     ),
   ).rejects.toThrow("does not advertise");
 });
+it("keeps a conditional empty recruitment page connected without claiming a complete empty snapshot", async () => {
+  const url = "https://trust.example.org/jobs",
+    evidence = "If there aren't currently any suitable open positions above, register your interest.";
+  const result = await discoverRecruitment(
+    { url },
+    {
+      transport: transport({ [url]: `<main><h1>Jobs</h1><p>${evidence}</p></main>` }),
+      planner: async () => plan({ kind: "empty", evidence }),
+    },
+  );
+  expect(result.preview.complete).toBe(false);
+  expect(result.preview.adaptive).toMatchObject({ verified: true, phase: "watching", queue: [], issues: [] });
+  expect(result.items).toHaveLength(0);
+});
 it("keeps participation fees out of salary and retains exact fee evidence for public summaries", () => {
   const fee = "Participation costs €20 per calendar day.";
   const page = observeRecruitmentPage(

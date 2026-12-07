@@ -43,7 +43,13 @@ export function sourceRobotsAllows(text: string, url: URL) {
   return rules[0]?.allow ?? true;
 }
 
-export type SourceResource = { body: Uint8Array; contentType: string; url: string };
+export type SourceResource = {
+  body: Uint8Array;
+  contentType: string;
+  url: string;
+  status?: number;
+  headers?: Record<string, string | string[]>;
+};
 export type SourceTransport = (
   url: string,
   timeout: number,

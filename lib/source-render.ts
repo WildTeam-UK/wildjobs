@@ -1,6 +1,7 @@
 import { publicUrl } from "./directory-url";
 import { SourceReadError } from "./source-config";
 import type { sourceCrawler } from "./source-crawl";
+import type { PublicSourceRequest } from "./directory-http";
 
 type Crawler = ReturnType<typeof sourceCrawler>;
 export type RenderedSource = { html: string; url: string; more: boolean };
@@ -10,6 +11,50 @@ export type SourceRenderer = (
   deadline: number,
   clicks?: number,
 ) => Promise<RenderedSource>;
+
+export function browserReadRequest(
+  method: string,
+  url: URL,
+  body: string,
+  headers: Record<string, string>,
+): PublicSourceRequest | null {
+  const publicHeaders = Object.fromEntries(
+    Object.entries(headers).filter(
+      ([name, value]) =>
+        /^(?:cookie|origin|referer|accept|x-requested-with|requestverificationtoken|x-xsrf-token|x-csrf-token)$/i.test(
+          name,
+        ) && value.length <= 12000,
+    ),
+  );
+  if (method === "GET") return { method: "GET", browser: true, publicHeaders };
+  if (method !== "POST" || body.length > 100000) return null;
+  const type = (headers["content-type"] || "application/json").split(";")[0];
+  if (type !== "application/json" && type !== "application/x-www-form-urlencoded") return null;
+  if (/\/graphql\/?$/.test(url.pathname)) {
+    try {
+      const query = JSON.parse(body).query;
+      if (
+        typeof query !== "string" ||
+        /\b(?:mutation|subscription)\b/i.test(query) ||
+        !/^\s*(?:query\b|\{)/.test(query)
+      )
+        return null;
+    } catch {
+      return null;
+    }
+  } else {
+    if (
+      !/(?:search|find|list|get)/i.test(url.pathname) ||
+      !/job|vacan|position|requisition|career/i.test(url.pathname + " " + body) ||
+      /candidate|applicant|application|account|auth|login|register|apply|create|delete|update|save|submit|upload|payment|checkout/i.test(
+        url.pathname,
+      ) ||
+      /\b(?:mutation|password|creditcard|cvupload|delete|saveapplication)\b/i.test(body)
+    )
+      return null;
+  }
+  return { method: "POST", body, contentType: type, browser: true, publicHeaders };
+}
 
 // Public pages run in an empty, short-lived context. Every HTTP response is
 // supplied by the existing DNS-pinned crawler; Chromium never accesses the
@@ -55,6 +100,7 @@ const renderPage: SourceRenderer = async (value, crawler, deadline, clicks = 0) 
     Math.max(1000, Math.min(40000, deadline - Date.now())),
   );
   let requests = 0;
+  let bytes = 0;
   let mainError: unknown;
   try {
     const context = await browser.createBrowserContext();
@@ -78,40 +124,25 @@ const renderPage: SourceRenderer = async (value, crawler, deadline, clicks = 0) 
             return;
           }
           const url = publicUrl(request.url());
-          const method = request.method();
-          const body = request.postData() || "";
-          if (
-            method !== "GET" &&
-            !(
-              method === "POST" &&
-              /\/graphql\/?$/.test(url.pathname) &&
-              body.length <= 100000 &&
-              (() => {
-                try {
-                  const q = JSON.parse(body).query;
-                  return (
-                    typeof q === "string" &&
-                    !/\b(?:mutation|subscription)\b/i.test(q) &&
-                    /^\s*(?:query\b|\{)/.test(q)
-                  );
-                } catch {
-                  return false;
-                }
-              })()
-            )
-          ) {
+          const readRequest = browserReadRequest(
+            request.method(),
+            url,
+            request.postData() || "",
+            request.headers(),
+          );
+          if (!readRequest) {
             await request.abort();
             return;
           }
           crawler.permitLinkedOrigin(url.toString());
-          const response = await crawler.read(
-            url.toString(),
-            method === "POST" ? { method: "POST", body } : undefined,
-          );
+          const response = await crawler.read(url.toString(), readRequest);
+          bytes += response.body.byteLength;
+          if (bytes > 40_000_000)
+            throw new SourceReadError("incomplete", "The rendered page exceeded its byte budget.");
           await request.respond({
-            status: 200,
+            status: response.status || 200,
             contentType: response.contentType,
-            headers: { "access-control-allow-origin": "*" },
+            headers: response.headers || {},
             body: Buffer.from(response.body),
           });
         } catch (error) {
@@ -148,6 +179,35 @@ const renderPage: SourceRenderer = async (value, crawler, deadline, clicks = 0) 
           );
         });
       });
+    await settle();
+    // Some public portals do not list anything until the empty job-search form
+    // is submitted. Only explicit vacancy-search controls are activated; the
+    // transport independently rejects application/account/payment operations.
+    await page.evaluate(() => {
+      const controls = [
+        ...document.querySelectorAll<HTMLElement>(
+          'button,[role="button"],input[type="button"],input[type="submit"]',
+        ),
+      ];
+      const search = controls.find((element) => {
+        const label = (
+          element.innerText ||
+          element.getAttribute("aria-label") ||
+          element.getAttribute("value") ||
+          ""
+        ).trim();
+        const context = (element.closest("form") || element.parentElement)?.textContent || "";
+        return (
+          /^(?:search(?: jobs| vacancies| opportunities)?|find jobs|view(?: all)? jobs|show all(?: jobs| vacancies))$/i.test(
+            label,
+          ) &&
+          /jobs?|vacancies|careers|opportunities|requisition/i.test(label + " " + context) &&
+          !element.hasAttribute("disabled") &&
+          element.getBoundingClientRect().width > 0
+        );
+      });
+      search?.click();
+    });
     await settle();
     for (let index = 0; index < clicks; index++) {
       const control = await moreControl();
