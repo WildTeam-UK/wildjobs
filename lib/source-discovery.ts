@@ -297,6 +297,7 @@ export async function discoverRecruitment(
   const planner = options.planner || (await import("./source-discovery-model")).planRecruitmentPage;
   const render = options.renderer || (await import("./source-render")).renderRecruitmentPage;
   const items: FeedCard[] = [],
+    renderWarnings: string[] = [],
     visited = new Set(state.visited),
     seenIds = new Set(state.seenIds);
   const key = (t: DiscoveryTarget) => canonicalUrl(t.url) + `|${t.render ? "render" : "html"}|${t.clicks}`;
@@ -324,6 +325,7 @@ export async function discoverRecruitment(
         url = page.url;
         more = page.more;
         resourceErrors = page.resourceErrors || [];
+        renderWarnings.push(...resourceErrors.slice(0, Math.max(0, 10 - renderWarnings.length)));
       } else {
         const page = await crawler.read(target.url);
         url = page.url;
@@ -543,6 +545,7 @@ export async function discoverRecruitment(
       closesAt: j.closes_at || null,
     })),
     adaptive: state,
+    ...(renderWarnings.length ? { renderWarnings } : {}),
     ...(state.issues.length
       ? {
           message: state.issues

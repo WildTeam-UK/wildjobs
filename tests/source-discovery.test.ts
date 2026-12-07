@@ -383,3 +383,23 @@ it("does not call a recent-jobs preview complete when the source advertises a la
   expect(result.preview.complete).toBe(false);
   expect(result.preview.adaptive?.issues[0].reason).toContain("108 opportunities but only 1");
 });
+
+it("treats unavailable robots routes separately from denied access and real advert errors", async () => {
+  const { sourceCrawler } = await import("../lib/source-crawl");
+  for (const status of [400, 405, 401, 403, 406, 429, 503]) {
+    const read: SourceTransport = async (url) => {
+      if (url.endsWith("/robots.txt")) throw Error(`Source HTTP ${status}`);
+      return { url, body: Buffer.from("Public vacancies"), contentType: "text/html" };
+    };
+    const run = sourceCrawler(["https://brand.example.org"], read).read("https://brand.example.org/jobs");
+    if ([400, 405].includes(status)) expect((await run).text).toBe("Public vacancies");
+    else await expect(run).rejects.toThrow(`HTTP ${status}`);
+  }
+  await expect(
+    sourceCrawler(["https://brand.example.org"], async (url) => {
+      if (url.endsWith("/robots.txt"))
+        return { url, body: Buffer.from("User-agent: *\nAllow: /"), contentType: "text/plain" };
+      throw Error("Source HTTP 400");
+    }).read("https://brand.example.org/jobs"),
+  ).rejects.toThrow("HTTP 400");
+});

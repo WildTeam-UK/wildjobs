@@ -88,6 +88,7 @@ const renderPage: SourceRenderer = async (value, crawler, deadline, clicks = 0) 
       "--disable-quic",
       "--disable-background-networking",
       "--disable-extensions",
+      "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
     ],
     executablePath: await chromium.executablePath(),
     headless: "shell",
@@ -152,7 +153,7 @@ const renderPage: SourceRenderer = async (value, crawler, deadline, clicks = 0) 
           crawler.permitLinkedOrigin(url.toString());
           const response = await crawler.read(url.toString(), readRequest);
           bytes += response.body.byteLength;
-          if (bytes > 40_000_000)
+          if (bytes > 80_000_000)
             throw new SourceReadError("incomplete", "The rendered page exceeded its byte budget.");
           await request.respond({
             status: response.status || 200,

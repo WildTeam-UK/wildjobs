@@ -38,6 +38,7 @@ export type SourcePreview = {
   complete: boolean;
   adaptive?: DiscoveryState;
   message?: string;
+  renderWarnings?: string[];
   discoveredCount?: number;
   url: string;
   jobs: { title: string; organisation: string; location: string; url: string; closesAt: string | null }[];
