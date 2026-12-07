@@ -8,17 +8,15 @@ export function closingDate(value: unknown): string | null {
 
 export function advertClosingDate(text: string) {
   const prefix =
-    "(?:closing date(?: for applications)?|application deadline|apply by|deadline(?: for submitting (?:your |an )?application)?(?: is)?|applications?[\\s\\S]{0,220}?(?:sent|received|submitted)[\\s\\S]{0,180}?(?:by|before|no later than))";
-  const date = text
-    .match(
-      new RegExp(
-        prefix +
-          "\\s*[:–-]?\\s*(?:(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),?\\s+)?(\\d{1,2}(?:st|nd|rd|th)?\\s+[A-Za-z]+\\s+\\d{4}|[A-Za-z]+\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+\\d{4}|\\d{4}-\\d{2}-\\d{2})",
-        "i",
-      ),
-    )?.[1]
-    ?.replace(/(\d)(?:st|nd|rd|th)\b/g, "$1")
-    .replace(/,/g, "");
+    "(?:closing date(?: for applications)?|application deadline|apply by|deadline(?: for (?:applicants|applications|submitting (?:your |an )?application))?(?: is)?|applications?[\\s\\S]{0,220}?(?:sent|received|submitted)[\\s\\S]{0,180}?(?:by|before|no later than))";
+  const match = text.match(
+    new RegExp(
+      prefix +
+        "\\s*[:–-]?\\s*(?:(?:at|by|on)\\s+)?(?:(?:\\d{1,2}(?::\\d{2})?\\s*(?:am|pm)|\\d{1,2}:\\d{2})\\s*(?:on\\s+)?)?(?:(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),?\\s+)?(\\d{1,2}(?:st|nd|rd|th)?\\s+[A-Za-z]+\\s+\\d{4}|[A-Za-z]+\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+\\d{4}|\\d{4}-\\d{2}-\\d{2})",
+      "i",
+    ),
+  );
+  const date = match?.[1]?.replace(/(\d)(?:st|nd|rd|th)\b/g, "$1").replace(/,/g, "");
   if (!date) return null;
   let iso = date;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
@@ -33,6 +31,21 @@ export function advertClosingDate(text: string) {
     iso = `${parts[2]}-${String(month).padStart(2, "0")}-${day.padStart(2, "0")}`;
   }
   const result = closingDate(iso);
+  const clock = match?.[0].match(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b|\b(\d{1,2}):(\d{2})\b/i);
+  if (result?.startsWith(iso) && clock) {
+    const hour = Number(clock[1] || clock[4]),
+      minute = Number(clock[2] || clock[5] || 0);
+    if (hour < 24 && minute < 60) {
+      const timed = new Date(result);
+      timed.setUTCHours(
+        clock[3] ? (hour % 12) + (clock[3].toLowerCase() === "pm" ? 12 : 0) : hour,
+        minute,
+        0,
+        0,
+      );
+      return timed.toISOString();
+    }
+  }
   return result?.startsWith(iso) ? result : null;
 }
 

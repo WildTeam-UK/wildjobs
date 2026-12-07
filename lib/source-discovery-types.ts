@@ -6,6 +6,7 @@ const target = z.object({
   render: z.boolean().default(false),
   clicks: z.number().int().min(0).max(30).default(0),
   attempts: z.number().int().min(0).max(3).default(0),
+  lastError: z.string().max(500).optional(),
 });
 const recipe = z.object({
   url: z.string().url().max(2048),

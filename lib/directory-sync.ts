@@ -410,7 +410,7 @@ export async function syncDirectory(force = false, sourceId?: number) {
             ? plainText(item.location_text)
             : job.location_text;
         const salary =
-          job.salary_text === "Not stated" && item.salary_text
+          !job.participation_fee && job.salary_text === "Not stated" && item.salary_text
             ? normaliseSalary(item.salary_text, { defaultAnnual: false })
             : job.salary_text;
         const fields = {
@@ -444,7 +444,8 @@ export async function syncDirectory(force = false, sourceId?: number) {
             },
             true,
           ),
-          engagement_type: item.engagement_type ?? job.engagement_type,
+          engagement_type:
+            job.engagement_type === "Volunteer" ? "Volunteer" : (item.engagement_type ?? job.engagement_type),
           ...(resolvedLogos.has(item.id) ? { logo_url: resolvedLogos.get(item.id) } : {}),
         };
         const applied = check(
