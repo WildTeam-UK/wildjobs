@@ -20,7 +20,7 @@ Verified batches may add or update individual jobs before a board is complete. A
 
 A genuine recruitment page with a conditional vacancy message can stay connected in watching mode. It is rechecked automatically but cannot withdraw existing jobs without stronger evidence. This differs from an explicit, verified statement that no vacancies are currently available.
 
-When a listing reports an opportunity count, discovery must verify at least that many distinct adverts before calling the snapshot complete. This guards against treating a recent-vacancies preview as the full board. Unresolved JavaScript template links are ignored, and private rendering warnings identify failed resources without query strings or request credentials.
+When a listing reports an opportunity count, discovery must account for that many distinct entries before calling the snapshot complete. Source-backed closed adverts and non-job entries such as talent pools are recorded as exclusions. This guards against treating a recent-vacancies preview as the full board. Unresolved JavaScript template links are ignored, and private rendering warnings identify failed resources without query strings or request credentials. Empty-state text on an interactive search page must be rendered and checked after the public search. Stable numeric detail links are followed even when their labels only say “More info”.
 
 The production source-check endpoint is authenticated with the existing automation secret and read-only. It runs the same deployed reader for diagnostics without changing settings, importing jobs or undoing a pause. Secrets are never returned in its output.
 

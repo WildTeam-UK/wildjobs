@@ -50,7 +50,8 @@ export function browserReadRequest(
   } else {
     if (
       !/(?:search|find|list|get)/i.test(url.pathname) ||
-      !/job|vacan|position|requisition|career/i.test(url.pathname + " " + body) ||
+      (!/search/i.test(url.pathname) &&
+        !/job|vacan|position|requisition|career/i.test(url.pathname + " " + body)) ||
       /candidate|applicant|application|account|auth|login|register|apply|create|delete|update|save|submit|upload|payment|checkout/i.test(
         url.pathname,
       ) ||

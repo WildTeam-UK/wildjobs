@@ -56,3 +56,19 @@ it("permits anonymous read preflights but excludes authenticated or non-read met
     }),
   ).toBeNull();
 });
+
+it("allows an observed public search request whose payload contains only portal identifiers", () => {
+  expect(
+    browserReadRequest(
+      "POST",
+      new URL("https://recruitment.example.org/Search/Ajax/HomeSearch"),
+      JSON.stringify({ partnerId: 8, siteId: 1 }),
+      { "content-type": "application/json" },
+    ),
+  ).toMatchObject({ method: "POST" });
+  expect(
+    browserReadRequest("POST", new URL("https://recruitment.example.org/WebTracker/GetScript"), "{}", {
+      "content-type": "application/json",
+    }),
+  ).toBeNull();
+});

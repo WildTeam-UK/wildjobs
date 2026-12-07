@@ -403,3 +403,62 @@ it("treats unavailable robots routes separately from denied access and real adve
     }).read("https://brand.example.org/jobs"),
   ).rejects.toThrow("HTTP 400");
 });
+
+it("renders an empty search template before accepting no vacancies and follows generic numeric detail links", async () => {
+  const root = "https://portal.example.org/",
+    job = root + "job/42",
+    pool = root + "job/43";
+  const pages = {
+    [root]: '<main><h1>Search Jobs</h1><input name="keyword"><p>No vacancies found</p></main>',
+    [job]: `<main><h1>Nature's Storyteller</h1><p>${description}</p></main>`,
+    [pool]:
+      "<main><h1>Register your interest</h1><p>We will contact you when roles become available.</p></main>",
+  };
+  const planner = vi.fn(async (page: DiscoveryObservation) =>
+    page.url === job
+      ? advert(page)
+      : page.url === pool
+        ? plan({ kind: "non_job", evidence: "We will contact you when roles become available." })
+        : page.links.length
+          ? plan({ kind: "listing", jobs: advert(page).jobs })
+          : plan({ kind: "empty", evidence: "No vacancies found" }),
+  );
+  const renderer = vi.fn(async () => ({
+    url: root,
+    html: '<main><h1>2 results</h1><a href="/job/42">More Info</a><a href="/job/43">More Info</a></main>',
+    more: false,
+  }));
+  const result = await discoverRecruitment(
+    { url: root, name: "Nature Trust" },
+    { transport: transport(pages), planner, renderer },
+  );
+  expect(renderer).toHaveBeenCalledOnce();
+  expect(result.preview.complete).toBe(true);
+  expect(result.items.map((j) => j.source_url)).toEqual([job]);
+  expect(result.preview.adaptive?.excludedUrls).toEqual([pool]);
+});
+
+it("uses the labelled deadline when a quote also includes its posting date", () => {
+  const text = "Posted 1 December 2026. Applications close on 14 December, 2026.";
+  const page = observeRecruitmentPage(
+    `<main><h1>Nature's Storyteller</h1><p>${description}</p><p>${text}</p></main>`,
+    "https://trust.example.org/job/42",
+  );
+  const p = advert(page);
+  p.jobs[0].closesAt = {
+    value: "2026-12-14",
+    evidence: text.replace("Applications close on", "Closing date:"),
+  };
+  // The evidence itself must remain verbatim; a paraphrased field is ignored.
+  expect(verifiedDiscoveryJobs(page, p, "Nature Trust", new Date())[0].closes_at).toBeUndefined();
+  const labelled = "Posted 1 December 2026. Closing date: 14 December, 2026.";
+  const actual = observeRecruitmentPage(
+    `<main><h1>Nature's Storyteller</h1><p>${description}</p><p>${labelled}</p></main>`,
+    "https://trust.example.org/job/42",
+  );
+  const proposed = advert(actual);
+  proposed.jobs[0].closesAt = { value: "2026-12-14", evidence: labelled };
+  expect(verifiedDiscoveryJobs(actual, proposed, "Nature Trust", new Date())[0].closes_at).toBe(
+    "2026-12-14T23:59:59.999Z",
+  );
+});
