@@ -69,6 +69,12 @@ export function sourceCrawler(
   const nextRequest = new Map<string, number>();
   let requests = 0;
   const scope = (url: URL) => permitted.has(originKey(url));
+  const permitLinkedOrigin = (value: string) => {
+    const url = publicUrl(value);
+    if (permitted.size >= 20 && !permitted.has(originKey(url)))
+      throw new SourceReadError("incomplete", "Recruitment discovery exceeded its origin budget.");
+    permitted.add(originKey(url));
+  };
   const raw = async (url: string, allow: (url: URL) => boolean, request?: PublicSourceRequest) => {
     if (++requests > 100 || Date.now() >= deadline)
       throw new SourceReadError(
@@ -81,7 +87,21 @@ export function sourceCrawler(
     const key = originKey(new URL(origin));
     if (!policies.has(key)) {
       try {
-        const page = await raw(origin + "/robots.txt", (url) => scope(url) && originKey(url) === key);
+        let policyUrl = publicUrl(origin + "/robots.txt");
+        let page: SourceResource;
+        for (let redirects = 0; ; redirects++) {
+          const current = policyUrl.href;
+          page = await raw(
+            current,
+            (url) => scope(url) && (linkedRedirects ? url.href === current : originKey(url) === key),
+            linkedRedirects ? { method: "GET", browser: true } : undefined,
+          );
+          if (!linkedRedirects || !page.status || ![301, 302, 303, 307, 308].includes(page.status)) break;
+          if (redirects >= 4 || typeof page.headers?.location !== "string")
+            throw new SourceReadError("incomplete", "The crawl policy redirect could not be verified.");
+          policyUrl = publicUrl(page.headers.location, current);
+          permitLinkedOrigin(policyUrl.href);
+        }
         const body = Buffer.from(page.body).toString("utf8");
         if (
           /html/i.test(page.contentType) &&
@@ -100,12 +120,7 @@ export function sourceCrawler(
     }
   }
   return {
-    permitLinkedOrigin(value: string) {
-      const url = publicUrl(value);
-      if (permitted.size >= 20 && !permitted.has(originKey(url)))
-        throw new SourceReadError("incomplete", "Recruitment discovery exceeded its origin budget.");
-      permitted.add(originKey(url));
-    },
+    permitLinkedOrigin,
     async read(
       value: string,
       request?: PublicSourceRequest,

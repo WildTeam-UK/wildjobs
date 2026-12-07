@@ -303,3 +303,46 @@ it("rejects submitter-only employer attribution and evidence ranges shared acros
     "overlaps another vacancy",
   );
 });
+
+it("preserves vacancies inside a search form and titles in mixed-content containers", () => {
+  const page = observeRecruitmentPage(
+    `<form method="post"><input name="keyword"><div>Nature's Storyteller<div><p>${description}</p></div></div><button>Search jobs</button></form>`,
+    "https://new.example.org/jobs",
+  );
+  expect(page.blocks.map((b) => b.text)).toContain("Nature's Storyteller");
+  expect(verifiedDiscoveryJobs(page, advert(page), "Nature Trust", new Date())).toHaveLength(1);
+  expect(page.blocks.map((b) => b.text).join(" ")).not.toContain("Search jobs");
+});
+
+it("verifies a redirected robots policy before reading the employer page", async () => {
+  const { sourceCrawler } = await import("../lib/source-crawl");
+  const calls: string[] = [];
+  const read: SourceTransport = async (url, _timeout, allow) => {
+    expect(allow(new URL(url))).toBe(true);
+    calls.push(url);
+    if (url === "https://employer.example.org/robots.txt")
+      return {
+        url,
+        body: Buffer.alloc(0),
+        contentType: "text/plain",
+        status: 302,
+        headers: { location: "https://policies.example.org/employer-robots.txt" },
+      };
+    return {
+      url,
+      body: Buffer.from(
+        url.includes("policies") ? "User-agent: *\nDisallow: /careers" : "This must not be read",
+      ),
+      contentType: "text/plain",
+    };
+  };
+  await expect(
+    sourceCrawler(["https://employer.example.org"], read, Date.now() + 10000, true).read(
+      "https://employer.example.org/careers",
+    ),
+  ).rejects.toThrow("robots.txt");
+  expect(calls).toEqual([
+    "https://employer.example.org/robots.txt",
+    "https://policies.example.org/employer-robots.txt",
+  ]);
+});
