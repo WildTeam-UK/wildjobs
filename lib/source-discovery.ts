@@ -132,6 +132,7 @@ export function verifiedDiscoveryJobs(
   plan: DiscoveryPlan,
   organisation: string,
   now: Date,
+  competingTitles = plan.jobs.map((job) => job.title),
 ) {
   const jobs: FeedCard[] = [];
   for (const proposed of plan.jobs) {
@@ -148,6 +149,15 @@ export function verifiedDiscoveryJobs(
         "incomplete",
         `The advert title or work evidence was absent from its selected source range: ${proposed.title}`,
       );
+    if (
+      competingTitles.some(
+        (title) => normal(title) !== normal(proposed.title) && normal(text).includes(normal(title)),
+      )
+    )
+      throw new SourceReadError(
+        "incomplete",
+        "The selected evidence overlaps another vacancy; its facts need a separate advert range.",
+      );
     const volunteer =
       proposed.engagement === "Volunteer" &&
       proposed.engagementEvidence.length >= 3 &&
@@ -162,6 +172,15 @@ export function verifiedDiscoveryJobs(
     const proposedOrg = evidenced(proposed.organisation, text);
     const org = proposedOrg && normal(text).includes(normal(proposedOrg)) ? proposedOrg : organisation;
     if (!org) throw new SourceReadError("incomplete", "The opportunity's employer could not be verified.");
+    const compact = (value: string) => normal(value).replace(/[^a-z0-9]/g, "");
+    if (
+      !normal(text + " " + page.title).includes(normal(org)) &&
+      !compact(new URL(page.url).hostname).includes(compact(org))
+    )
+      throw new SourceReadError(
+        "incomplete",
+        "The advert does not identify the proposed employer; submitter context alone is insufficient.",
+      );
     const closesAt = evidencedDate(proposed.closesAt, text);
     if (page.url.toLowerCase().split("?")[0].endsWith(".pdf") && !closesAt)
       throw new SourceReadError(
@@ -317,7 +336,21 @@ export async function discoverRecruitment(
       page.previousRecipe = state.recipes.find((r) => canonicalUrl(r.url) === canonicalUrl(page.url));
       const plan = await planner(page, target.purpose, config.organisation || input.name || "", deadline);
       const found: FeedCard[] = [];
+      const ownLinkJobs = new Set<DiscoveryPlan["jobs"][number]>();
       for (const proposed of plan.jobs) {
+        if (plan.kind !== "advert") {
+          const links = page.links.filter(
+            (link) =>
+              normal(link.label) === normal(proposed.title) &&
+              canonicalUrl(link.url) !== canonicalUrl(page.url),
+          );
+          if (links.length === 1) {
+            crawler.permitLinkedOrigin(links[0].url);
+            enqueue({ url: links[0].url, purpose: "job", render: false, clicks: 0, attempts: 0 });
+            ownLinkJobs.add(proposed);
+            continue;
+          }
+        }
         try {
           found.push(
             ...verifiedDiscoveryJobs(
@@ -325,6 +358,7 @@ export async function discoverRecruitment(
               { ...plan, jobs: [proposed] },
               config.organisation || input.name || "",
               new Date(state.cycleStartedAt),
+              plan.jobs.map((job) => job.title),
             ),
           );
         } catch (error) {
@@ -339,7 +373,7 @@ export async function discoverRecruitment(
           items.push(item);
           seenIds.add(item.feed_id);
         }
-      let followed = 0;
+      let followed = ownLinkJobs.size;
       for (const follow of plan.follow) {
         // An individual advert is already the opportunity. Optional PDFs,
         // application forms and related-role links must not turn it into a crawl.

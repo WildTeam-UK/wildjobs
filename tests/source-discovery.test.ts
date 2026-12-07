@@ -15,7 +15,7 @@ const plan = (values: Partial<DiscoveryPlan> = {}): DiscoveryPlan => ({
   ...values,
 });
 const description =
-  "You will tell conservation stories, work with field teams and communities, and create films that explain wildlife research and restoration. To apply, send a portfolio and application form.";
+  "You will tell conservation stories for Nature Trust, work with field teams and communities, and create films that explain wildlife research and restoration. To apply, send a portfolio and application form.";
 function advert(page: DiscoveryObservation, title = "Nature's Storyteller") {
   return plan({
     kind: "advert",
@@ -280,4 +280,26 @@ it("follows observed cross-host redirects only after checking the destination cr
     true,
   );
   await expect(blocked.read("https://employer.example.org/start")).rejects.toThrow("robots.txt");
+});
+
+it("rejects submitter-only employer attribution and evidence ranges shared across different vacancies", () => {
+  const page = observeRecruitmentPage(
+    `<main><h1>Nature's Storyteller</h1><p>${description.replace(" for Nature Trust", "")}</p></main>`,
+    "https://recruitment.example.org/role",
+  );
+  const unattributed = advert(page);
+  unattributed.jobs[0].advertEvidence = description.replace(" for Nature Trust", "");
+  expect(() => verifiedDiscoveryJobs(page, unattributed, "Unrelated Employer", new Date())).toThrow(
+    "submitter context",
+  );
+  const shared = observeRecruitmentPage(
+    `<main><h2>Nature's Storyteller</h2><p>${description}</p><h2>Wetland Ranger</h2><p>Survey habitats and manage reserve operations for Nature Trust.</p></main>`,
+    "https://recruitment.example.org/jobs",
+  );
+  const proposed = advert(shared);
+  proposed.kind = "listing";
+  proposed.jobs.push({ ...proposed.jobs[0], title: "Wetland Ranger" });
+  expect(() => verifiedDiscoveryJobs(shared, proposed, "Nature Trust", new Date())).toThrow(
+    "overlaps another vacancy",
+  );
 });
