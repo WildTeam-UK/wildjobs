@@ -21,6 +21,19 @@ export function observeRecruitmentPage(html: string, url: string): DiscoveryObse
   const document = sourceDocument(html);
   const linkDocument = sourceDocument(html);
   const title = plainText(document.querySelector("title")?.textContent || "");
+  const interactive =
+    /\{\{|\bng-(?:app|repeat)|\bdata-bind=/i.test(html) ||
+    [...document.querySelectorAll("input,button")].some((node) =>
+      /keyword|job.?search/i.test(
+        (node.getAttribute("name") || "") +
+          " " +
+          (node.getAttribute("id") || "") +
+          " " +
+          (node.textContent || "") +
+          " " +
+          (node.getAttribute("value") || ""),
+      ),
+    );
   const totals = [
     ...plainText(document.body.innerHTML).matchAll(
       /\b(\d{1,4})\s+(?:results|vacancies|opportunities|job openings|jobs)\b/gi,
@@ -97,6 +110,7 @@ export function observeRecruitmentPage(html: string, url: string): DiscoveryObse
     links,
     truncated: truncated || characters >= 59000 || blocks.length >= 500 || links.length >= 350,
     reportedCount: Math.max(0, ...totals),
+    interactive,
   };
 }
 const normal = (value: string) =>
@@ -116,10 +130,14 @@ function evidencedDate(value: { value: string; evidence: string }, text: string,
   // Undated archives must never get a fabricated current year or posting date.
   if (!raw || !/\b(?:19|20)\d{2}\b/.test(value.evidence)) return undefined;
   const date = new Date(raw);
-  const token = value.evidence.match(
-    /\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]+\s+\d{4}\b|\b[A-Za-z]+\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}\b/i,
-  )?.[0];
-  const observed = token ? advertClosingDate("Closing date: " + token) : null;
+  const tokens = [
+    ...value.evidence.matchAll(
+      /\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]+,?\s+\d{4}\b|\b[A-Za-z]+\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}\b/gi,
+    ),
+  ];
+  const observed =
+    advertClosingDate(value.evidence.replace(/([A-Za-z]),\s+(\d{4})/g, "$1 $2")) ||
+    (tokens.length === 1 ? advertClosingDate("Closing date: " + tokens[0][0].replace(/,/g, "")) : null);
   if (
     !Number.isFinite(date.valueOf()) ||
     !observed ||
@@ -286,6 +304,7 @@ export async function discoverRecruitment(
         verified: false,
         phase: "discovering",
         expectedCount: 0,
+        excludedUrls: [],
       };
   const crawler = sourceCrawler(
     [new URL(root).origin, ...config.allowedOrigins],
@@ -348,16 +367,41 @@ export async function discoverRecruitment(
       }
       const page = observeRecruitmentPage(html, url);
       if (target.purpose === "job" && closedAdvert.test(page.blocks.map((b) => b.text).join(" "))) {
+        state.excludedUrls = [...new Set([...state.excludedUrls, canonicalUrl(target.url)])];
         visited.add(key(target));
         continue;
       }
       page.previousRecipe = state.recipes.find((r) => canonicalUrl(r.url) === canonicalUrl(page.url));
       const plan = await planner(page, target.purpose, config.organisation || input.name || "", deadline);
+      if (
+        plan.kind === "non_job" &&
+        target.purpose === "job" &&
+        plan.evidence &&
+        normal(page.blocks.map((b) => b.text).join(" ")).includes(normal(plan.evidence))
+      ) {
+        state.excludedUrls = [...new Set([...state.excludedUrls, canonicalUrl(target.url)])];
+        visited.add(key(target));
+        continue;
+      }
+      // Empty-state templates can exist before a public search is run. They
+      // cannot establish that a JavaScript search board has no vacancies.
+      if (plan.kind === "empty" && !target.render && page.interactive) {
+        enqueue({ ...target, url, render: true, attempts: 0 });
+        state.verified = true;
+        visited.add(key(target));
+        continue;
+      }
       if (plan.kind === "listing" && page.reportedCount)
         state.expectedCount = Math.max(state.expectedCount, page.reportedCount);
       const found: FeedCard[] = [];
+      const numericJobLinks = page.links.filter((link) =>
+        /(?:\/(?:jobs?|vacancies|positions?|requisitions?)\/(?:details\/)?\d+(?:\/|$)|[?&](?:jobid|vacancyid|requisitionid)=\d+)/i.test(
+          new URL(link.url).pathname + new URL(link.url).search,
+        ),
+      );
       const ownLinkJobs = new Set<DiscoveryPlan["jobs"][number]>();
       for (const proposed of plan.jobs) {
+        if (plan.kind !== "advert" && numericJobLinks.length) continue;
         if (plan.kind !== "advert") {
           const title = normal(proposed.title);
           const links = page.links.filter((link) => {
@@ -398,6 +442,16 @@ export async function discoverRecruitment(
           seenIds.add(item.feed_id);
         }
       let followed = ownLinkJobs.size;
+      if (plan.kind === "listing" || plan.kind === "empty") {
+        // Stable numeric vacancy links are source evidence even when a template
+        // labels every link "More info" instead of repeating the role title.
+        for (const link of numericJobLinks) {
+          const u = publicUrl(link.url);
+          crawler.permitLinkedOrigin(u.href);
+          enqueue({ url: u.href, purpose: "job", render: false, clicks: 0, attempts: 0 });
+          followed++;
+        }
+      }
       for (const follow of plan.follow) {
         // An individual advert is already the opportunity. Optional PDFs,
         // application forms and related-role links must not turn it into a crawl.
@@ -429,7 +483,7 @@ export async function discoverRecruitment(
           );
         enqueue({ ...target, url: target.url, clicks: target.clicks + 1, render: true, attempts: 0 });
       }
-      if (plan.kind === "empty") {
+      if (plan.kind === "empty" && !followed && !found.length) {
         if (
           !plan.evidence ||
           !normal(page.blocks.map((b) => b.text).join(" ")).includes(normal(plan.evidence))
@@ -518,7 +572,11 @@ export async function discoverRecruitment(
   }
   state.visited = [...visited];
   state.seenIds = [...seenIds];
-  if (!state.queue.length && !state.issues.length && state.expectedCount > seenIds.size)
+  if (
+    !state.queue.length &&
+    !state.issues.length &&
+    state.expectedCount > seenIds.size + state.excludedUrls.length
+  )
     state.issues.push({
       url: root,
       reason: `The recruitment page reports ${state.expectedCount} opportunities but only ${seenIds.size} could be verified. Previous listings are preserved until the remaining results can be checked.`,
