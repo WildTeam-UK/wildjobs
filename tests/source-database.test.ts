@@ -20,6 +20,7 @@ beforeAll(async () => {
   await db.exec(await migration("20261110095239_career_page_sources"));
   await db.exec(await migration("20261110132906_job_attributes_and_automation"));
   await db.exec(await migration("20261201123713_public_url_submissions"));
+  await db.exec(await migration("20261207103250_automatically_accept_checked_submissions"));
   // Baseline grants normally follow the directory tables in the original full migration.
   await db.exec(
     "grant all on public.directory_jobs,public.directory_organisations,public.directory_settings,public.directory_runs,public.directory_saved_jobs to service_role;grant usage,select on all sequences in schema public to service_role;",
@@ -41,6 +42,71 @@ async function receive(
   );
   return result.rows[0].id;
 }
+async function checkedSubmission(name: string) {
+  const id = await receive(`https://${name}.example.org/jobs`, `${name}@example.org`, false, "d".repeat(64));
+  const claim = (
+    await db.query<{ s: { lease_token: string } }>("select public.claim_job_url_submission($1) s", [id])
+  ).rows[0].s;
+  const checkedAt = new Date().toISOString();
+  const source = (
+    await db.query<{ id: number }>("select public.attach_job_url_submission($1,$2,$3,$4) id", [
+      id,
+      claim.lease_token,
+      JSON.stringify({ complete: true, count: 1, checkedAt }),
+      JSON.stringify({ kind: "auto", intervalHours: 12 }),
+    ])
+  ).rows[0].id;
+  return { id, source, checkedAt };
+}
+it("automatically accepts only the same freshly checked source revision and keeps the RPC private", async () => {
+  const { id, source, checkedAt } = await checkedSubmission("automatic-source");
+  const accept = (revision: number, checked = checkedAt) =>
+    db.query<{ accepted: boolean }>(
+      "select public.accept_checked_job_submission($1,$2,$3,$4,true) accepted",
+      [id, source, revision, checked],
+    );
+  expect((await accept(2)).rows[0].accepted).toBe(false);
+  expect((await accept(1, "stale-check")).rows[0].accepted).toBe(false);
+  expect((await accept(1)).rows[0].accepted).toBe(true);
+  expect(
+    (
+      await db.query(
+        "select s.status,d.enabled,d.configuration_revision from public.job_url_submissions s join public.directory_sources d on d.id=s.source_id where s.id=$1",
+        [id],
+      )
+    ).rows[0],
+  ).toEqual({ status: "approved", enabled: true, configuration_revision: 2 });
+  expect(
+    (
+      await db.query(
+        "select has_function_privilege('anon','public.accept_checked_job_submission(bigint,bigint,integer,text,boolean)','EXECUTE') anon,has_function_privilege('authenticated','public.accept_checked_job_submission(bigint,bigint,integer,text,boolean)','EXECUTE') authenticated",
+      )
+    ).rows[0],
+  ).toEqual({ anon: false, authenticated: false });
+});
+it("never automatically resumes a staff-paused or previously unapproved existing source", async () => {
+  const { id, source, checkedAt } = await checkedSubmission("paused-submission");
+  expect(
+    (
+      await db.query<{ accepted: boolean }>(
+        "select public.accept_checked_job_submission($1,$2,1,$3,false) accepted",
+        [id, source, checkedAt],
+      )
+    ).rows[0].accepted,
+  ).toBe(false);
+  await db.query("select public.change_directory_source($1,'pause')", [source]);
+  expect(
+    (
+      await db.query<{ accepted: boolean }>(
+        "select public.accept_checked_job_submission($1,$2,2,$3,true) accepted",
+        [id, source, checkedAt],
+      )
+    ).rows[0].accepted,
+  ).toBe(false);
+  expect(
+    (await db.query("select enabled from public.directory_sources where id=$1", [source])).rows[0],
+  ).toEqual({ enabled: false });
+});
 it("keeps public intake, review, subscription data and worker claims private", async () => {
   const result = await db.query(
     "select relrowsecurity rls,has_table_privilege('anon','public.job_url_submissions','SELECT') readable,has_table_privilege('authenticated','public.job_url_submissions','INSERT') writable,has_function_privilege('anon','public.receive_job_url_submission(text,text,text,text,text,boolean)','EXECUTE') callable from pg_class where oid='public.job_url_submissions'::regclass",

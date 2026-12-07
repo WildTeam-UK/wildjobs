@@ -51,6 +51,16 @@ export type DatabaseWithSubmissions = Omit<DatabaseWithSources, "public"> & {
         Args: { p_id: number; p_token: string; p_preview: Json; p_configuration: Json; p_source_id?: number };
         Returns: number;
       };
+      accept_checked_job_submission: {
+        Args: {
+          p_id: number;
+          p_source_id: number;
+          p_revision: number;
+          p_checked_at: string;
+          p_new_source: boolean;
+        };
+        Returns: boolean;
+      };
       review_job_url_submission: {
         Args: { p_id: number; p_action: string; p_actor: string; p_reviewed?: boolean };
         Returns: number;

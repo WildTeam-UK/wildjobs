@@ -1,4 +1,5 @@
 import { readRecruitmentAdapter, talentPool } from "./source-adapters";
+import { readSubmittedRecruitment } from "./source-submitted-recruitment";
 import { XMLParser } from "fast-xml-parser";
 import { parseSourceFeed, type FeedCard } from "./directory-sources";
 import { publicUrl, canonicalUrl } from "./directory-url";
@@ -27,7 +28,7 @@ const record = (v: unknown): RecordValue =>
 const list = (v: unknown): unknown[] => (v === undefined || v === null ? [] : Array.isArray(v) ? v : [v]);
 const value = (v: unknown): string => (typeof v === "string" || typeof v === "number" ? String(v) : "");
 const sourceHosts =
-  /(?:smartrecruiters\.com|teamtailor\.com|icims\.com|jobs\.lever\.co|ats\.rippling\.com|simplify\.hr|catsone\.com|myworkdayjobs\.com|occupop-careers\.com|elmotalent\.com\.au|employmenthero\.com|applynow\.net\.au|webitrent\.com|ultipro\.com|jobvite\.com|paylocity\.com|saashr\.com|peoplestreme\.net|pinpointhq\.com|livevacancies\.co\.uk|webrecruit\.co|webrecruitjobs\.com|hireroadrecruit\.com|postingpanda\.uk|brassring\.com)$/;
+  /(?:smartrecruiters\.com|teamtailor\.com|icims\.com|jobs\.lever\.co|ats\.rippling\.com|simplify\.hr|catsone\.com|myworkdayjobs\.com|occupop-careers\.com|jobtrain\.co\.uk|recruitment\.cezannehr\.com|elmotalent\.com\.au|employmenthero\.com|applynow\.net\.au|webitrent\.com|ultipro\.com|jobvite\.com|paylocity\.com|saashr\.com|peoplestreme\.net|pinpointhq\.com|livevacancies\.co\.uk|webrecruit\.co|webrecruitjobs\.com|hireroadrecruit\.com|postingpanda\.uk|brassring\.com)$/;
 
 export async function readSource(
   input: SourceInput,
@@ -85,6 +86,14 @@ export async function readSource(
   let kind: string = config.kind;
   let endpoint = url;
   const origins = [start.origin, ...config.allowedOrigins];
+  // Occupop's public application links moved to Cezanne. Read the documented
+  // destination directly so its own robots policy is checked before any request.
+  if (start.hostname === "api.occupop.com" && /^\/job\/application\/[\w-]+\/?$/.test(start.pathname)) {
+    endpoint = new URL(start.pathname + start.search, "https://recruitment.cezannehr.com").toString();
+    origins.push("https://recruitment.cezannehr.com");
+  }
+  if (start.hostname === "recruitment.cezannehr.com" || start.hostname === "api.occupop.com")
+    origins.push("https://gateway.server.occupop.com");
   if (config.kind === "smartrecruiters" || start.hostname === "careers.smartrecruiters.com") {
     const company = start.pathname.split("/").filter(Boolean)[0];
     if (!company || !/^[\w-]+$/.test(company))
@@ -184,6 +193,13 @@ export async function readSource(
     throw new SourceReadError("incomplete", "This Workday board exceeds the import budget.");
   }
   let first = await read(endpoint);
+  const submitted = await readSubmittedRecruitment({
+    first,
+    read,
+    organisation: config.organisation,
+    now: options.now,
+  });
+  if (submitted) return finish(submitted.items, submitted.kind, submitted.url, pages);
   const adapter = await readRecruitmentAdapter({
     first,
     read,
@@ -363,6 +379,20 @@ export async function readSource(
     );
 
   const document = sourceDocument(first.text);
+  if (config.kind === "auto" && !config.listingSelector && !config.jobLinkSelector) {
+    const objects = jobObjects(first.text);
+    const posting = advertPosting(first.text, first.url, config.organisation, config.descriptionSelector);
+    // A detail page is already the advert. Do not follow its Apply/login links
+    // as though it were a vacancy board. Listing JSON-LD still paginates below.
+    const samePage =
+      objects.length === 1 &&
+      (() => {
+        const target = publicUrl(String(objects[0].url || first.url), first.url);
+        return canonicalUrl(target.toString()) === canonicalUrl(first.url);
+      })();
+    if (posting && (!objects.length || samePage) && !document.querySelector('a[rel="next"],link[rel="next"]'))
+      return finish([postingCard({ ...posting, url: first.url }, options.now)], "job", first.url, pages);
+  }
   if (config.kind === "auto") {
     const feed = [...document.querySelectorAll('link[rel="alternate"]')].find(
       (link) =>

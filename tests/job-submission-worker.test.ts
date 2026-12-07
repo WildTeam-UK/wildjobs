@@ -50,13 +50,17 @@ const preview = {
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.rpc.mockImplementation(async (name: string) =>
-    name === "claim_job_url_submission" ? { data: submission, error: null } : { data: 2, error: null },
+    name === "claim_job_url_submission"
+      ? { data: submission, error: null }
+      : name === "accept_checked_job_submission"
+        ? { data: true, error: null }
+        : { data: 2, error: null },
   );
   mocks.sources.mockResolvedValue({ data: [], error: null });
 });
-it("attaches a complete empty recruitment page for approval without enabling imports", async () => {
+it("hands a complete public recruitment page to the existing job pipeline automatically", async () => {
   mocks.read.mockResolvedValue({ preview, items: [] });
-  expect(await checkNextJobSubmission()).toEqual({ checked: 1 });
+  expect(await checkNextJobSubmission()).toEqual({ checked: 1, accepted: 1 });
   expect(mocks.read).toHaveBeenCalledWith(
     expect.objectContaining({ url: submission.url, config: expect.objectContaining({ kind: "auto" }) }),
   );
@@ -65,6 +69,36 @@ it("attaches a complete empty recruitment page for approval without enabling imp
     expect.objectContaining({ p_id: 1, p_token: "check-lease", p_preview: preview }),
   );
   expect(mocks.rpc.mock.calls.some(([name]) => name === "change_directory_source")).toBe(false);
+  expect(mocks.rpc).toHaveBeenCalledWith("accept_checked_job_submission", {
+    p_id: 1,
+    p_source_id: 2,
+    p_revision: 1,
+    p_checked_at: preview.checkedAt,
+    p_new_source: true,
+  });
+});
+it("retains a source handoff for attention when its revision or staff pause prevents acceptance", async () => {
+  mocks.read.mockResolvedValue({ preview, items: [] });
+  mocks.rpc.mockImplementation(async (name: string) =>
+    name === "claim_job_url_submission"
+      ? { data: submission }
+      : name === "accept_checked_job_submission"
+        ? { data: false }
+        : { data: 2 },
+  );
+  expect(await checkNextJobSubmission()).toEqual({ checked: 1, held: 1 });
+  expect(mocks.eq).toHaveBeenCalledWith("status", "ready");
+  expect(mocks.update).toHaveBeenCalledWith(
+    expect.objectContaining({ issue: expect.stringContaining("paused") }),
+  );
+});
+it("does not accept a lost attachment lease", async () => {
+  mocks.read.mockResolvedValue({ preview, items: [] });
+  mocks.rpc.mockImplementation(async (name: string) =>
+    name === "claim_job_url_submission" ? { data: submission } : { data: null },
+  );
+  expect(await checkNextJobSubmission()).toMatchObject({ held: 1 });
+  expect(mocks.rpc.mock.calls.some(([name]) => name === "accept_checked_job_submission")).toBe(false);
 });
 it("holds unsupported or inaccessible URLs for review against their current lease", async () => {
   mocks.read.mockRejectedValue(new Error("No complete vacancy list could be read."));

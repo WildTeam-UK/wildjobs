@@ -15,9 +15,9 @@ export const metadata = pageMetadata({
 const labels = {
   received: "Awaiting check",
   checking: "Checking source",
-  ready: "Ready for source approval",
+  ready: "Source handoff needs attention",
   needs_review: "Needs attention",
-  approved: "Source approved",
+  approved: "Accepted into job pipeline",
   declined: "Not accepted",
 };
 export default async function Submissions({
@@ -51,8 +51,8 @@ export default async function Submissions({
           <h1>URL submissions</h1>
         </div>
         <p>
-          Check public links, review their source conditions, then send accepted sources into the existing job
-          pipeline.
+          Readable public adverts, recruitment pages and feeds enter the job pipeline automatically. Review
+          links here when access, parsing or a source change needs attention.
         </p>
       </header>
       <section className="staff-section shell">
@@ -100,7 +100,7 @@ export default async function Submissions({
                 </p>
                 <p>
                   <strong>{labels[submission.status]}</strong> · Submitted {when(submission.created_at)}
-                  {overdue ? " · Over 72 hours — follow up" : ` · ${hours} hours ago`}
+                  {overdue ? " · Over 72 hours: follow up" : ` · ${hours} hours ago`}
                 </p>
                 <p>
                   Contact:{" "}

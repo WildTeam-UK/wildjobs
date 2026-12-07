@@ -5,6 +5,7 @@ import { request as httpRequest } from "node:http";
 import type { LookupFunction } from "node:net";
 import { gunzipSync, inflateSync, brotliDecompressSync } from "node:zlib";
 import { isPublicAddress, publicUrl } from "./directory-url";
+import { occupopMissingPolicy } from "./source-provider-policy";
 
 export type PublicSourceRequest =
   | { method: "POST"; body: string }
@@ -71,7 +72,9 @@ async function fetchPublicResource(
             resolve({ status, location: res.headers.location, body: Buffer.alloc(0), contentType: "" });
             return;
           }
-          if (status < 200 || status >= 300) {
+          const policyProbe =
+            !!allow && url.href === "https://gateway.server.occupop.com/robots.txt" && status === 400;
+          if ((status < 200 || status >= 300) && !policyProbe) {
             res.resume();
             reject(new Error(`Source HTTP ${status}`));
             return;
@@ -94,7 +97,19 @@ async function fetchPublicResource(
               if (res.headers["content-encoding"] === "gzip") body = gunzipSync(body, opts);
               if (res.headers["content-encoding"] === "deflate") body = inflateSync(body, opts);
               if (res.headers["content-encoding"] === "br") body = brotliDecompressSync(body, opts);
-              resolve({ status, body, contentType: String(res.headers["content-type"] ?? "") });
+              const contentType = String(res.headers["content-type"] ?? "");
+              if (policyProbe) {
+                if (!occupopMissingPolicy(url, status, contentType, body.toString("utf8"))) {
+                  reject(new Error(`Source HTTP ${status}`));
+                  return;
+                }
+                // Permit only the public endpoint needed by this connector.
+                resolve({
+                  status: 200,
+                  body: Buffer.from("User-agent: *\nAllow: /graphql\nDisallow: /"),
+                  contentType: "text/plain",
+                });
+              } else resolve({ status, body, contentType });
             } catch (error) {
               reject(error);
             }
