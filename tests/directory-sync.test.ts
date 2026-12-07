@@ -349,7 +349,7 @@ it("finishes a crawl-delayed import and leaves enrichment pending for the next h
     }
     mocks.client.mockReturnValue({ rpc, from });
     mocks.read.mockImplementation(async (url: string) => {
-      elapsed = 61000;
+      elapsed = 150000;
       return {
         url,
         text: "<rss><channel><title>Jobs</title><item><guid>91</guid><title>Ranger</title><link>https://trust.example.org/jobs/91</link><description>Care for wildlife.</description></item></channel></rss>",
@@ -365,6 +365,115 @@ it("finishes a crawl-delayed import and leaves enrichment pending for the next h
     expect(mocks.ai).not.toHaveBeenCalled();
     expect(rpc).not.toHaveBeenCalledWith("apply_directory_job", expect.anything());
     expect(rpc).toHaveBeenCalledWith("finish_directory_run", expect.objectContaining({ p_run_id: 91 }));
+  } finally {
+    clock.mockRestore();
+  }
+});
+
+it("publishes a small verified batch after a long resumable crawl instead of starving enrichment", async () => {
+  const clock = vi.spyOn(Date, "now");
+  let elapsed = 0;
+  clock.mockImplementation(() => elapsed);
+  try {
+    const pending = Array.from({ length: 6 }, (_, index) => ({
+      id: index + 1,
+      feed_hash: "new",
+      processed_hash: null,
+      attributes_version: 0,
+      title: "Ranger",
+      organisation_name: "Nature Trust",
+      source_url: `https://trust.example.org/job/${index + 1}`,
+      feed_text: "Restore wetland habitats and coordinate conservation volunteers.",
+      source_content_kind: "advert",
+      location_text: "Exeter",
+      country_code: "GB",
+      salary_text: "Not stated",
+      hours_type: "Not specified",
+      contract_type: "Not specified",
+      workplace: "Not specified",
+    }));
+    const source = {
+      id: 1,
+      name: "Nature Trust",
+      feed_url: "https://trust.example.org/feed",
+      configuration_revision: 1,
+    };
+    const rpc = vi.fn(
+      async (name: string, args?: { p_job_id?: number; p_fields?: Record<string, unknown> }) => ({
+        data:
+          name === "claim_directory_run"
+            ? true
+            : name === "import_directory_source"
+              ? { seen: 1, changed: 1 }
+              : name === "directory_pending_source_jobs"
+                ? pending
+                : name === "apply_directory_job"
+                  ? { ...pending.find((j) => j.id === args?.p_job_id), ...args?.p_fields }
+                  : null,
+        error: null,
+      }),
+    );
+    function from(table: string) {
+      const query = {
+        select: () => query,
+        eq: () => query,
+        is: () => query,
+        lte: () => query,
+        order: () => query,
+        limit: () => query,
+        insert: () => query,
+        update: () => query,
+        single: async () => ({ data: { id: 1 }, error: null }),
+        // oxlint-disable-next-line unicorn/no-thenable -- Models the Supabase query builder.
+        then: (resolve: (v: unknown) => unknown) =>
+          Promise.resolve({
+            data:
+              table === "directory_sources"
+                ? [source]
+                : table === "directory_organisations"
+                  ? [{ name: "Nature Trust", website_url: "https://trust.example.org", logo_url: null }]
+                  : [],
+            error: null,
+          }).then(resolve),
+      };
+      return query;
+    }
+    mocks.client.mockReturnValue({ rpc, from });
+    mocks.read.mockImplementation(async (url: string) => {
+      elapsed = 90000;
+      return {
+        url,
+        text:
+          url === source.feed_url
+            ? "<rss><channel><item><guid>1</guid><title>Ranger</title><link>https://trust.example.org/job/1</link><description>Restore wetlands.</description><company>Nature Trust</company></item></channel></rss>"
+            : "<main>Public application page.</main>",
+      };
+    });
+    mocks.logo.mockResolvedValue(null);
+    mocks.ai.mockImplementation(function () {
+      return {
+        responses: {
+          parse: vi.fn().mockResolvedValue({
+            output_parsed: {
+              jobs: pending.slice(0, 4).map((j) => ({
+                id: j.id,
+                summary: "Restore wetland habitats and coordinate conservation volunteers.",
+                sector_slugs: [],
+                course_slugs: [],
+                organisation_website: null,
+              })),
+            },
+            usage: { input_tokens: 10, output_tokens: 10 },
+          }),
+        },
+      };
+    });
+    expect(await syncDirectory()).toMatchObject({ status: "complete", ai_completed: 4 });
+    expect(
+      rpc.mock.calls.filter(
+        ([name, args]) => name === "apply_directory_job" && (args as { p_ai?: boolean })?.p_ai,
+      ),
+    ).toHaveLength(4);
   } finally {
     clock.mockRestore();
   }

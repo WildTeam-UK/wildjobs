@@ -13,6 +13,18 @@ export type PublicSourceRequest = (
   | { method: "OPTIONS"; companyId?: never; body?: never; contentType?: never }
 ) & { browser?: boolean; publicHeaders?: Record<string, string> };
 type ResourceHeaders = Record<string, string | string[]>;
+export function publicBrowserHeaders(headers: Record<string, string>) {
+  return Object.fromEntries(
+    Object.entries(headers).filter(
+      ([name, value]) =>
+        value.length <= 12000 &&
+        /^(?:cookie|origin|referer|accept|accept-language|access-control-request-method|access-control-request-headers|requestverificationtoken|x-[a-z0-9-]+)$/i.test(
+          name,
+        ) &&
+        !/^x-(?:forwarded|real-ip|original-url|rewrite-url|vercel-)/i.test(name),
+    ),
+  );
+}
 
 async function fetchPublicResource(
   value: string,
@@ -69,16 +81,7 @@ async function fetchPublicResource(
             : {}),
           Accept:
             "application/json, application/rss+xml, application/atom+xml, application/xml, text/xml, text/html;q=0.9",
-          ...(browser
-            ? Object.fromEntries(
-                Object.entries(sourceRequest.publicHeaders || {}).filter(
-                  ([name, value]) =>
-                    /^(?:cookie|origin|referer|accept|access-control-request-method|access-control-request-headers|x-requested-with|requestverificationtoken|x-xsrf-token|x-csrf-token)$/i.test(
-                      name,
-                    ) && value.length <= 12000,
-                ),
-              )
-            : {}),
+          ...(browser ? publicBrowserHeaders(sourceRequest.publicHeaders || {}) : {}),
           ...(sourceRequest?.method === "POST"
             ? {
                 "Content-Type": sourceRequest.contentType || "application/json",

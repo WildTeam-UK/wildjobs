@@ -14,7 +14,7 @@ import {
   type DiscoveryPlan,
 } from "./source-discovery-types";
 import type { SourceRenderer } from "./source-render";
-import type { FeedCard } from "./directory-sources";
+import { parseSourceFeed, type FeedCard } from "./directory-sources";
 import { advertClosingDate } from "./directory-lifecycle";
 
 export function observeRecruitmentPage(html: string, url: string): DiscoveryObservation {
@@ -36,7 +36,7 @@ export function observeRecruitmentPage(html: string, url: string): DiscoveryObse
     );
   const totals = [
     ...plainText(document.body.innerHTML).matchAll(
-      /\b(\d{1,4})\s+(?:results|vacancies|opportunities|job openings|jobs)\b/gi,
+      /\b(\d{1,4})\s+(?:(?:matching )?(?:records|results)|vacancies|opportunities|job openings|jobs)\b/gi,
     ),
   ]
     .map((match) => Number(match[1]))
@@ -120,6 +120,8 @@ const normal = (value: string) =>
     .replace(/[“”]/g, '"')
     .replace(/[\u2010-\u2015]/g, "-")
     .toLowerCase();
+const speculativeTitle =
+  /register(?: your)? interest|sign up for (?:job|email) alerts|talent pool|expression of interest|speculative application/i;
 function evidenced(value: { value: string; evidence: string }, text: string) {
   return value.value && value.evidence.length >= 3 && normal(text).includes(normal(value.evidence))
     ? value.value
@@ -167,6 +169,11 @@ export function verifiedDiscoveryJobs(
 ) {
   const jobs: FeedCard[] = [];
   for (const proposed of plan.jobs) {
+    if (speculativeTitle.test(proposed.title))
+      throw new SourceReadError(
+        "unsupported",
+        "A speculative interest register or job alert is not a current vacancy.",
+      );
     const blocks = page.blocks.filter((b) => b.id >= proposed.startBlock && b.id <= proposed.endBlock);
     const text = blocks.map((b) => b.text).join("\n");
     if (
@@ -305,6 +312,7 @@ export async function discoverRecruitment(
         phase: "discovering",
         expectedCount: 0,
         excludedUrls: [],
+        seenUrls: [],
       };
   const crawler = sourceCrawler(
     [new URL(root).origin, ...config.allowedOrigins],
@@ -319,6 +327,7 @@ export async function discoverRecruitment(
     renderWarnings: string[] = [],
     visited = new Set(state.visited),
     seenIds = new Set(state.seenIds);
+  const seenUrls = new Set(state.seenUrls);
   const key = (t: DiscoveryTarget) => canonicalUrl(t.url) + `|${t.render ? "render" : "html"}|${t.clicks}`;
   let pages = 0;
   const enqueue = (t: DiscoveryTarget) => {
@@ -349,6 +358,32 @@ export async function discoverRecruitment(
         const page = await crawler.read(target.url);
         url = page.url;
         html = page.text;
+        if (/^\s*(?:<\?xml[^>]*>\s*)?<(?:rss|feed)\b/i.test(html)) {
+          const feed = parseSourceFeed(html, url, new Date(state.cycleStartedAt));
+          if (feed.items.length > 1500)
+            throw new SourceReadError(
+              "incomplete",
+              "The linked feed exceeds the bounded vacancy budget. Its previous jobs are preserved.",
+            );
+          for (const item of feed.items) {
+            item.source_content_kind = "feed";
+            seenUrls.add(canonicalUrl(item.source_url));
+            if (!seenIds.has(item.feed_id)) {
+              items.push(item);
+              seenIds.add(item.feed_id);
+            }
+          }
+          state.verified = true;
+          visited.add(key(target));
+          // A linked feed is an additional source of adverts, not evidence that
+          // its bounded recent-items window covers the whole recruitment board.
+          if (canonicalUrl(target.url) === canonicalUrl(root))
+            state.recipes = [
+              ...state.recipes.filter((r) => r.url !== url),
+              { url, render: false, kind: "listing" as const, jobLinkSelector: "", nextSelector: "" },
+            ].slice(-20);
+          continue;
+        }
         if (/application\/pdf/i.test(page.contentType)) {
           const { getDocumentProxy, extractText } = await import("unpdf");
           const pdf = await getDocumentProxy(new Uint8Array(page.body), { maxImageSize: 16777216 });
@@ -373,6 +408,23 @@ export async function discoverRecruitment(
       }
       page.previousRecipe = state.recipes.find((r) => canonicalUrl(r.url) === canonicalUrl(page.url));
       const plan = await planner(page, target.purpose, config.organisation || input.name || "", deadline);
+      if (
+        plan.jobs.length &&
+        plan.jobs.every(
+          (job) =>
+            speculativeTitle.test(job.title) &&
+            normal(page.blocks.map((b) => b.text).join(" ")).includes(normal(job.title)),
+        )
+      ) {
+        if (target.purpose !== "job")
+          throw new SourceReadError(
+            "unsupported",
+            "This page collects interest in future roles rather than advertising a current vacancy.",
+          );
+        state.excludedUrls = [...new Set([...state.excludedUrls, canonicalUrl(target.url)])];
+        visited.add(key(target));
+        continue;
+      }
       if (
         plan.kind === "non_job" &&
         target.purpose === "job" &&
@@ -436,11 +488,13 @@ export async function discoverRecruitment(
           });
         }
       }
-      for (const item of found)
+      for (const item of found) {
+        seenUrls.add(canonicalUrl(item.source_url));
         if (!seenIds.has(item.feed_id)) {
           items.push(item);
           seenIds.add(item.feed_id);
         }
+      }
       let followed = ownLinkJobs.size;
       if (plan.kind === "listing" || plan.kind === "empty") {
         // Stable numeric vacancy links are source evidence even when a template
@@ -476,7 +530,7 @@ export async function discoverRecruitment(
             (resourceErrors.length ? " " + resourceErrors.join("; ").slice(0, 350) : ""),
         );
       if (more) {
-        if (target.clicks >= 30)
+        if (target.clicks >= 100)
           throw new SourceReadError(
             "incomplete",
             "The recruitment pagination exceeded its bounded click budget.",
@@ -571,11 +625,21 @@ export async function discoverRecruitment(
     }
   }
   state.visited = [...visited];
+  if (state.issues.length > 50)
+    state.issues = [
+      ...state.issues.slice(0, 49),
+      {
+        url: root,
+        reason:
+          "Further recruitment issues exceeded the diagnostic limit. Previous jobs remain preserved while this source needs review.",
+      },
+    ];
   state.seenIds = [...seenIds];
+  state.seenUrls = [...seenUrls];
   if (
     !state.queue.length &&
     !state.issues.length &&
-    state.expectedCount > seenIds.size + state.excludedUrls.length
+    state.expectedCount > seenUrls.size + state.excludedUrls.length
   )
     state.issues.push({
       url: root,

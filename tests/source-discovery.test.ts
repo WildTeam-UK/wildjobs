@@ -462,3 +462,38 @@ it("uses the labelled deadline when a quote also includes its posting date", () 
     "2026-12-14T23:59:59.999Z",
   );
 });
+
+it("rejects a speculative trustee interest register even when the model proposes it as an advert", () => {
+  const title = "Trustee roles - Register your interest";
+  const page = observeRecruitmentPage(
+    `<main><h1>${title}</h1><p>${description}</p><p>We will contact you when trustee roles become available.</p></main>`,
+    "https://trust.example.org/job/43",
+  );
+  expect(() => verifiedDiscoveryJobs(page, advert(page, title), "Nature Trust", new Date())).toThrow(
+    "not a current vacancy",
+  );
+});
+
+it("reads a discovered RSS feed through the existing feed parser without model interpretation", async () => {
+  const root = "https://brand.example.org/careers",
+    feed = "https://feeds.example.org/jobs.xml";
+  const pages = {
+    [root]: `<main><a href="${feed}">RSS jobs feed</a></main>`,
+    [feed]:
+      '<?xml version="1.0"?><rss><channel><title>Careers feed</title><item><guid>vacancy-42</guid><title>Wetland Ranger</title><link>https://brand.example.org/job/42</link><description>Restore wetland habitats and coordinate conservation volunteers.</description><company>Nature Trust</company></item></channel></rss>',
+  };
+  const planner = vi.fn(async () => plan({ kind: "hub", follow: [{ linkId: 0, purpose: "page" }] }));
+  const result = await discoverRecruitment(
+    { url: root, name: "Nature Trust" },
+    { transport: transport(pages), planner },
+  );
+  expect(planner).toHaveBeenCalledOnce();
+  expect(result.items[0]).toMatchObject({
+    title: "Wetland Ranger",
+    organisation_name: "Nature Trust",
+    source_content_kind: "feed",
+    source_url: "https://brand.example.org/job/42",
+  });
+  expect(result.preview.complete).toBe(true);
+  expect(result.preview.adaptive?.seenUrls).toEqual(["https://brand.example.org/job/42"]);
+});

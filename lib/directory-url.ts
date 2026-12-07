@@ -3,7 +3,7 @@ import { isIP } from "node:net";
 export function isPublicAddress(address: string): boolean {
   const value = address.toLowerCase().replace(/^\[|\]$/g, "");
   if (isIP(value) === 4) {
-    const [a, b] = value.split(".").map(Number);
+    const [a, b, c] = value.split(".").map(Number);
     return !(
       a === 0 ||
       a === 10 ||
@@ -11,9 +11,12 @@ export function isPublicAddress(address: string): boolean {
       a >= 224 ||
       (a === 169 && b === 254) ||
       (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && (b === 168 || b === 0)) ||
+      // The protocol/documentation ranges are /24, not all of 192.0.0.0/16.
+      // Public CDN ranges such as 192.0.77.0/24 must remain reachable.
+      (a === 192 && (b === 168 || (b === 0 && (c === 0 || c === 2)) || (b === 88 && c === 99))) ||
       (a === 100 && b >= 64 && b <= 127) ||
-      (a === 198 && (b === 18 || b === 19))
+      (a === 198 && (b === 18 || b === 19 || (b === 51 && c === 100))) ||
+      (a === 203 && b === 0 && c === 113)
     );
   }
   // Only global unicast, excluding mapped/transition and IETF special-use space.
