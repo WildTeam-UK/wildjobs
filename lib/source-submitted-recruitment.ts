@@ -219,7 +219,12 @@ export async function readSubmittedRecruitment({
             ...posting,
             id: first.url + "|" + title,
             closesAt: posting.closesAt || inlineDeadline(posting.description, now || new Date()),
-            location: /\bRemote\b/.test(posting.description) ? "Remote" : undefined,
+            location: /\bRemote\b/.test(posting.description)
+              ? /legal right to work in the UK/i.test(posting.description)
+                ? "Remote in the UK"
+                : "Remote"
+              : undefined,
+            country: /legal right to work in the UK/i.test(posting.description) ? "GB" : undefined,
             remote: /\bRemote\b/.test(posting.description) ? "Remote" : undefined,
           },
           now,

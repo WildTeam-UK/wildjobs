@@ -197,11 +197,16 @@ export function advertPosting(html: string, url: string, organisation = "", sele
       content?.querySelector("h3.job-ad-title")
     )?.textContent || "",
   );
+  const volunteerProgramme =
+    /\bvolunteer(?:ing)? (?:program(?:me)?|placement)\b/i.test(title) &&
+    /\b(?:application process|application form|apply)\b/i.test(text) &&
+    /\b(?:minimum|duties|activities|responsibilities)\b/i.test(text);
   if (
     !title ||
-    !/\b(?:officer|manager|director|supervisor|attendant|housekeeper|cleaner|worker|labourer|educator|veterinarian|curator|operator|specialist|assistant|coordinator|ecologist|ranger|technician|accountant|analyst|researcher|scientist|intern|adviser|advisor|administrator|head|chief|solicitor|lawyer|attorney|counsel|fellow|lead|executive|fundraiser|gardener|keeper|zookeeper|chef|cook|engineer|asistente|responsable|especialista|analista|consultant|consultor|associate|developer|designer|trustee|trainee|apprentice|editor|assistantship|professor|lecturer)\b/i.test(
-      title,
-    ) ||
+    (!volunteerProgramme &&
+      !/\b(?:officer|manager|director|supervisor|attendant|housekeeper|cleaner|worker|labourer|educator|veterinarian|curator|operator|specialist|assistant|coordinator|ecologist|ranger|technician|accountant|analyst|researcher|scientist|intern|adviser|advisor|administrator|head|chief|solicitor|lawyer|attorney|counsel|fellow|lead|executive|fundraiser|gardener|keeper|zookeeper|chef|cook|engineer|asistente|responsable|especialista|analista|consultant|consultor|associate|developer|designer|trustee|trainee|apprentice|editor|assistantship|professor|lecturer)\b/i.test(
+        title,
+      )) ||
     title.length > 180 ||
     /^(?:welcome|careers?\b|jobs?\b|vacancies\b|current (?:vacancies|opportunities)|join (?:our|the) team|work (?:for|with|at)\b|as a science|our benefits|recruitment process)/i.test(
       title,
@@ -218,6 +223,7 @@ export function advertPosting(html: string, url: string, organisation = "", sele
     title,
     description: text.slice(0, 24000),
     organisation,
+    employmentType: /\bvolunteer(?:ing)?\b/i.test(title) ? "Volunteer" : undefined,
     closesAt:
       advertClosingDate(text) ||
       (elmo

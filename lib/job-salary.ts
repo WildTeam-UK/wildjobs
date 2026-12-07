@@ -103,6 +103,18 @@ export function parseSalary(value: string, options: SalaryOptions = {}): Salary 
         ? "per year"
         : null) ??
       (options.defaultAnnual && !duration ? "per year" : null);
+    // Annual adverts sometimes abbreviate only the first bound, e.g. £30-35,000.
+    if (
+      period === "per year" &&
+      high !== null &&
+      low >= 10 &&
+      low < 1000 &&
+      high >= 10000 &&
+      /^\d{1,3}[,.]\d{3}$/.test(match[4]) &&
+      low * 1000 <= high &&
+      low * 1000 >= high / 2
+    )
+      low *= 1000;
     const prefix = currency === "GBP" ? "£" : currency === "EUR" ? "€" : currency ? `${currency} ` : token;
     const format = (n: number) =>
       prefix + (Number.isInteger(n) ? integerSalaryFormat : decimalSalaryFormat).format(n);

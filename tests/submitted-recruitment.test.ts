@@ -41,6 +41,39 @@ it("recognises an ordinary HTML advert submitted in automatic mode", async () =>
   );
   expect(result.preview).toMatchObject({ kind: "job", count: 1, liveCount: 1 });
 });
+it("accepts a concrete field volunteer programme and preserves its participation fee", async () => {
+  const url = "https://trust.example.org/volunteering";
+  const result = await readSource(
+    { url, config: { organisation: "Nature Trust" } },
+    {
+      now,
+      transport: transport({
+        [url]: `<main><h1>Field volunteer program</h1><p>Activities include wildlife monitoring and marine ecosystem restoration at our island field station. The minimum stay is 15 calendar days. Participation costs 20 euros per day, including accommodation but excluding meals. Our two-stage application process begins with the application form and is followed by an interview.</p></main>`,
+      }),
+    },
+  );
+  expect(result.preview).toMatchObject({ kind: "job", count: 1, liveCount: 1 });
+  expect(result.items[0]).toMatchObject({
+    title: "Field volunteer program",
+    engagement_type: "Volunteer",
+    source_url: url,
+  });
+  expect(result.items[0].feed_text).toContain("20 euros per day");
+});
+it("does not turn a general volunteer information hub into an advertised programme", async () => {
+  const url = "https://trust.example.org/volunteering";
+  await expect(
+    readSource(
+      { url },
+      {
+        now,
+        transport: transport({
+          [url]: `<main><h1>Volunteer opportunities</h1><p>We value the commitment of volunteers around the world. ${text} Learn about our volunteering community and check back for future activities.</p></main>`,
+        }),
+      },
+    ),
+  ).rejects.toThrow("No complete vacancy list");
+});
 it("follows a careers hub's public Jobtrain board and reads every page before accepting it", async () => {
   const hub = "https://trust.example.org/careers",
     board = "https://www.jobtrain.co.uk/nature/Home/Job";
@@ -105,7 +138,7 @@ it("reads an inline vacancy under a generic board heading and scopes facts to th
     {
       now,
       transport: transport({
-        [url]: `<h1>Job Opportunities</h1><section class="e-parent"><h2>Fundraising Manager</h2><p>${text} Remote. Permanent. Applications will close at midnight on Sunday 13th December.</p></section><section><h2>Volunteer Roles</h2>General information, not a specific advertised role.</section>`,
+        [url]: `<h1>Job Opportunities</h1><section class="e-parent"><h2>Fundraising Manager</h2><p>${text} Remote. Permanent. £30-35,000 per annum. You must have the legal right to work in the UK. Applications will close at midnight on Sunday 13th December.</p></section><section><h2>Volunteer Roles</h2>General information, not a specific advertised role.</section>`,
       }),
     },
   );
@@ -114,6 +147,9 @@ it("reads an inline vacancy under a generic board heading and scopes facts to th
     title: "Fundraising Manager",
     closes_at: "2026-12-13T23:59:59.999Z",
     workplace: "Remote",
+    location_text: "Remote in the UK",
+    country_code: "GB",
+    salary_text: "£30,000 – £35,000 per year",
   });
   expect(result.items[0].feed_text).not.toContain("General information");
 });
