@@ -61,6 +61,12 @@ export function canonicalUrl(value: string, base?: string) {
     /^utm_|^(?:from_rss|fbclid|gclid|mc_cid|mc_eid)$/i.test(key),
   );
   for (const key of trackingKeys) url.searchParams.delete(key);
+  if (
+    /(?:^|\.)jobtrain\.co\.uk$/i.test(url.hostname) &&
+    /\/Job\/JobDetail$/i.test(url.pathname) &&
+    url.searchParams.get("Source") === "JobtrainGoogle"
+  )
+    url.searchParams.delete("Source");
   url.searchParams.sort();
   url.hostname = url.hostname.replace(/^www\./, "");
   url.pathname = url.pathname.replace(/\/+$/, "") || "/";

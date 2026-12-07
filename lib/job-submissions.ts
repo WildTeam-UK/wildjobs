@@ -51,8 +51,32 @@ export async function checkNextJobSubmission(id?: number) {
       p_configuration: config as unknown as Json,
       ...(existing ? { p_source_id: existing.id } : {}),
     });
-    if (saved.error) throw new Error("The checked source could not be attached. Retry this submission.");
-    return { checked: 1 };
+    if (saved.error || !saved.data)
+      throw new Error("The checked source could not be attached. Retry this submission.");
+    // A complete public-source check is the normal handoff. The database checks
+    // its revision again and preserves staff pauses. The existing minute-based
+    // feed worker then imports and enriches jobs without a second approval gate.
+    const accepted = await db.rpc("accept_checked_job_submission", {
+      p_id: submission.id,
+      p_source_id: saved.data,
+      p_revision: existing?.configuration_revision || 1,
+      p_checked_at: result.preview.checkedAt,
+      p_new_source: !existing,
+    });
+    if (accepted.error || !accepted.data) {
+      const attention = await db
+        .from("job_url_submissions")
+        .update({
+          issue:
+            "The source changed or was paused during checking. Review its current settings before enabling imports.",
+        })
+        .eq("id", submission.id)
+        .eq("source_id", saved.data)
+        .eq("status", "ready");
+      if (attention.error) throw new Error("The source handoff could not be recorded.");
+      return { checked: 1, held: 1 };
+    }
+    return { checked: 1, accepted: 1 };
   } catch (error) {
     const saved = await db
       .from("job_url_submissions")

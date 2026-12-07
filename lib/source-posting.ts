@@ -207,7 +207,9 @@ export function advertPosting(html: string, url: string, organisation = "", sele
       title,
     ) ||
     text.length < 120 ||
-    !/\b(?:apply|application|closing date|deadline|salary|job description)\b/i.test(text)
+    !/\b(?:apply|application|closing date|deadline|salary|job description|purpose of the role|responsibilities|qualifications)\b/i.test(
+      text,
+    )
   )
     return null;
   const elmo = new URL(url).hostname.endsWith(".elmotalent.com.au");
