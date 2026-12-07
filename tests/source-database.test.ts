@@ -21,6 +21,7 @@ beforeAll(async () => {
   await db.exec(await migration("20261110132906_job_attributes_and_automation"));
   await db.exec(await migration("20261201123713_public_url_submissions"));
   await db.exec(await migration("20261207103250_automatically_accept_checked_submissions"));
+  await db.exec(await migration("20261207110247_adaptive_recruitment_discovery"));
   // Baseline grants normally follow the directory tables in the original full migration.
   await db.exec(
     "grant all on public.directory_jobs,public.directory_organisations,public.directory_settings,public.directory_runs,public.directory_saved_jobs to service_role;grant usage,select on all sequences in schema public to service_role;",
@@ -275,6 +276,72 @@ async function imported(
   return result.rows[0].result;
 }
 
+it("imports verified batches without withdrawing unseen jobs, then withdraws only after complete discovery", async () => {
+  const source = await saved("partial-discovery");
+  await enable(source);
+  const first = postingCard({
+    url: "https://partial.example.org/one",
+    title: "Ecologist",
+    organisation: "Partial Trust",
+    description: "Survey habitats and coordinate restoration work.",
+    location: "Exeter",
+  });
+  const second = postingCard({
+    url: "https://partial.example.org/two",
+    title: "Ranger",
+    organisation: "Partial Trust",
+    description: "Manage habitats and coordinate restoration volunteers.",
+    location: "Exeter",
+  });
+  await imported(source, 2, [first, second]);
+  const checkpoint = {
+    kind: "adaptive",
+    complete: false,
+    count: 1,
+    adaptive: {
+      version: 1,
+      verified: true,
+      queue: [{ url: second.source_url }],
+      seenIds: [first.feed_id],
+      issues: [],
+    },
+  };
+  await imported(source, 2, [first], checkpoint);
+  expect(
+    (
+      await db.query(
+        "select count(*)::int n from public.directory_source_jobs where source_id=$1 and is_present",
+        [source],
+      )
+    ).rows[0],
+  ).toEqual({ n: 2 });
+  await expect(imported(source, 2, [first], { ...checkpoint, complete: true })).rejects.toThrow(
+    "incomplete discovery",
+  );
+  await imported(source, 2, [], {
+    ...checkpoint,
+    count: 0,
+    complete: true,
+    adaptive: { ...checkpoint.adaptive, queue: [] },
+  });
+  expect(
+    (
+      await db.query(
+        "select external_id from public.directory_source_jobs where source_id=$1 and is_present",
+        [source],
+      )
+    ).rows,
+  ).toEqual([{ external_id: first.feed_id }]);
+  expect(
+    (
+      await db.query(
+        "select check_result->>'checkpoint' checkpoint from public.directory_sources where id=$1",
+        [source],
+      )
+    ).rows[0],
+  ).toEqual({ checkpoint: "true" });
+});
+
 it("keeps attributes tied to the canonical source hash and clears them when the advert changes", async () => {
   const source = await saved("attributes");
   await enable(source);
@@ -390,11 +457,11 @@ it("rejects incomplete snapshots, preserves job IDs and dates, and ignores outda
       "select id,posted_at from public.directory_jobs where is_active",
     )
   ).rows[0];
-  await expect(imported(id, 2, [], { complete: false, count: 0 })).rejects.toThrow("Only complete");
-  await expect(imported(id, 2, [], { complete: true })).rejects.toThrow("Only complete");
+  await expect(imported(id, 2, [], { complete: false, count: 0 })).rejects.toThrow("Only verified");
+  await expect(imported(id, 2, [], { complete: true })).rejects.toThrow("Only verified");
   await expect(
     db.query("select public.import_directory_source($1,2,'null','{\"complete\":true,\"count\":0}')", [id]),
-  ).rejects.toThrow("Only complete");
+  ).rejects.toThrow("Only verified");
   expect(await imported(id, 2)).toMatchObject({ changed: 0 });
   expect(
     (await db.query("select id,posted_at from public.directory_jobs where id=$1", [original.id])).rows[0],

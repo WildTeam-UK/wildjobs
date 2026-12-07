@@ -124,13 +124,18 @@ export default async function Submissions({
                     {source.last_error ? <p>Import needs attention: {source.last_error}</p> : null}
                   </>
                 ) : null}
-                {preview?.complete ? (
+                {preview?.complete || preview?.adaptive?.verified ? (
                   <details>
                     <summary>
-                      Source preview: {preview.liveCount} current jobs · {preview.kind}
+                      {preview.complete ? "Source preview" : "Discovery in progress"}: {preview.liveCount}{" "}
+                      verified current jobs · {preview.kind}
                     </summary>
                     {preview.count === 0 ? (
-                      <p>No current vacancies. This source can still be connected for future roles.</p>
+                      <p>
+                        {preview.complete
+                          ? "No current vacancies. This source can still be connected for future roles."
+                          : "Discovery is continuing automatically. Verified adverts can publish while the remaining pages are checked."}
+                      </p>
                     ) : (
                       <ul>
                         {preview.jobs.map((job) => (

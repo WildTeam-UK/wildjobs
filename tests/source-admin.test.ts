@@ -84,7 +84,7 @@ it("renders checked, blocked and removed sources with previews and accessible so
   const markup = renderToStaticMarkup(
     await SourcesAdmin({ searchParams: Promise.resolve({ message: "Sources checked." }) }),
   );
-  expect(markup).toContain("1 current jobs");
+  expect(markup).toContain("1 verified current jobs");
   expect(markup).toContain("Ecologist");
   expect(markup).toContain("Restore and check");
   expect(markup).toContain("access challenge");

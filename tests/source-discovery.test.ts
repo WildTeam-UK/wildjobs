@@ -1,0 +1,189 @@
+import { expect, it, vi } from "vitest";
+import { discoverRecruitment, observeRecruitmentPage, verifiedDiscoveryJobs } from "../lib/source-discovery";
+import type { DiscoveryPlan, DiscoveryObservation } from "../lib/source-discovery-types";
+import type { SourceTransport } from "../lib/source-crawl";
+
+const empty = { value: "", evidence: "" };
+const plan = (values: Partial<DiscoveryPlan> = {}): DiscoveryPlan => ({
+  kind: "listing",
+  evidence: "",
+  jobs: [],
+  follow: [],
+  needsRendering: false,
+  jobLinkSelector: "",
+  nextSelector: "",
+  ...values,
+});
+const description =
+  "You will tell conservation stories, work with field teams and communities, and create films that explain wildlife research and restoration. To apply, send a portfolio and application form.";
+function advert(page: DiscoveryObservation, title = "Nature's Storyteller") {
+  return plan({
+    kind: "advert",
+    jobs: [
+      {
+        title,
+        startBlock: 0,
+        endBlock: page.blocks.length - 1,
+        advertEvidence: description,
+        organisation: empty,
+        location: empty,
+        country: empty,
+        salary: empty,
+        closesAt: empty,
+        postedAt: empty,
+        engagement: "Not specified",
+        engagementEvidence: "",
+        fee: empty,
+      },
+    ],
+  });
+}
+function transport(pages: Record<string, string>): SourceTransport {
+  return vi.fn(async (url, _timeout, allow) => {
+    expect(allow(new URL(url))).toBe(true);
+    const text = url.endsWith("/robots.txt") ? "User-agent: *\nAllow: /" : pages[url];
+    if (text === undefined) throw new Error("Source HTTP 404");
+    return { url, body: Buffer.from(text), contentType: "text/html" };
+  });
+}
+it("follows a previously unknown external recruitment site using only observed links, then resumes without rereading completed pages", async () => {
+  const root = "https://trust.example.org/about",
+    board = "https://new-recruiter.example.com/list",
+    job = board + "/story";
+  const pages = {
+    [root]: `<main><h1>Our organisation</h1></main><footer><a href="${board}">Current opportunities</a></footer>`,
+    [board]: `<main><h1>Vacancies</h1><a href="${job}">Nature's Storyteller</a></main>`,
+    [job]: `<main><h1>Nature's Storyteller</h1><p>${description}</p></main>`,
+  };
+  const planner = vi.fn(async (page: DiscoveryObservation) =>
+    page.url === job
+      ? advert(page)
+      : plan({
+          kind: page.url === root ? "hub" : "listing",
+          follow: [{ linkId: 0, purpose: page.url === root ? "page" : "job" }],
+        }),
+  );
+  const read = transport(pages);
+  const first = await discoverRecruitment(
+    { url: root, name: "Nature Trust" },
+    { transport: read, planner, pageBudget: 1 },
+  );
+  expect(first.preview.complete).toBe(false);
+  expect(first.preview.adaptive?.verified).toBe(true);
+  const second = await discoverRecruitment(
+    { url: root, name: "Nature Trust" },
+    { transport: read, planner, memory: first.preview.adaptive },
+  );
+  expect(second.preview.complete).toBe(true);
+  expect(second.items[0]).toMatchObject({
+    title: "Nature's Storyteller",
+    organisation_name: "Nature Trust",
+    source_url: job,
+  });
+  expect(planner.mock.calls.map(([page]) => page.url)).toEqual([root, board, job]);
+});
+it("publishes a verified advert even when another linked advert fails, and never reports the board complete", async () => {
+  const root = "https://trust.example.org/jobs",
+    good = root + "/good",
+    bad = root + "/bad";
+  const pages = {
+    [root]: `<main><a href="${good}">Nature's Storyteller</a><a href="${bad}">Another opportunity</a></main>`,
+    [good]: `<main><h1>Nature's Storyteller</h1><p>${description}</p></main>`,
+  };
+  const result = await discoverRecruitment(
+    { url: root, name: "Nature Trust" },
+    {
+      transport: transport(pages),
+      planner: async (page) =>
+        page.url === root
+          ? plan({ follow: page.links.map((l) => ({ linkId: l.id, purpose: "job" })) })
+          : advert(page),
+    },
+  );
+  expect(result.items).toHaveLength(1);
+  expect(result.preview.complete).toBe(false);
+  expect(result.preview.adaptive?.queue).toHaveLength(1);
+});
+it("rejects invented titles, links and dates rather than trusting valid model JSON", async () => {
+  const page = observeRecruitmentPage(
+    `<main><h1>Nature's Storyteller</h1><p>${description} Closing date: 20 December 2026.</p></main>`,
+    "https://trust.example.org/job",
+  );
+  const proposed = advert(page);
+  proposed.jobs[0].title = "Invented Director";
+  expect(() => verifiedDiscoveryJobs(page, proposed, "Nature Trust", new Date())).toThrow("verifiable title");
+  proposed.jobs[0].title = "Nature's Storyteller";
+  proposed.jobs[0].closesAt = { value: "2026-12-31", evidence: "20 December 2026" };
+  expect(() => verifiedDiscoveryJobs(page, proposed, "Nature Trust", new Date())).toThrow("date printed");
+  const result = await discoverRecruitment(
+    { url: page.url, name: "Nature Trust" },
+    {
+      transport: transport({ [page.url]: `<main><h1>Vacancies</h1></main>` }),
+      planner: async () => plan({ follow: [{ linkId: 999, purpose: "job" }] }),
+    },
+  );
+  expect(result.preview.complete).toBe(false);
+  expect(result.preview.adaptive?.verified).toBe(false);
+});
+it("uses rendered content and continues button pagination instead of treating a JavaScript shell as empty", async () => {
+  const root = "https://new.example.org/careers";
+  const renderer = vi.fn(async (_url, _crawler, _deadline, clicks = 0) => ({
+    url: root,
+    html: `<main><h1>${clicks ? "Restoration Storyteller" : "Nature's Storyteller"}</h1><p>${description}</p></main>`,
+    more: clicks === 0,
+  }));
+  const result = await discoverRecruitment(
+    { url: root, name: "Nature Trust" },
+    {
+      transport: transport({ [root]: "<main><div>Loading vacancies</div></main>" }),
+      renderer,
+      planner: async (page) =>
+        page.blocks[0].text === "Loading vacancies"
+          ? plan({ needsRendering: true })
+          : advert(page, page.blocks[0].text),
+    },
+  );
+  expect(result.items).toHaveLength(2);
+  expect(result.preview.complete).toBe(true);
+  expect(renderer.mock.calls.map((c) => c[3])).toEqual([0, 1]);
+});
+it("requires explicit empty-board evidence and holds non-job course pages", async () => {
+  const root = "https://trust.example.org/jobs";
+  const emptyPage = "<main><h1>Careers</h1><p>We have no current vacancies.</p></main>";
+  const result = await discoverRecruitment(
+    { url: root },
+    {
+      transport: transport({ [root]: emptyPage }),
+      planner: async () => plan({ kind: "empty", evidence: "We have no current vacancies." }),
+    },
+  );
+  expect(result.preview).toMatchObject({ complete: true, count: 0 });
+  await expect(
+    discoverRecruitment(
+      { url: root },
+      {
+        transport: transport({ [root]: "<main><h1>Certificate course</h1><p>Tuition is £7500.</p></main>" }),
+        planner: async () => plan({ kind: "non_job", evidence: "Certificate course" }),
+      },
+    ),
+  ).rejects.toThrow("does not advertise");
+});
+it("keeps participation fees out of salary and retains exact fee evidence for public summaries", () => {
+  const fee = "Participation costs €20 per calendar day.";
+  const page = observeRecruitmentPage(
+    `<main><h1>Field volunteer programme</h1><p>${description} ${fee}</p></main>`,
+    "https://trust.example.org/volunteer",
+  );
+  const proposed = advert(page, "Field volunteer programme");
+  Object.assign(proposed.jobs[0], {
+    engagement: "Volunteer",
+    engagementEvidence: "volunteer",
+    salary: { value: "€20", evidence: fee },
+    fee: { value: "€20 per day", evidence: fee },
+  });
+  expect(verifiedDiscoveryJobs(page, proposed, "Nature Trust", new Date())[0]).toMatchObject({
+    engagement_type: "Volunteer",
+    salary_text: "Voluntary",
+    participation_fee: fee,
+  });
+});

@@ -1,0 +1,25 @@
+# Adaptive recruitment imports
+
+The approved URL-only contribution flow accepts unfamiliar public advert, feed and recruitment-page layouts. Existing feed/platform readers remain the efficient first route. Unrecognised or incomplete HTML falls back to bounded discovery with source evidence. Access challenges, robots exclusions, reuse holds and staff pauses are preserved.
+
+## Discovery and evidence
+
+The reader gives the model numbered source blocks and actual links. The model can select those links and propose adverts with source ranges, exact title/work evidence and evidence for optional facts. It cannot invent a navigation URL or execute code. Server validation checks those references and quotes. Dates must match the printed date; missing posting years are not supplied. Participation charges are distinct from compensation, and their verified wording survives enrichment into the public summary.
+
+A Linux Chromium fallback handles JavaScript and bounded Next/Load more controls. It runs without account cookies or application credentials. All HTTP responses pass through the existing public-URL validation, DNS pinning, crawl-policy, request-count, time and response-size limits. A nonfunctional loopback proxy prevents Chromium making its own direct requests. Forms, payments, account actions, analytics and non-read-only POST requests are blocked. Pages and scripts remain untrusted.
+
+Validated source entry points, rendering requirements and selector hints are remembered in the private check result. Every new refresh verifies the current content; remembered settings do not bypass evidence checks. A changed entry point can return to the original submitted page for rediscovery.
+
+## Progress and publication
+
+Private source checks contain a versioned checkpoint: pending links, visited pages, observed job IDs, learned hints and specific issues. Source revision checks prevent stale work overriding staff changes. The existing leased cron worker resumes the checkpoint in bounded batches. The initial submission check verifies the source; ingestion starts its own checkpoint so checked-but-not-imported jobs cannot be skipped.
+
+Verified batches may add or update individual jobs before a board is complete. An incomplete batch retains all previously present occurrences. Only a completed discovery may withdraw occurrences not observed in that cycle. A failed advert remains an explicit issue while other verified adverts can publish. A complete empty result still requires the existing second spaced observation before withdrawing a previously nonempty source.
+
+The production source-check endpoint is authenticated with the existing automation secret and read-only. It runs the same deployed reader for diagnostics without changing settings, importing jobs or undoing a pause. Secrets are never returned in its output.
+
+## Verification
+
+Regression coverage includes unknown external recruitment hosts, unusual role titles, source-range evidence, invented links/titles/dates, individual failures, rendered pagination, explicit empty boards, course rejection, participation fees, partial import preservation, complete-snapshot withdrawal and stale source revisions.
+
+The live acceptance set is chosen independently of parser implementation. New employer domains must not be added as special cases to pass it. Each successful publication requires database ingestion and a public browser check of the actual listing and application URL. The existing-source audit includes working, broken and deliberately paused sources. Technical success does not itself release a deliberate reuse or access hold.

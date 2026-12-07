@@ -7,7 +7,7 @@ import { addSource, changeSource, queueCatalogue, checkNextBatch } from "./actio
 import { SourceSettings } from "./source-settings";
 import styles from "./sources.module.css";
 
-export const maxDuration = 150;
+export const maxDuration = 300;
 export const metadata = pageMetadata({
   title: "Manage job sources",
   description: "Manage the sources that supply conservation vacancies to the WildJobs directory.",
@@ -104,7 +104,9 @@ export default async function SourcesAdmin({
                 !Array.isArray(source.check_result)
                   ? source.check_result
                   : null;
-              const preview = result?.complete === true ? (result as unknown as SourcePreview) : null;
+              const candidate = result as unknown as SourcePreview | null;
+              const preview =
+                result?.complete === true || candidate?.adaptive?.verified === true ? candidate : null;
               return (
                 <article className="directory-source-card" key={source.id}>
                   <h2>{source.name}</h2>
@@ -125,11 +127,16 @@ export default async function SourcesAdmin({
                   {preview ? (
                     <details open={!source.enabled}>
                       <summary>
-                        Preview: {preview.liveCount ?? preview.count} current jobs · {preview.count} listed ·{" "}
-                        {preview.kind} · {preview.pages} pages
+                        {preview.complete ? "Preview" : "Discovery in progress"}:{" "}
+                        {preview.liveCount ?? preview.count} verified current jobs · {preview.count} read this
+                        run · {preview.kind} · {preview.pages} pages
                       </summary>
                       {preview.count === 0 ? (
-                        <p>This source was checked successfully and has no importable vacancies.</p>
+                        <p>
+                          {preview.complete
+                            ? "This source was checked successfully and has no importable vacancies."
+                            : "Discovery is continuing. Verified adverts can publish while the remaining pages are checked."}
+                        </p>
                       ) : (
                         <ul className={styles.preview}>
                           {preview.jobs.map((job) => (
