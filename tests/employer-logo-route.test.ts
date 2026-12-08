@@ -22,6 +22,7 @@ it("serves a checked PNG only for branding stored against that employer", async 
   expect(response.headers.get("content-type")).toBe("image/png");
   expect(await response.text()).toBe("safe png");
   expect(mocks.load).toHaveBeenCalledWith("https://nature.example/logo.png");
+  expect(response.headers.get("cache-control")).toBe("public, max-age=86400, s-maxage=86400");
 });
 it("rejects blank logos, leaving the image error handler to show initials", async () => {
   mocks.load.mockResolvedValue(null);

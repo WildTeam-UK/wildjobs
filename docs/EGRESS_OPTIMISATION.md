@@ -1,5 +1,13 @@
 # Public data egress
 
+## Vercel cost reductions · 8 December 2026
+
+Employer vacancy history now uses the existing tagged public cache in 200-row pages per employer and UTC day. The six-hour refresh interval and committed-mutation invalidation apply. Each request still checks the exact rolling twelve-month boundary, future posting dates and live-job deadlines, so cached history cannot extend eligibility. Database failures are not cached. This closes a separate uncached query on every employer-profile visit.
+
+Verified employer-logo payloads share the same public data tag. Successful versioned image URLs have one-day browser/CDN freshness instead of one hour. A branding URL change creates a different versioned image URL; removals or changes at the same source URL can remain in an existing browser/CDN entry for up to one day. Invalid requests, absent branding and transient failures remain uncached. No private page HTML is cached and no new cache service is added.
+
+The synthetic production-server check includes 20 warm employer-profile visits in addition to the directory, guide, unchanged-import and invalidation checks. Unit tests cover pagination, employer isolation, mutation invalidation, rolling-window expiry and failed-query recovery.
+
 ## Behaviour
 
 `lib/public-data-cache.ts` uses the existing Next.js Data Cache API with a six-hour fallback refresh interval. Keys include the Supabase public URL and deployment identity so a fixture, another database or a new deployment cannot reuse incompatible records. No additional service or dependency is required.
@@ -14,7 +22,7 @@ Imports invalidate after both success and partial failure. Source actions, cours
 
 Anonymous job projections now reuse the same tagged, six-hour Data Cache in pages of 200. Keys contain the source rows and all public mapping catalogues; observation timestamps and closing-deadline checks remain outside the persistent cache. Private saved-job rows still use the uncached mapper. Salary parsing reuses two equivalent `Intl.NumberFormat` instances instead of constructing a formatter for each salary bound. A local 12,000-call comparison on 13 November 2026 produced identical salary objects and used 59 ms of CPU versus 302 ms before the change; this is a salary-parser measurement, not a forecast of whole-site savings.
 
-The public employer-logo route keeps its existing stored-brand verification, safe image conversion, cache lifetime and transient-error behaviour. It bypasses session-refresh Proxy work because it never reads or returns account state. Other routes retain their existing session checks.
+The public employer-logo route verifies stored branding, safely converts images and does not cache transient failures. Its cache lifetime is documented above. It bypasses session-refresh Proxy work because it never reads or returns account state. Other routes retain their existing session checks.
 
 A blocked-only source fetch or unchanged worker no longer evicts public data. Successful imports now compare canonical card values inside their database transaction; unchanged imports preserve cache entries, while withdrawals and merges still expire them. A failed or lost import response conservatively expires the cache. Invalidation is armed before a source import or pending-job enrichment can write, so even a lost response after a committed withdrawal still expires the cache. Guide publication retains its own invalidation. Source failures remain visible to staff and continue on the existing retry schedule.
 

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 
 // Entirely synthetic Supabase. No credentials, requests or writes reach production.
 // Rebuild normally after this check: Next inlines this fixture's public URL.
@@ -201,6 +202,24 @@ try {
   }
   assert.equal(reads, guideReads, logs);
   console.log(JSON.stringify({ check: "10_warm_guide_visits", additionalDatabaseReads: reads - guideReads }));
+
+  const employerHash = createHash("sha256").update("Fixture Nature Trust").digest("hex").slice(0, 12);
+  const employer = `${base}/employers/organisation-fixture-nature-trust-${employerHash}`;
+  const firstEmployer = await fetch(employer);
+  assert.equal(firstEmployer.status, 200, logs);
+  assert.match(await firstEmployer.text(), /Egress fixture ecologist/);
+  const employerReads = reads;
+  for (let visit = 0; visit < 20; visit++) {
+    const response = await fetch(employer);
+    assert.equal(response.status, 200);
+    assert.ok(
+      (await response.text()).replace(/<[^>]*>/g, "").includes("Current jobs at Fixture Nature Trust"),
+    );
+  }
+  assert.equal(reads, employerReads, logs);
+  console.log(
+    JSON.stringify({ check: "20_warm_employer_visits", additionalDatabaseReads: reads - employerReads }),
+  );
 
   const unauthorized = await fetch(`${base}/api/automation/feed`, { method: "POST" });
   assert.equal(unauthorized.status, 401);
