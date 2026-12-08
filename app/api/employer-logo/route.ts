@@ -1,27 +1,23 @@
-import { unstable_cache } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
 import { loadPublicLogo } from "@/lib/directory-http";
 import { employerLogoVersion } from "@/lib/employer-logo-path";
+import { cachePublicData } from "@/lib/public-data-cache";
 
 export const runtime = "nodejs";
 export const maxDuration = 15;
 
-const checkedLogo = unstable_cache(
-  async (name: string, version: string) => {
-    const result = await createPublicClient()
-      .from("directory_organisations")
-      .select("logo_url")
-      .eq("name", name)
-      .maybeSingle();
-    if (result.error) throw new Error("Logo unavailable");
-    const url = result.data?.logo_url;
-    if (!url || employerLogoVersion(url) !== version) return null;
-    const image = await loadPublicLogo(url);
-    return image?.png.toString("base64") ?? null;
-  },
-  ["visible-employer-logo-v1"],
-  { revalidate: 3600 },
-);
+const checkedLogo = cachePublicData("visible-employer-logo-v2", async (name: string, version: string) => {
+  const result = await createPublicClient()
+    .from("directory_organisations")
+    .select("logo_url")
+    .eq("name", name)
+    .maybeSingle();
+  if (result.error) throw new Error("Logo unavailable");
+  const url = result.data?.logo_url;
+  if (!url || employerLogoVersion(url) !== version) return null;
+  const image = await loadPublicLogo(url);
+  return image?.png.toString("base64") ?? null;
+});
 
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
@@ -35,7 +31,9 @@ export async function GET(request: Request) {
     return new Response(new Uint8Array(Buffer.from(image, "base64")), {
       headers: {
         "Content-Type": "image/png",
-        "Cache-Control": "public, max-age=3600, s-maxage=3600",
+        // Branding URLs carry the stored source URL's version. New branding gets
+        // a new URL, so browsers and the CDN can reuse successful images longer.
+        "Cache-Control": "public, max-age=86400, s-maxage=86400",
         "X-Content-Type-Options": "nosniff",
       },
     });

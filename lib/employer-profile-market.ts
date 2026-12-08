@@ -6,31 +6,45 @@ import { buildGuideMarket, guideWindowStart, type GuideJob } from "./guide-marke
 import { guideSectorMatchSlug, sectorGuideSlugs } from "./guide-sectors";
 import { matchCareerRole } from "./career-role-matching";
 import type { Job } from "./jobs";
+import { cachePublicData, PUBLIC_DATA_PAGE_SIZE } from "./public-data-cache";
+
+const getEmployerHistoryPage = cachePublicData(
+  "employer-vacancy-history-v1",
+  async (name: string, day: string, from: number) => {
+    const result = await createPublicClient()
+      .from("directory_jobs")
+      .select(
+        "id,title,organisation_name,source_url,source_name,sector_slugs,feed_text,salary_text,country_code,hours_type,engagement_type,posted_at,first_seen_at,closes_at,is_active,merged_into,feed_hash,salary_full_time_evidence,salary_evidence_hash",
+      )
+      .eq("organisation_name", name)
+      .is("merged_into", null)
+      // Include the full boundary day; apply the exact rolling window below.
+      .gte("posted_at", guideWindowStart(new Date(`${day}T00:00:00Z`)))
+      .order("posted_at", { ascending: false })
+      .order("id")
+      .range(from, from + PUBLIC_DATA_PAGE_SIZE - 1);
+    if (result.error) throw new Error("Employer vacancy history could not be loaded.");
+    return result.data;
+  },
+);
 
 export async function getEmployerProfileMarket(name: string, live: readonly Job[]) {
   const now = new Date();
-  const db = createPublicClient();
   const [reviewed, roles, adverts] = await Promise.all([
     getReviewedGuideIndex(),
     getPublicRoleAliases(),
     (async () => {
       const history: GuideJob[] = [];
-      for (let from = 0; ; from += 1000) {
-        const result = await db
-          .from("directory_jobs")
-          .select(
-            "id,title,organisation_name,source_url,source_name,sector_slugs,feed_text,salary_text,country_code,hours_type,engagement_type,posted_at,first_seen_at,closes_at,is_active,merged_into,feed_hash,salary_full_time_evidence,salary_evidence_hash",
-          )
-          .eq("organisation_name", name)
-          .is("merged_into", null)
-          .gte("posted_at", guideWindowStart(now))
-          .lte("posted_at", now.toISOString())
-          .order("posted_at", { ascending: false })
-          .order("id")
-          .range(from, from + 999);
-        if (result.error) throw new Error("Employer vacancy history could not be loaded.");
-        history.push(...result.data);
-        if (result.data.length < 1000) return history;
+      for (let from = 0; ; from += PUBLIC_DATA_PAGE_SIZE) {
+        const rows = await getEmployerHistoryPage(name, now.toISOString().slice(0, 10), from);
+        history.push(...rows);
+        if (rows.length < PUBLIC_DATA_PAGE_SIZE) {
+          const start = Date.parse(guideWindowStart(now));
+          return history.filter((row) => {
+            const posted = Date.parse(row.posted_at);
+            return posted >= start && posted <= now.valueOf();
+          });
+        }
       }
     })(),
   ]);
