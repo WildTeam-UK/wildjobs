@@ -23,7 +23,7 @@ import {
 
 // Keep feed_text: role matching still needs the source evidence, not the AI summary.
 const publicJobSelect =
-  "id,slug,title,organisation_name,summary,summary_source,location_text,locality,region,country_code,workplace,hours_type,contract_type,engagement_type,salary_text,sector_slugs,course_slugs,posted_at,updated_at,closes_at,is_active,source_name,source_url,feed_text,skill_slugs,benefit_slugs";
+  "id,slug,title,organisation_name,summary,summary_source,location_text,locality,region,country_code,workplace,hours_type,contract_type,engagement_type,salary_text,sector_slugs,course_slugs,posted_at,updated_at,closes_at,source_observed_at,is_active,source_name,source_url,feed_text,skill_slugs,benefit_slugs";
 type DirectoryJob = Awaited<ReturnType<typeof getPublicJobPage>>[number];
 async function jobMappingData() {
   const [courses, sectors, organisations, roles, profiles] = await Promise.all([
@@ -85,7 +85,7 @@ function mapJobRows(
       postedAt: row.posted_at,
       publishedAt: row.posted_at,
       updatedAt: row.updated_at,
-      closesAt: directoryDeadline(row.posted_at, row.closes_at),
+      closesAt: directoryDeadline(row.posted_at, row.closes_at, row.source_observed_at),
       availability: !row.is_active ? "unavailable" : isDirectoryJobLive(row) ? "current" : "expired",
       sourceName: row.source_name,
       sourceUrl: row.source_url,

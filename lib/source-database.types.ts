@@ -36,6 +36,7 @@ export type DatabaseWithSources = Omit<DatabaseWithGuides, "public"> & {
     };
     Functions: DatabaseWithGuides["public"]["Functions"] & {
       directory_pending_source_jobs: { Args: never; Returns: Json };
+      defer_directory_enrichment: { Args: { p_jobs: Json }; Returns: number };
       save_directory_source: {
         Args: {
           p_url: string;

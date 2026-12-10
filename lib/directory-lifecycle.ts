@@ -7,6 +7,7 @@ export function closingDate(value: unknown): string | null {
 }
 
 export function advertClosingDate(text: string) {
+  text = text.replace(/\b(\d{1,2})\s+(st|nd|rd|th)\b/gi, "$1$2");
   const prefix =
     "(?:closing date(?: for applications)?|application deadline|apply by|deadline(?: for (?:applicants|applications|submitting (?:your |an )?application))?(?: is)?|applications?[\\s\\S]{0,220}?(?:sent|received|submitted)[\\s\\S]{0,180}?(?:by|before|no later than))";
   const match = text.match(
@@ -31,7 +32,16 @@ export function advertClosingDate(text: string) {
     iso = `${parts[2]}-${String(month).padStart(2, "0")}-${day.padStart(2, "0")}`;
   }
   const result = closingDate(iso);
-  const clock = match?.[0].match(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b|\b(\d{1,2}):(\d{2})\b/i);
+  const trailing = match
+    ? text
+        .slice(match.index! + match[0].length)
+        .match(
+          /^[\s,.]*(?:(?:at|by)\s+)?(\d{1,2}(?::\d{2})?\s*(?:am|pm)\b|\d{1,2}:\d{2})(?:\s*(UTC|GMT|CET|CEST))?/i,
+        )
+    : null;
+  const clock = (trailing?.[1] || match?.[0])?.match(
+    /\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b|\b(\d{1,2}):(\d{2})\b/i,
+  );
   if (result?.startsWith(iso) && clock) {
     const hour = Number(clock[1] || clock[4]),
       minute = Number(clock[2] || clock[5] || 0);
@@ -43,27 +53,50 @@ export function advertClosingDate(text: string) {
         0,
         0,
       );
+      if (trailing?.[2])
+        timed.setUTCMinutes(
+          timed.getUTCMinutes() - ({ CET: 60, CEST: 120, UTC: 0, GMT: 0 }[trailing[2].toUpperCase()] ?? 0),
+        );
       return timed.toISOString();
     }
   }
   return result?.startsWith(iso) ? result : null;
 }
 
-export function directoryDeadline(postedAt: string, closesAt?: string | null) {
-  return closesAt ?? new Date(new Date(postedAt).valueOf() + listingLifetime).toISOString();
+export function directoryDeadline(
+  postedAt: string,
+  closesAt?: string | null,
+  sourceObservedAt?: string | null,
+) {
+  return (
+    closesAt ??
+    new Date(
+      Math.max(new Date(postedAt).valueOf(), sourceObservedAt ? Date.parse(sourceObservedAt) : 0) +
+        listingLifetime,
+    ).toISOString()
+  );
 }
 
 export function isDirectoryJobLive(
-  job: { is_active: boolean; posted_at: string; closes_at?: string | null },
+  job: {
+    is_active: boolean;
+    posted_at: string;
+    closes_at?: string | null;
+    source_observed_at?: string | null;
+  },
   now = new Date(),
 ) {
-  return job.is_active && new Date(directoryDeadline(job.posted_at, job.closes_at)).valueOf() > now.valueOf();
+  return (
+    job.is_active &&
+    new Date(directoryDeadline(job.posted_at, job.closes_at, job.source_observed_at)).valueOf() >
+      now.valueOf()
+  );
 }
 
 // Shared by the public listing query and saved-job eligibility policy's equivalent SQL.
 export function liveDirectoryDateFilter(now = new Date()) {
   const cutoff = new Date(now.valueOf() - listingLifetime).toISOString();
-  return `closes_at.gt.${now.toISOString()},and(closes_at.is.null,posted_at.gt.${cutoff})`;
+  return `closes_at.gt.${now.toISOString()},and(closes_at.is.null,or(posted_at.gt.${cutoff},source_observed_at.gt.${cutoff}))`;
 }
 
 export function directoryFacts(

@@ -46,6 +46,16 @@ it("normalises structured jobs without inventing employment facts or restarting 
   });
   expect(postingCard(posting, new Date("2026-11-09")).feed_hash).toBe(first.feed_hash);
 });
+it("classifies explicit voluntary compensation without labelling paid volunteer coordinators unpaid", () => {
+  const posting = {
+    url: "https://trust.example.org/jobs/volunteer",
+    title: "Volunteer coordinator",
+    description: "Coordinate volunteers and community conservation activities.",
+    organisation: "Nature Trust",
+  };
+  expect(postingCard({ ...posting, salary: "Voluntary" }).engagement_type).toBe("Volunteer");
+  expect(postingCard({ ...posting, salary: "GBP 32000" }).engagement_type).toBe("Paid");
+});
 it("reads all structured listing pages before returning a complete snapshot", async () => {
   const read = transport({
     "https://trust.example.org/jobs": `<main>2 results</main>${jsonld(job("1"))}<a rel="next" href="/jobs?page=2">Next</a>`,

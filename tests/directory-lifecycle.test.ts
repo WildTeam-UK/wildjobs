@@ -44,7 +44,15 @@ describe("directory retirement", () => {
   });
   it("excludes expired dates from the public database query", () => {
     expect(liveDirectoryDateFilter(new Date("2026-10-31T12:00:00Z"))).toBe(
-      "closes_at.gt.2026-10-31T12:00:00.000Z,and(closes_at.is.null,posted_at.gt.2026-10-01T12:00:00.000Z)",
+      "closes_at.gt.2026-10-31T12:00:00.000Z,and(closes_at.is.null,or(posted_at.gt.2026-10-01T12:00:00.000Z,source_observed_at.gt.2026-10-01T12:00:00.000Z))",
+    );
+  });
+  it("retains an older advert positively observed open, while the actual closing date still wins", () => {
+    const job = { is_active: true, posted_at: posted, source_observed_at: "2026-11-01T00:00:00Z" };
+    expect(isDirectoryJobLive(job, new Date("2026-11-10"))).toBe(true);
+    expect(isDirectoryJobLive(job, new Date("2026-12-01"))).toBe(false);
+    expect(isDirectoryJobLive({ ...job, closes_at: "2026-11-05T00:00:00Z" }, new Date("2026-11-10"))).toBe(
+      false,
     );
   });
   it("normalises source dates and ignores missing or invalid ones", () => {

@@ -41,6 +41,75 @@ beforeEach(() => {
   vi.resetAllMocks();
   mocks.verify.mockImplementation(async (url: string) => url);
 });
+it("keeps imported source cards intact and defers only the failing AI batch during a credit outage", async () => {
+  const job = {
+    id: 765,
+    feed_hash: "credit-hash",
+    processed_hash: null,
+    attributes_version: 0,
+    source_url: "https://trust.example.org/765",
+    title: "Wetland Ranger",
+    organisation_name: "Nature Trust",
+    location_text: "Location not stated",
+    salary_text: "Not stated",
+    feed_text:
+      "Manage wetland habitats and coordinate conservation volunteers across the nature reserve. Work with local communities and survey protected wildlife.",
+    workplace: "Not specified",
+    hours_type: "Not specified",
+    contract_type: "Not specified",
+    engagement_type: "Not specified",
+  };
+  const rpc = vi.fn(async (name: string, args?: { p_fields?: object }) => ({
+    data:
+      name === "claim_directory_run"
+        ? true
+        : name === "directory_pending_source_jobs"
+          ? [job]
+          : name === "apply_directory_job"
+            ? { ...job, ...args?.p_fields }
+            : null,
+    error: null,
+  }));
+  mocks.client.mockReturnValue({
+    rpc,
+    from: () => {
+      const query = {
+        select: () => query,
+        eq: () => query,
+        is: () => query,
+        lte: () => query,
+        order: () => query,
+        limit: () => query,
+        insert: () => query,
+        update: () => query,
+        single: async () => ({ data: { id: 765 }, error: null }),
+        // oxlint-disable-next-line unicorn/no-thenable -- Models the Supabase query builder.
+        then: (resolve: (value: unknown) => unknown) =>
+          Promise.resolve({ data: [], error: null }).then(resolve),
+      };
+      return query;
+    },
+  });
+  mocks.read.mockRejectedValue(new Error("Source HTTP 403"));
+  mocks.ai.mockImplementation(function () {
+    return {
+      responses: {
+        parse: async () => {
+          throw new Error("429 You have no credits remaining.");
+        },
+      },
+    };
+  });
+  expect(await syncDirectory()).toMatchObject({ status: "partial", ai_completed: 0 });
+  expect(rpc).toHaveBeenCalledWith("defer_directory_enrichment", {
+    p_jobs: [{ id: 765, feed_hash: "credit-hash" }],
+  });
+  expect(rpc).toHaveBeenCalledWith(
+    "finish_directory_run",
+    expect.objectContaining({ p_error: expect.stringContaining("source excerpts remain published") }),
+  );
+  expect(invalidatePublicData).toHaveBeenCalled();
+});
 it("preserves a broken feed, imports the healthy source, and skips AI for an already enriched duplicate", async () => {
   const updates: { table: string; value: unknown }[] = [];
   const tables: string[] = [];
