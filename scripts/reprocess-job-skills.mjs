@@ -1,6 +1,7 @@
 // Node 24+: node --env-file=.env.local scripts/reprocess-job-skills.mjs [--apply]
-// Dry run by default. Uses retained source evidence and the same skill rules as
-// new imports, without AI calls or changes to summaries, benefits or courses.
+// Add --benefits for a benefits-only backfill. Dry run by default. Uses retained source evidence and the same skill rules as
+// new imports, without AI calls. Updates only the selected attribute list;
+// summaries, courses and the other attribute list are preserved.
 import { registerHooks } from "node:module";
 import { readFile, writeFile } from "node:fs/promises";
 import { createClient } from "@supabase/supabase-js";
@@ -16,8 +17,12 @@ registerHooks({
     return next(specifier, context);
   },
 });
-const { groundedJobAttributes, jobSkillLimit } = await import("../lib/job-attributes.ts");
+const { groundedJobAttributes, jobSkillLimit, jobBenefitLimit } = await import("../lib/job-attributes.ts");
 const apply = process.argv.includes("--apply");
+const group = process.argv.includes("--benefits") ? "benefits" : "skills";
+const field = group === "benefits" ? "benefit_slugs" : "skill_slugs";
+const limit = group === "benefits" ? jobBenefitLimit : jobSkillLimit;
+const label = group === "benefits" ? "Benefits" : "Skills";
 const snapshotPath = process.argv.find((arg) => arg.startsWith("--snapshot="))?.slice(11);
 const outputPath = process.argv.find((arg) => arg.startsWith("--output="))?.slice(9);
 const snapshot = snapshotPath ? JSON.parse(await readFile(snapshotPath, "utf8")) : null;
@@ -42,7 +47,9 @@ for (let offset = 0; db; offset += 200) {
   const page = check(
     await db
       .from("directory_jobs")
-      .select("id,title,feed_hash,skill_slugs,primary_source_id,primary_external_id,posted_at,closes_at")
+      .select(
+        "id,title,feed_hash,skill_slugs,benefit_slugs,primary_source_id,primary_external_id,posted_at,closes_at",
+      )
       .eq("is_active", true)
       .is("merged_into", null)
       .order("id")
@@ -62,9 +69,9 @@ const totals = {
   live: jobs.length,
   checked: 0,
   changed: 0,
-  skillsAdded: 0,
-  beforeWithSkills: 0,
-  afterWithSkills: 0,
+  [`${group}Added`]: 0,
+  [`beforeWith${label}`]: 0,
+  [`afterWith${label}`]: 0,
   unavailable: 0,
   stale: 0,
 };
@@ -92,28 +99,28 @@ for (let offset = 0; offset < jobs.length; offset += 40) {
     );
     const saved = evidence.find((e) => e.job_id === job.id && e.feed_hash === job.feed_hash);
     const text = saved?.source_text || occurrence?.payload?.feed_text;
-    if (job.skill_slugs.length) totals.beforeWithSkills++;
+    if (job[field].length) totals[`beforeWith${label}`]++;
     if (!occurrence || !text) {
       totals.unavailable++;
       continue;
     }
     const oldEvidence = occurrence.payload.attribute_evidence || {};
     const recovered = groundedJobAttributes([], [], text);
-    const skills = [...new Set([...job.skill_slugs, ...recovered.skill_slugs])].slice(0, jobSkillLimit);
+    const skills = [...new Set([...job[field], ...recovered[field]])].slice(0, limit);
     totals.checked++;
-    if (skills.length) totals.afterWithSkills++;
-    const added = skills.filter((slug) => !job.skill_slugs.includes(slug));
+    if (skills.length) totals[`afterWith${label}`]++;
+    const added = skills.filter((slug) => !job[field].includes(slug));
     if (!added.length) continue;
     const patch = {
       p_job_id: job.id,
       p_feed_hash: job.feed_hash,
       p_fields: {
-        skill_slugs: skills,
+        [field]: skills,
         attribute_evidence: {
           ...oldEvidence,
-          skills: {
-            ...oldEvidence.skills,
-            ...Object.fromEntries(added.map((slug) => [slug, recovered.attribute_evidence.skills[slug]])),
+          [group]: {
+            ...oldEvidence[group],
+            ...Object.fromEntries(added.map((slug) => [slug, recovered.attribute_evidence[group][slug]])),
           },
         },
       },
@@ -128,7 +135,7 @@ for (let offset = 0; offset < jobs.length; offset += 40) {
       }
     }
     totals.changed++;
-    totals.skillsAdded += added.length;
+    totals[`${group}Added`] += added.length;
   }
   console.log(JSON.stringify({ progress: Math.min(offset + 40, jobs.length), ...totals }));
 }

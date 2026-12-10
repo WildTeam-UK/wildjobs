@@ -749,18 +749,42 @@
         "hybrid working",
         "remote working",
         "work from home",
-        "home working"
+        "home working",
+        "flexible schedule",
+        "remote-friendly work",
+        "flexible work arrangements"
       ]
     },
     {
       "slug": "paid-leave",
       "title": "Paid leave",
-      "aliases": ["annual leave", "paid leave", "paid holiday", "holiday allowance", "paid time off", "PTO"]
+      "aliases": [
+        "annual leave",
+        "paid leave",
+        "paid holiday",
+        "holiday allowance",
+        "paid time off",
+        "PTO",
+        "paid holidays",
+        "paid vacation",
+        "vacation days",
+        "holiday entitlement"
+      ]
     },
     {
       "slug": "pension",
       "title": "Pension",
-      "aliases": ["pension", "retirement plan", "401k", "401 k", "superannuation"]
+      "aliases": [
+        "pension",
+        "retirement plan",
+        "401k",
+        "401 k",
+        "superannuation",
+        "retirement plans",
+        "retirement savings",
+        "401(k)",
+        "employer-matched retirement savings"
+      ]
     },
     {
       "slug": "health-cover",
@@ -772,7 +796,12 @@
         "health care coverage",
         "medical cover",
         "dental insurance",
-        "private healthcare"
+        "private healthcare",
+        "health coverage",
+        "health insurance plans",
+        "health cash plan",
+        "medical and dental",
+        "medical, dental"
       ]
     },
     {
@@ -784,7 +813,12 @@
         "employee assistance",
         "counselling",
         "counseling",
-        "mental health support"
+        "mental health support",
+        "employee assistance programme",
+        "employee assistance program",
+        "wellbeing programme",
+        "wellbeing allowance",
+        "member assistance program"
       ]
     },
     {
@@ -797,13 +831,33 @@
         "training budget",
         "learning budget",
         "funded training",
-        "career development"
+        "career development",
+        "tuition waiver",
+        "tuition reimbursement",
+        "tuition assistance",
+        "paid training",
+        "training provided",
+        "training is provided",
+        "CPD allowance",
+        "CPD budget"
       ]
     },
     {
       "slug": "family-leave",
       "title": "Family leave",
-      "aliases": ["parental leave", "maternity leave", "paternity leave", "adoption leave", "family leave"]
+      "aliases": [
+        "parental leave",
+        "maternity leave",
+        "paternity leave",
+        "adoption leave",
+        "family leave",
+        "enhanced parental leave",
+        "paid parental leave",
+        "parental pay",
+        "enhanced parental pay",
+        "maternity pay",
+        "paternity pay"
+      ]
     },
     {
       "slug": "paid-sick-leave",
@@ -813,7 +867,7 @@
     {
       "slug": "life-assurance",
       "title": "Life assurance",
-      "aliases": ["life assurance", "life insurance", "death in service"]
+      "aliases": ["life assurance", "life insurance", "death in service", "death-in-service"]
     },
     {
       "slug": "travel-support",
@@ -845,7 +899,12 @@
         "provided accommodation",
         "accommodation provided",
         "housing allowance",
-        "housing provided"
+        "housing provided",
+        "housing will be provided",
+        "housing is provided",
+        "accommodation will be provided",
+        "accommodation is provided",
+        "housing"
       ]
     },
     {
@@ -856,13 +915,22 @@
         "staff discounts",
         "discounted membership",
         "free entry",
-        "free admission"
+        "free admission",
+        "discounts on",
+        "discounted gym membership"
       ]
     },
     {
       "slug": "bonus-scheme",
       "title": "Bonus scheme",
-      "aliases": ["annual bonus", "performance bonus", "bonus scheme", "profit sharing"]
+      "aliases": [
+        "annual bonus",
+        "performance bonus",
+        "bonus scheme",
+        "profit sharing",
+        "discretionary bonus",
+        "performance-related bonus"
+      ]
     }
   ]
 }

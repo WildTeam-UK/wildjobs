@@ -1,5 +1,7 @@
 import catalogue from "./job-attribute-catalogue.json";
 import { plainText } from "./directory-text";
+import { groundedJobBenefits } from "./job-benefits";
+export { jobBenefitLimit } from "./job-benefits";
 
 export const jobAttributeVersion = 1;
 export const jobSkillLimit = 10;
@@ -145,8 +147,8 @@ export function groundedJobAttributes(skills: unknown, benefits: unknown, advert
     }
     return grounded;
   };
-  const s = collect(skills, jobSkills, jobSkillLimit, true),
-    b = collect(benefits, jobBenefits, 5);
+  const s = collect(skills, jobSkills, jobSkillLimit, true);
+  const b = groundedJobBenefits(benefits, advert);
   for (const [slug, evidence] of collect(
     skillEvidenceCandidates(advert),
     jobSkills,
@@ -158,8 +160,8 @@ export function groundedJobAttributes(skills: unknown, benefits: unknown, advert
   }
   return {
     skill_slugs: [...s.keys()],
-    benefit_slugs: [...b.keys()],
-    attribute_evidence: { skills: Object.fromEntries(s), benefits: Object.fromEntries(b) },
+    benefit_slugs: b.benefit_slugs,
+    attribute_evidence: { skills: Object.fromEntries(s), benefits: b.evidence },
   };
 }
 
