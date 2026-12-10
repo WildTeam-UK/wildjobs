@@ -1,5 +1,11 @@
 # Approved feed directory replacement
 
+## Approved skills coverage improvement · 10 December 2026
+
+The user requested a broader skills catalogue, improved extraction and reprocessing of existing roles. Preserve the current 26 skill slugs and extend the catalogue to 50, with up to ten evidenced skills per role. Broaden equivalent wording and recover explicit duties and requirements from original advert text when the existing AI batch omits them. Keep organisation background, training offered to applicants, unsupported labels and negated requirements out of the recovery pass. Skills remain independent of course recommendations.
+
+Backfill current canonical roles from their retained original advert or current source payload, without paid AI calls or changes to summaries, benefits, courses, posting dates or saved-job IDs. Preserve existing skills, require the current canonical source and hash, and use the existing application RPC. Extend only the existing skill constraint; the attribute wire format remains version 1. Deploy the extraction and catalogue together, verify the dry run before applying additions, and check the resulting public labels and unchanged fields.
+
 ## Approved public URL contributions · 1 December 2026
 
 Implement and release the public URL contribution plan in [URL submissions](URL_SUBMISSIONS.md): update `/for-employers`, add private intake and background source checks, preserve administrator source approval and reuse the existing import/publication pipeline. Accept URLs, organisation names and contact emails only; hold issues for review. Prefer verified submitted adverts while preserving existing job IDs and alternative sources. Add an optional, unchecked jobs-email opt-in with a durable Brevo outbox. The user subsequently deferred Brevo credential/activation setup and approved finishing and deploying everything else. Do not send campaigns.

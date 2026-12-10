@@ -8,7 +8,14 @@
         "programme management",
         "program management",
         "project planning",
-        "project delivery"
+        "project delivery",
+        "manage projects",
+        "managing projects",
+        "manage programmes",
+        "coordinate projects",
+        "coordinating projects",
+        "deliver projects",
+        "delivering projects"
       ]
     },
     {
@@ -19,18 +26,50 @@
         "stakeholder management",
         "community engagement",
         "partnership development",
-        "community outreach"
+        "community outreach",
+        "engage stakeholders",
+        "engaging stakeholders",
+        "engage communities",
+        "community liaison",
+        "work with partners",
+        "working with partners",
+        "external partners",
+        "partnership working"
       ]
     },
     {
       "slug": "grant-writing",
       "title": "Grant writing",
-      "aliases": ["grant writing", "funding bids", "funding proposals", "grant applications"]
+      "aliases": [
+        "grant writing",
+        "funding bids",
+        "funding proposals",
+        "grant applications",
+        "write grant proposals",
+        "writing grant proposals",
+        "prepare funding applications",
+        "proposal development",
+        "develop proposals",
+        "writing funding bids"
+      ]
     },
     {
       "slug": "fundraising",
       "title": "Fundraising",
-      "aliases": ["fundraising", "fund raising", "donor relations", "philanthropy"]
+      "aliases": [
+        "fundraising",
+        "fund raising",
+        "donor relations",
+        "philanthropy",
+        "raise funds",
+        "raising funds",
+        "raise money",
+        "raising money",
+        "fundraiser",
+        "fundraising strategy",
+        "foundation relations",
+        "institutional giving"
+      ]
     },
     {
       "slug": "gis",
@@ -46,7 +85,12 @@
         "statistical analysis",
         "statistics",
         "data modelling",
-        "data modeling"
+        "data modeling",
+        "analyse data",
+        "analyze data",
+        "analysing data",
+        "analyzing data",
+        "data interpretation"
       ]
     },
     {
@@ -58,7 +102,15 @@
         "species surveys",
         "habitat surveys",
         "fieldwork",
-        "field work"
+        "field work",
+        "bird surveys",
+        "bird survey",
+        "habitat assessments",
+        "conduct surveys",
+        "conducting surveys",
+        "survey experience",
+        "survey techniques",
+        "survey methods"
       ]
     },
     {
@@ -69,7 +121,13 @@
         "botanical identification",
         "bird identification",
         "plant identification",
-        "taxonomy"
+        "taxonomy",
+        "identify species",
+        "identifying species",
+        "seabird identification",
+        "shorebird identification",
+        "identify birds",
+        "identify plants"
       ]
     },
     {
@@ -80,7 +138,15 @@
         "habitat restoration",
         "ecological restoration",
         "land management",
-        "woodland management"
+        "woodland management",
+        "manage habitats",
+        "managing habitats",
+        "restore habitats",
+        "restoring habitats",
+        "habitat creation",
+        "woodland creation",
+        "grounds maintenance",
+        "grounds management"
       ]
     },
     {
@@ -91,7 +157,15 @@
         "biodiversity monitoring",
         "species monitoring",
         "wildlife monitoring",
-        "biological monitoring"
+        "biological monitoring",
+        "bird monitoring",
+        "shorebird monitoring",
+        "monitor wildlife",
+        "monitoring wildlife",
+        "monitor species",
+        "monitoring species",
+        "monitor nesting",
+        "monitoring nest sites"
       ]
     },
     {
@@ -113,12 +187,38 @@
     {
       "slug": "report-writing",
       "title": "Report writing",
-      "aliases": ["report writing", "technical writing", "scientific writing", "technical reports"]
+      "aliases": [
+        "report writing",
+        "technical writing",
+        "scientific writing",
+        "technical reports",
+        "write reports",
+        "writing reports",
+        "prepare reports",
+        "preparing reports",
+        "report preparation",
+        "produce reports",
+        "grant reports",
+        "written reports"
+      ]
     },
     {
       "slug": "policy-advocacy",
       "title": "Policy and advocacy",
-      "aliases": ["policy analysis", "policy development", "advocacy", "public policy", "policy engagement"]
+      "aliases": [
+        "policy analysis",
+        "policy development",
+        "advocacy",
+        "public policy",
+        "policy engagement",
+        "develop policy",
+        "developing policy",
+        "influence policy",
+        "influencing policy",
+        "policy advice",
+        "policy work",
+        "advocacy strategy"
+      ]
     },
     {
       "slug": "environmental-education",
@@ -128,7 +228,12 @@
         "conservation education",
         "outdoor education",
         "education programmes",
-        "education programs"
+        "education programs",
+        "educate visitors",
+        "educating visitors",
+        "educating beachgoers",
+        "nature education",
+        "environmental learning"
       ]
     },
     {
@@ -140,7 +245,14 @@
         "public relations",
         "media relations",
         "content creation",
-        "social media"
+        "social media",
+        "communication",
+        "communicate",
+        "communicating",
+        "public speaking",
+        "presentations",
+        "written and verbal communication",
+        "interpersonal skills"
       ]
     },
     {
@@ -151,7 +263,14 @@
         "budget management",
         "budgeting",
         "accounting",
-        "financial reporting"
+        "financial reporting",
+        "manage budgets",
+        "managing budgets",
+        "prepare budgets",
+        "budget preparation",
+        "financial planning",
+        "revenue forecasting",
+        "financial information"
       ]
     },
     {
@@ -162,7 +281,20 @@
         "line management",
         "team management",
         "staff management",
-        "supervising staff"
+        "supervising staff",
+        "manage a team",
+        "managing a team",
+        "lead a team",
+        "leading a team",
+        "supervise a team",
+        "supervising a team",
+        "team leadership",
+        "manage staff",
+        "supervise staff",
+        "staff supervision",
+        "manage employees",
+        "run a team",
+        "running a team"
       ]
     },
     {
@@ -172,7 +304,15 @@
         "volunteer management",
         "volunteer coordination",
         "volunteer recruitment",
-        "supervising volunteers"
+        "supervising volunteers",
+        "recruit volunteers",
+        "recruiting volunteers",
+        "train volunteers",
+        "training volunteers",
+        "coordinate volunteers",
+        "coordinating volunteers",
+        "manage volunteers",
+        "recruitment and training of new volunteers"
       ]
     },
     {
@@ -184,7 +324,12 @@
         "environmental law",
         "regulatory compliance",
         "legal research",
-        "legal advocacy"
+        "legal advocacy",
+        "legal compliance",
+        "environmental legislation",
+        "environmental regulations",
+        "statutory compliance",
+        "regulatory requirements"
       ]
     },
     {
@@ -201,7 +346,15 @@
     {
       "slug": "health-safety",
       "title": "Health and safety",
-      "aliases": ["health and safety", "risk assessment", "occupational safety", "first aid"]
+      "aliases": [
+        "health and safety",
+        "risk assessment",
+        "occupational safety",
+        "first aid",
+        "risk assessments",
+        "safety procedures",
+        "safe working"
+      ]
     },
     {
       "slug": "practical-conservation",
@@ -212,7 +365,14 @@
         "fencing",
         "chainsaw",
         "brushcutter",
-        "invasive species control"
+        "invasive species control",
+        "plant trees",
+        "planting trees",
+        "hedge laying",
+        "hedgelaying",
+        "scrub clearance",
+        "vegetation clearance",
+        "dry stone walling"
       ]
     },
     {
@@ -234,7 +394,347 @@
     {
       "slug": "administration",
       "title": "Administration",
-      "aliases": ["administration", "administrative", "office management", "record keeping"]
+      "aliases": [
+        "administration",
+        "administrative",
+        "office management",
+        "record keeping",
+        "recordkeeping",
+        "keep records",
+        "keeping records",
+        "maintain records",
+        "maintaining records",
+        "administrative support",
+        "office administration"
+      ]
+    },
+    {
+      "slug": "facilitation",
+      "title": "Facilitation",
+      "aliases": [
+        "facilitation",
+        "facilitate workshops",
+        "facilitating workshops",
+        "facilitate meetings",
+        "facilitating meetings",
+        "facilitate discussions",
+        "facilitating discussions"
+      ]
+    },
+    {
+      "slug": "training-delivery",
+      "title": "Training delivery",
+      "aliases": [
+        "deliver training",
+        "delivering training",
+        "provide training",
+        "providing training",
+        "train staff",
+        "training staff",
+        "train volunteers",
+        "training volunteers",
+        "teaching experience",
+        "teaching skills"
+      ]
+    },
+    {
+      "slug": "event-management",
+      "title": "Event management",
+      "aliases": [
+        "event management",
+        "event planning",
+        "organise events",
+        "organising events",
+        "organize events",
+        "organizing events",
+        "coordinate events",
+        "coordinating events"
+      ]
+    },
+    {
+      "slug": "strategic-planning",
+      "title": "Strategic planning",
+      "aliases": [
+        "strategic planning",
+        "develop strategies",
+        "developing strategies",
+        "develop a strategy",
+        "developing a strategy",
+        "strategic leadership",
+        "conservation strategy"
+      ]
+    },
+    {
+      "slug": "problem-solving",
+      "title": "Problem solving",
+      "aliases": [
+        "problem solving",
+        "problem-solving",
+        "solve problems",
+        "solving problems",
+        "troubleshooting",
+        "trouble shooting"
+      ]
+    },
+    {
+      "slug": "decision-making",
+      "title": "Decision making",
+      "aliases": [
+        "decision making",
+        "decision-making",
+        "make decisions",
+        "making decisions",
+        "sound judgement",
+        "sound judgment"
+      ]
+    },
+    {
+      "slug": "negotiation",
+      "title": "Negotiation",
+      "aliases": [
+        "negotiation",
+        "negotiating",
+        "negotiate contracts",
+        "negotiate agreements",
+        "negotiation skills"
+      ]
+    },
+    {
+      "slug": "customer-service",
+      "title": "Customer service",
+      "aliases": [
+        "customer service",
+        "customer care",
+        "customer engagement",
+        "support customers",
+        "supporting customers",
+        "customer enquiries",
+        "handle enquiries",
+        "handling enquiries"
+      ]
+    },
+    {
+      "slug": "mentoring-coaching",
+      "title": "Mentoring and coaching",
+      "aliases": [
+        "mentor staff",
+        "mentoring staff",
+        "coach staff",
+        "coaching staff",
+        "mentoring experience",
+        "coaching skills",
+        "mentor volunteers",
+        "mentoring volunteers"
+      ]
+    },
+    {
+      "slug": "data-management",
+      "title": "Data management",
+      "aliases": [
+        "data management",
+        "data entry",
+        "database management",
+        "manage databases",
+        "maintain databases",
+        "database systems",
+        "enter data",
+        "enter survey data",
+        "record survey data",
+        "data collection"
+      ]
+    },
+    {
+      "slug": "digital-marketing",
+      "title": "Digital marketing",
+      "aliases": [
+        "digital marketing",
+        "email marketing",
+        "SEO",
+        "search engine optimisation",
+        "search engine optimization",
+        "marketing campaigns",
+        "Google Analytics"
+      ]
+    },
+    {
+      "slug": "photography-video",
+      "title": "Photography and video",
+      "aliases": [
+        "photography",
+        "videography",
+        "video editing",
+        "film production",
+        "photographic skills",
+        "Adobe Premiere"
+      ]
+    },
+    {
+      "slug": "remote-sensing",
+      "title": "Remote sensing",
+      "aliases": [
+        "remote sensing",
+        "satellite imagery",
+        "satellite data",
+        "Earth observation",
+        "drone surveys",
+        "drone surveying",
+        "LiDAR"
+      ]
+    },
+    {
+      "slug": "boat-handling",
+      "title": "Boat handling",
+      "aliases": [
+        "boat handling",
+        "boat operation",
+        "operate a boat",
+        "operate a small vessel",
+        "operating a boat",
+        "motorboat",
+        "powerboat",
+        "small vessel",
+        "boat licence",
+        "boat license"
+      ]
+    },
+    {
+      "slug": "laboratory-techniques",
+      "title": "Laboratory techniques",
+      "aliases": [
+        "laboratory techniques",
+        "laboratory skills",
+        "laboratory experience",
+        "lab techniques",
+        "sample preparation",
+        "microscopy",
+        "DNA extraction",
+        "PCR"
+      ]
+    },
+    {
+      "slug": "environmental-assessment",
+      "title": "Environmental assessment",
+      "aliases": [
+        "environmental impact assessment",
+        "ecological impact assessment",
+        "environmental assessments",
+        "ecological assessments",
+        "environmental assessment",
+        "ecological assessment",
+        "EIA",
+        "EcIA",
+        "habitats regulations assessment"
+      ]
+    },
+    {
+      "slug": "climate-carbon",
+      "title": "Climate and carbon assessment",
+      "aliases": [
+        "carbon accounting",
+        "carbon assessment",
+        "carbon footprint",
+        "greenhouse gas emissions",
+        "climate modelling",
+        "climate modeling",
+        "carbon modelling",
+        "climate risk assessment"
+      ]
+    },
+    {
+      "slug": "sustainable-land-use",
+      "title": "Sustainable land use",
+      "aliases": [
+        "sustainable agriculture",
+        "agroforestry",
+        "regenerative agriculture",
+        "sustainable farming",
+        "farm advice",
+        "forestry management",
+        "forest management",
+        "agricultural advice"
+      ]
+    },
+    {
+      "slug": "conservation-planning",
+      "title": "Conservation planning",
+      "aliases": [
+        "conservation planning",
+        "conservation management plans",
+        "management plans",
+        "biodiversity action plans",
+        "species recovery plans",
+        "conservation action plans"
+      ]
+    },
+    {
+      "slug": "species-management",
+      "title": "Species management",
+      "aliases": [
+        "species management",
+        "species recovery",
+        "invasive species management",
+        "invasive species control",
+        "wildlife management",
+        "species reintroduction",
+        "translocation",
+        "captive breeding"
+      ]
+    },
+    {
+      "slug": "visitor-management",
+      "title": "Visitor management",
+      "aliases": [
+        "visitor management",
+        "visitor experience",
+        "visitor engagement",
+        "visitor services",
+        "visitor safety",
+        "visitor facilities",
+        "visitor operations"
+      ]
+    },
+    {
+      "slug": "equipment-maintenance",
+      "title": "Equipment maintenance",
+      "aliases": [
+        "equipment maintenance",
+        "maintain equipment",
+        "maintaining equipment",
+        "maintain vehicles",
+        "maintaining vehicles",
+        "vehicle maintenance",
+        "tool maintenance",
+        "maintain tools"
+      ]
+    },
+    {
+      "slug": "driving",
+      "title": "Driving",
+      "aliases": [
+        "driving licence",
+        "driving license",
+        "driver licence",
+        "driver license",
+        "drivers licence",
+        "drivers license",
+        "drive vehicles",
+        "driving vehicles",
+        "full driving",
+        "valid driver"
+      ]
+    },
+    {
+      "slug": "diving",
+      "title": "Diving",
+      "aliases": [
+        "scuba diving",
+        "SCUBA",
+        "diving qualification",
+        "diving certification",
+        "PADI",
+        "scientific diving",
+        "dive certification"
+      ]
     }
   ],
   "benefits": [
