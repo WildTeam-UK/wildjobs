@@ -70,7 +70,7 @@ function inBenefitsSection(source: string, position: number) {
 function clauses(source: string) {
   return [...source.matchAll(/(?:(?<=\d)\.(?=\d)|[^.!?;\n])+/g)]
     .flatMap((match) => {
-      const parts = match[0].split(/\b(?:but|however|whereas)\b/i);
+      const parts = match[0].split(/\b(?:but|however|whereas)\b(?!\s*(?:only|after|subject to|depending))/i);
       let offset = 0;
       return parts.map((part) => {
         const index = match[0].indexOf(part, offset);
@@ -84,10 +84,13 @@ function clauses(source: string) {
 function offered(slug: string, source: string, clause: { text: string; start: number }) {
   const match = patterns[slug]?.exec(clause.text);
   if (!match || excluded(clause.text)) return false;
-  const roleDenials =
-    source.match(
-      /\b(?:this|the) (?:temporary |seasonal |part[- ]time |casual )?(?:role|position|post)[^.!?;]{0,65}\b(?:not eligible|ineligible|not entitled|does not (?:include|offer|provide)|no benefits)\b[^.!?;]*/gi,
-    ) ?? [];
+  const roleDenials = clauses(source)
+    .map((part) => part.text)
+    .filter((part) =>
+      /\b(?:this|the) (?:temporary |seasonal |part[- ]time |casual )?(?:role|position|post).{0,65}\b(?:not eligible|ineligible|not entitled|does not (?:include|offer|provide)|no benefits)\b/i.test(
+        part,
+      ),
+    );
   if (
     roleDenials.some(
       (denial) =>
@@ -98,6 +101,13 @@ function offered(slug: string, source: string, clause: { text: string; start: nu
     return false;
   const before = clause.text.slice(Math.max(0, match.index - 100), match.index);
   const around = clause.text.slice(Math.max(0, match.index - 100), match.index + match[0].length + 120);
+  if (
+    slug === "accommodation" &&
+    /^\s*(?:but|however)\b[^.!?;]{0,100}\b(?:own expense|own cost|must pay|charges?|fees?|deducted)\b/i.test(
+      source.slice(clause.start + clause.text.length),
+    )
+  )
+    return false;
   if (
     slug === "accommodation" &&
     /\bhousing (?:development|market|policy|strategy|supply|projects?)\b|\b(?:housing|accommodation)\s*:\s*n\/?a\b/i.test(

@@ -69,6 +69,18 @@ it("does not borrow benefits from permanent employees when this role is explicit
     "Benefits: Our permanent staff receive a pension scheme. This temporary role is not eligible for the pension scheme.";
   expect(groundedJobBenefits([], advert).benefit_slugs).not.toContain("pension");
 });
+
+it("keeps exclusions scoped to the denied benefit and preserves conditional offers", () => {
+  expect(
+    groundedJobBenefits([], "This role is not eligible for visa sponsorship, but we offer a pension scheme.")
+      .benefit_slugs,
+  ).toEqual(["pension"]);
+  const conditional = groundedJobBenefits([], "We offer a pension scheme, but only after probation.");
+  expect(conditional.evidence.pension).toContain("only after probation");
+  expect(
+    groundedJobBenefits([], "Housing is provided, but you must pay a monthly fee.").benefit_slugs,
+  ).toEqual([]);
+});
 it("accepts short genuine evidence and rejects unknown or mismatched selections", () => {
   const advert = "Benefits: Pension. Paid holidays. We offer medical insurance.";
   expect(groundedJobBenefits([{ slug: "pension", evidence: "Pension" }], advert).benefit_slugs).toContain(
