@@ -11,7 +11,7 @@ it("accepts the expanded catalogue and ten grounded skills but rejects unknown o
     );
     await db.exec(
       await readFile(
-        new URL("../supabase/migrations/20261210132411_improve_grounded_job_skills.sql", import.meta.url),
+        new URL("../supabase/migrations/20261210133826_improve_grounded_job_skills.sql", import.meta.url),
         "utf8",
       ),
     );
