@@ -1,5 +1,11 @@
 # Approved feed directory replacement
 
+## Approved benefits extraction improvement · 10 December 2026
+
+The user requested checking for missed genuine benefits, improving extraction and reprocessing existing roles where needed. Keep the existing 15 benefit categories, recognise equivalent advertised package wording and recover directly offered benefits when the AI omits them. Treat no-cost wording as positive, preserve eligibility conditions, and reject denied benefits, administration duties, applicant costs, business expenses, accessibility accommodations and packages explicitly unavailable to the current role. Allow all 15 recognised benefits instead of truncating packages at five.
+
+Release the tested extraction and the additive constraint change, then run a benefits-only backfill using retained source evidence and the existing hash-checked application RPC. Preserve skills, summaries, course matches and job identity. Do not infer benefits from employer reputation, law or other vacancies. Reuse the existing importer for future roles and make no additional AI requests for the backfill.
+
 ## Approved skills coverage improvement · 10 December 2026
 
 The user requested a broader skills catalogue, improved extraction and reprocessing of existing roles. Preserve the current 26 skill slugs and extend the catalogue to 50, with up to ten evidenced skills per role. Broaden equivalent wording and recover explicit duties and requirements from original advert text when the existing AI batch omits them. Keep organisation background, training offered to applicants, unsupported labels and negated requirements out of the recovery pass. Skills remain independent of course recommendations.
