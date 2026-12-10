@@ -26,6 +26,10 @@ beforeAll(async () => {
   await db.exec(await migration("20261207132000_canonical_employer_aliases"));
   await db.exec(await migration("20261207134000_preserve_rolling_feed_listings"));
   await db.exec(await migration("20261207135500_preserve_numbered_advert_identity"));
+  await db.exec(
+    "create function auth.uid() returns uuid language sql as $$ select null::uuid $$; create policy saved_insert on public.directory_saved_jobs for insert to authenticated with check(true);",
+  );
+  await db.exec(await migration("20261210132207_resilient_submission_publication"));
   // Baseline grants normally follow the directory tables in the original full migration.
   await db.exec(
     "grant all on public.directory_jobs,public.directory_organisations,public.directory_settings,public.directory_runs,public.directory_saved_jobs to service_role;grant usage,select on all sequences in schema public to service_role;",
@@ -33,6 +37,176 @@ beforeAll(async () => {
 }, 30000);
 afterAll(async () => {
   await db.close();
+});
+
+it("checkpoints unverified submissions privately and only claims due retries", async () => {
+  const id = await receive("https://resumable.example.org/jobs", "resume@example.org", false, "e".repeat(64));
+  await db.query(
+    "update public.job_url_submissions set check_result=$2,next_check_at=now()+interval '15 minutes' where id=$1",
+    [
+      id,
+      JSON.stringify({
+        adaptive: {
+          version: 1,
+          verified: false,
+          queue: [{ url: "https://resumable.example.org/jobs", render: true }],
+        },
+      }),
+    ],
+  );
+  expect((await db.query("select public.claim_job_url_submission($1) claimed", [id])).rows[0]).toEqual({
+    claimed: null,
+  });
+  await db.query(
+    "update public.job_url_submissions set next_check_at=now()-interval '1 second' where id=$1",
+    [id],
+  );
+  const row = (
+    await db.query<{
+      claimed: { check_attempts: number; check_result: { adaptive: { verified: boolean } } };
+    }>("select public.claim_job_url_submission($1) claimed", [id])
+  ).rows[0].claimed;
+  expect(row.check_attempts).toBe(1);
+  expect(row.check_result.adaptive.verified).toBe(false);
+});
+
+it("resolves only automatically generated holds after a healthy import, not a read-only check", async () => {
+  const { id, source, checkedAt } = await checkedSubmission("healing-source");
+  const healing = {
+    ...card,
+    feed_id: "healing-role",
+    feed_hash: "healing-hash",
+    title: "Healing wetland ranger",
+    source_url: "https://healing.example.org/role",
+    canonical_url: "https://healing.example.org/role",
+  };
+  await db.query("select public.accept_checked_job_submission($1,$2,1,$3,true)", [id, source, checkedAt]);
+  await imported(source, 2, [healing]);
+  await db.query(
+    "update public.directory_sources set last_error='Temporary extraction failure',last_feed_at=now()-interval '1 hour' where id=$1",
+    [source],
+  );
+  expect((await db.query("select status from public.job_url_submissions where id=$1", [id])).rows[0]).toEqual(
+    { status: "needs_review" },
+  );
+  await db.query('select public.record_directory_source_check($1,2,\'{"complete":true,"count":1}\')', [
+    source,
+  ]);
+  expect((await db.query("select status from public.job_url_submissions where id=$1", [id])).rows[0]).toEqual(
+    { status: "needs_review" },
+  );
+  await imported(source, 2, [healing]);
+  expect(
+    (await db.query("select status,issue from public.job_url_submissions where id=$1", [id])).rows[0],
+  ).toEqual({ status: "approved", issue: null });
+});
+
+it("retains real source observations through cached imports without refreshing a rolled-off advert", async () => {
+  const source = await saved("observed-source");
+  await enable(source);
+  const first = postingCard({
+    url: "https://observed.example.org/old",
+    title: "Old but open ranger",
+    organisation: "Observed Trust",
+    description:
+      "Lead habitat restoration and coordinate conservation volunteers across several nature reserves.",
+    postedAt: "2026-01-01",
+  });
+  await imported(source, 2, [first], { complete: true, kind: "rss", count: 1 });
+  const id = (
+    await db.query<{ id: number }>("select job_id id from public.directory_source_jobs where source_id=$1", [
+      source,
+    ])
+  ).rows[0].id;
+  expect(
+    (
+      await db.query(
+        "select source_observed_at>now()-interval '1 minute' observed from public.directory_jobs where id=$1",
+        [id],
+      )
+    ).rows[0],
+  ).toEqual({ observed: true });
+  await db.query(
+    "update public.directory_source_jobs set payload=payload||jsonb_build_object('source_observed_at',now()-interval '1 day') where job_id=$1",
+    [id],
+  );
+  await imported(source, 2, [first], { complete: true, kind: "rss", count: 1 });
+  expect(
+    (
+      await db.query(
+        "select source_observed_at>now()-interval '1 minute' observed from public.directory_jobs where id=$1",
+        [id],
+      )
+    ).rows[0],
+  ).toEqual({ observed: true });
+  await db.query(
+    "update public.directory_source_jobs set payload=payload||jsonb_build_object('source_observed_at',now()-interval '31 days') where job_id=$1",
+    [id],
+  );
+  const second = {
+    ...first,
+    feed_id: "new-observed-role",
+    feed_hash: "new-observed-hash",
+    title: "New wetland scientist",
+    source_url: "https://observed.example.org/new",
+    canonical_url: "https://observed.example.org/new",
+    posted_at: new Date().toISOString(),
+  };
+  await imported(source, 2, [second], { complete: true, kind: "rss", count: 1 });
+  expect(
+    (
+      await db.query(
+        "select is_present from public.directory_source_jobs where source_id=$1 and external_id=$2",
+        [source, first.feed_id],
+      )
+    ).rows[0],
+  ).toEqual({ is_present: false });
+});
+
+it("backs off only the failing enrichment hashes and does not expose the retry RPC publicly", async () => {
+  const source = await saved("enrichment-backoff");
+  await enable(source);
+  await imported(source, 2, [
+    {
+      ...card,
+      feed_id: "backoff-role",
+      feed_hash: "backoff-hash",
+      title: "Backoff wetland ranger",
+      source_url: "https://backoff.example.org/role",
+      canonical_url: "https://backoff.example.org/role",
+    },
+  ]);
+  const job = (
+    await db.query<{ id: number; feed_hash: string }>(
+      "select j.id,j.feed_hash from public.directory_jobs j join public.directory_source_jobs l on l.job_id=j.id where l.source_id=$1",
+      [source],
+    )
+  ).rows[0];
+  expect(
+    (
+      await db.query("select public.defer_directory_enrichment($1) n", [
+        JSON.stringify([{ id: job.id, feed_hash: "stale" }]),
+      ])
+    ).rows[0],
+  ).toEqual({ n: 0 });
+  expect(
+    (await db.query("select public.defer_directory_enrichment($1) n", [JSON.stringify([job])])).rows[0],
+  ).toEqual({ n: 1 });
+  expect(
+    (
+      await db.query(
+        "select (payload->>'enrichment_retry_at')::timestamptz>now() deferred from public.directory_source_jobs where source_id=$1",
+        [source],
+      )
+    ).rows[0],
+  ).toEqual({ deferred: true });
+  expect(
+    (
+      await db.query(
+        "select has_function_privilege('anon','public.defer_directory_enrichment(jsonb)','EXECUTE') anon,has_function_privilege('authenticated','public.defer_directory_enrichment(jsonb)','EXECUTE') authenticated",
+      )
+    ).rows[0],
+  ).toEqual({ anon: false, authenticated: false });
 });
 
 async function receive(

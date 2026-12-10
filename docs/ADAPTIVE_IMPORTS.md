@@ -20,7 +20,13 @@ Private source checks contain a versioned checkpoint: pending links, visited pag
 
 Verified batches may add or update individual jobs before a board is complete. An incomplete batch retains all previously present occurrences. Only a completed vacancy-board snapshot may withdraw occurrences not observed in that cycle. RSS and Atom feeds are rolling windows, so older unexpired adverts remain even when absent from a later feed window. Adaptive discovery that encounters a feed carries the same rolling coverage. Source deadlines or the existing 30-day fallback still expire retained jobs. A failed advert remains an explicit issue while other verified adverts can publish. A complete empty board still requires the existing second spaced observation before withdrawing a previously nonempty source.
 
-Slow resumable crawls still enrich a small batch of four verified jobs when the route has sufficient time remaining. This prevents a large board from starving publication until its whole crawl finishes. Faster runs retain the existing batch of twenty.
+Undated jobs expire thirty days after their most recent verified observation in an incoming source batch, or their posting date if later. Retained items from an older rolling window keep their previous observation timestamp, so replaying cached entries cannot renew them. An explicit closing date always takes precedence. Public queries, saved-job eligibility, counts and enrichment use the same lifetime.
+
+Slow resumable crawls still enrich a small batch of four verified jobs when the route has sufficient time remaining. Faster runs retain the existing batch of twenty. Verified source excerpts can already publish before enrichment. A failed enrichment batch is deferred for fifteen minutes against its exact IDs and content hashes, allowing other batches to progress without a busy retry loop.
+
+Inline adverts can share an explicit application period printed before the first role. Ordinal spacing and printed time zones are normalised without inventing dates. A linked document whose title matches an already complete inline advert is optional reading, rather than a second mandatory advert. Undated standalone documents still require current-vacancy evidence.
+
+Public adverts blocked by an access challenge remain staff-review cases. After directly verifying the original advert, staff can use the existing reviewed manual URL source, retaining the original application link, accurate compensation and deadline. This does not bypass automated crawl or access protections.
 
 A genuine recruitment page with a conditional vacancy message can stay connected in watching mode. It is rechecked automatically but cannot withdraw existing jobs without stronger evidence. This differs from an explicit, verified statement that no vacancies are currently available.
 

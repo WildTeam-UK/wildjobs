@@ -63,6 +63,7 @@ it("hands a complete public recruitment page to the existing job pipeline automa
   expect(await checkNextJobSubmission()).toEqual({ checked: 1, accepted: 1 });
   expect(mocks.read).toHaveBeenCalledWith(
     expect.objectContaining({ url: submission.url, config: expect.objectContaining({ kind: "auto" }) }),
+    { memory: undefined },
   );
   expect(mocks.rpc).toHaveBeenCalledWith(
     "attach_job_url_submission",
@@ -97,7 +98,7 @@ it("does not accept a lost attachment lease", async () => {
   mocks.rpc.mockImplementation(async (name: string) =>
     name === "claim_job_url_submission" ? { data: submission } : { data: null },
   );
-  expect(await checkNextJobSubmission()).toMatchObject({ held: 1 });
+  expect(await checkNextJobSubmission()).toMatchObject({ pending: 1 });
   expect(mocks.rpc.mock.calls.some(([name]) => name === "accept_checked_job_submission")).toBe(false);
 });
 it("holds unsupported or inaccessible URLs for review against their current lease", async () => {
@@ -112,6 +113,34 @@ it("holds unsupported or inaccessible URLs for review against their current leas
   );
   expect(mocks.eq).toHaveBeenCalledWith("lease_token", "check-lease");
   expect(mocks.rpc.mock.calls.some(([name]) => name === "attach_job_url_submission")).toBe(false);
+});
+it("persists an unverified discovery checkpoint before source attachment and resumes it", async () => {
+  const memory = { version: 1, verified: false, queue: [{ url: submission.url, render: true }], seenIds: [] };
+  mocks.rpc.mockImplementation(async (name: string) =>
+    name === "claim_job_url_submission"
+      ? { data: { ...submission, check_attempts: 2, check_result: { adaptive: memory } } }
+      : { data: 2 },
+  );
+  mocks.read.mockResolvedValue({
+    preview: { ...preview, complete: false, kind: "adaptive", adaptive: memory },
+    items: [],
+  });
+  expect(await checkNextJobSubmission()).toMatchObject({ pending: 1 });
+  expect(mocks.read).toHaveBeenCalledWith(expect.anything(), { memory });
+  expect(mocks.update).toHaveBeenCalledWith(
+    expect.objectContaining({
+      status: "received",
+      check_result: expect.objectContaining({ adaptive: memory }),
+    }),
+  );
+  expect(mocks.rpc.mock.calls.some(([name]) => name === "attach_job_url_submission")).toBe(false);
+});
+it("retries a provider outage automatically without turning it into a permanent review gate", async () => {
+  mocks.read.mockRejectedValue(new Error("429 You have no credits remaining."));
+  expect(await checkNextJobSubmission()).toMatchObject({ pending: 1 });
+  expect(mocks.update).toHaveBeenCalledWith(
+    expect.objectContaining({ status: "received", next_check_at: expect.any(String) }),
+  );
 });
 it("reuses an existing normalised source and rejects a configuration race", async () => {
   mocks.sources.mockResolvedValue({

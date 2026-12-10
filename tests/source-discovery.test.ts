@@ -54,6 +54,55 @@ it("uses the actual title link for a complete inline advert rather than the recr
   const jobs = verifiedDiscoveryJobs(page, advert(page), "Nature Trust", new Date());
   expect(jobs[0].source_url).toBe("https://new.example.org/vacancy/42");
 });
+it("grounds split ordinal dates without accepting a different date", () => {
+  const page = observeRecruitmentPage(
+    `<main><h1>Nature's Storyteller</h1><p>${description}</p><p>Deadline: By 31 st December 2026.</p></main>`,
+    "https://trust.example.org/jobs",
+  );
+  const p = advert(page);
+  p.jobs[0].closesAt = { value: "2026-12-31", evidence: "31 st December 2026" };
+  expect(verifiedDiscoveryJobs(page, p, "Nature Trust", new Date())[0].closes_at).toBe(
+    "2026-12-31T23:59:59.999Z",
+  );
+});
+it("applies a shared application window before the role headings, with its explicit timezone", () => {
+  const page = observeRecruitmentPage(
+    `<main><p>Application period: 30 November 2026 – 17 January 2027, 23:59 CET.</p><h2>Nature's Storyteller</h2><p>${description}</p><h2>Wetland Ranger</h2><p>${description}</p></main>`,
+    "https://trust.example.org/jobs",
+  );
+  const first = advert(page).jobs[0];
+  first.startBlock = 1;
+  first.endBlock = 2;
+  const second = { ...first, title: "Wetland Ranger", startBlock: 3, endBlock: 4 };
+  const result = verifiedDiscoveryJobs(page, plan({ jobs: [first, second] }), "Nature Trust", new Date());
+  expect(result.map((j) => j.closes_at)).toEqual(["2027-01-17T22:59:00.000Z", "2027-01-17T22:59:00.000Z"]);
+});
+it("does not turn matching optional job-description documents into mandatory listing targets", async () => {
+  const root = "https://trust.example.org/jobs";
+  const page = `<main><h2>Nature's Storyteller</h2><p>${description}</p><a href="/Natures-Storyteller.docx">Full position description</a></main>`;
+  const read = transport({ [root]: page });
+  const result = await discoverRecruitment(
+    { url: root, name: "Nature Trust" },
+    {
+      transport: read,
+      planner: async (page) => ({
+        ...advert(page),
+        kind: "listing",
+        follow: [{ linkId: 0, purpose: "job" }],
+      }),
+    },
+  );
+  expect(result.preview.complete).toBe(true);
+  expect(result.items).toHaveLength(1);
+  expect(vi.mocked(read).mock.calls.some(([url]) => url.endsWith(".docx"))).toBe(false);
+});
+it("accepts a verified employer name without an optional legal suffix", () => {
+  const page = observeRecruitmentPage(
+    `<main><h1>Nature's Storyteller</h1><p>${description}</p></main>`,
+    "https://trust.example.org/jobs",
+  );
+  expect(verifiedDiscoveryJobs(page, advert(page), "Nature Trust Ltd.", new Date())).toHaveLength(1);
+});
 it("follows a previously unknown external recruitment site using only observed links, then resumes without rereading completed pages", async () => {
   const root = "https://trust.example.org/about",
     board = "https://new-recruiter.example.com/list",

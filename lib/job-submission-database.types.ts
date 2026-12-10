@@ -13,6 +13,9 @@ export type JobUrlSubmission = {
   status: "received" | "checking" | "ready" | "needs_review" | "approved" | "declined";
   source_id: number | null;
   issue: string | null;
+  check_result?: Json | null;
+  check_attempts?: number;
+  next_check_at?: string;
   lease_token: string | null;
   lease_until: string | null;
   rate_key: string | null;

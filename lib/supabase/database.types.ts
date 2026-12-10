@@ -290,6 +290,7 @@ export type Database = {
         Row: {
           canonical_url: string | null;
           closes_at: string | null;
+          source_observed_at: string | null;
           contract_type: string | null;
           country_code: string | null;
           course_slugs: string[];
@@ -330,6 +331,7 @@ export type Database = {
         Insert: {
           canonical_url?: string | null;
           closes_at?: string | null;
+          source_observed_at?: string | null;
           contract_type?: string | null;
           country_code?: string | null;
           course_slugs?: string[];
@@ -370,6 +372,7 @@ export type Database = {
         Update: {
           canonical_url?: string | null;
           closes_at?: string | null;
+          source_observed_at?: string | null;
           contract_type?: string | null;
           country_code?: string | null;
           course_slugs?: string[];

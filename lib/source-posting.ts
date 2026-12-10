@@ -60,11 +60,12 @@ export function postingCard(posting: Posting, now = new Date()): FeedCard {
       : /\bon[ -]?site\b/i.test(posting.remote || "")
         ? "On-site"
         : "Not specified";
-  card.engagement_type = /\bunpaid|volunteer\b/i.test(posting.employmentType || "")
-    ? "Volunteer"
-    : /\bpaid\b|\b(?:GBP|USD|AUD|CAD|EUR)\b|[£€$]\s*\d/.test(posting.salary || "")
-      ? "Paid"
-      : "Not specified";
+  card.engagement_type =
+    /\bunpaid|volunteer\b/i.test(posting.employmentType || "") || card.salary_text === "Voluntary"
+      ? "Volunteer"
+      : /\bpaid\b|\b(?:GBP|USD|AUD|CAD|EUR)\b|[£€$]\s*\d/.test(posting.salary || "")
+        ? "Paid"
+        : "Not specified";
   // Missing posting dates use first observation; the hash must never contain this fallback clock.
   card.feed_hash = createHash("sha256")
     .update(JSON.stringify({ ...posting, url: canonicalUrl(posting.url) }))

@@ -119,6 +119,9 @@ const normal = (value: string) =>
     .replace(/[’‘]/g, "'")
     .replace(/[“”]/g, '"')
     .replace(/[\u2010-\u2015]/g, "-")
+    .replace(/\u00ad/g, "")
+    .replace(/\s*-\s*/g, "-")
+    .replace(/\b(\d{1,2})\s+(st|nd|rd|th)\b/gi, "$1$2")
     .toLowerCase();
 const speculativeTitle =
   /register(?: your)? interest|sign up for (?:job|email) alerts|talent pool|expression of interest|speculative application/i;
@@ -132,13 +135,14 @@ function evidencedDate(value: { value: string; evidence: string }, text: string,
   // Undated archives must never get a fabricated current year or posting date.
   if (!raw || !/\b(?:19|20)\d{2}\b/.test(value.evidence)) return undefined;
   const date = new Date(raw);
+  const dateEvidence = value.evidence.replace(/\b(\d{1,2})\s+(st|nd|rd|th)\b/gi, "$1$2");
   const tokens = [
-    ...value.evidence.matchAll(
+    ...dateEvidence.matchAll(
       /\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]+,?\s+\d{4}\b|\b[A-Za-z]+\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}\b/gi,
     ),
   ];
   const observed =
-    advertClosingDate(value.evidence.replace(/([A-Za-z]),\s+(\d{4})/g, "$1 $2")) ||
+    advertClosingDate(dateEvidence.replace(/([A-Za-z]),\s+(\d{4})/g, "$1 $2")) ||
     (tokens.length === 1 ? advertClosingDate("Closing date: " + tokens[0][0].replace(/,/g, "")) : null);
   if (
     !Number.isFinite(date.valueOf()) ||
@@ -168,6 +172,22 @@ export function verifiedDiscoveryJobs(
   competingTitles = plan.jobs.map((job) => job.title),
 ) {
   const jobs: FeedCard[] = [];
+  const firstTitle = page.blocks.findIndex((block) =>
+    competingTitles.some((title) => normal(block.text).includes(normal(title))),
+  );
+  const introduction =
+    firstTitle > 0
+      ? page.blocks
+          .slice(0, firstTitle)
+          .map((block) => block.text)
+          .join(" ")
+      : "";
+  // A clearly labelled common application window belongs to every role below it.
+  // Dates inside another advert never supply this shared context.
+  const sharedPeriod = introduction.match(
+    /application period\s*:\s*[\s\S]*?[–-]\s*(\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]+\s+\d{4}(?:[,\s]+\d{1,2}:\d{2}\s*(?:UTC|GMT|CET|CEST)?)?)/i,
+  );
+  const sharedDeadline = sharedPeriod ? advertClosingDate("Closing date: " + sharedPeriod[1]) : null;
   for (const proposed of plan.jobs) {
     if (speculativeTitle.test(proposed.title))
       throw new SourceReadError(
@@ -210,16 +230,20 @@ export function verifiedDiscoveryJobs(
     const proposedOrg = evidenced(proposed.organisation, text);
     const org = proposedOrg && normal(text).includes(normal(proposedOrg)) ? proposedOrg : organisation;
     if (!org) throw new SourceReadError("incomplete", "The opportunity's employer could not be verified.");
-    const compact = (value: string) => normal(value).replace(/[^a-z0-9]/g, "");
+    const employerName = (value: string) =>
+      normal(value)
+        .replace(/\b(?:limited|ltd|plc|llc)\.?$/i, "")
+        .trim();
+    const compact = (value: string) => employerName(value).replace(/[^a-z0-9]/g, "");
     if (
-      !normal(text + " " + page.title).includes(normal(org)) &&
+      !employerName(text + " " + page.title).includes(employerName(org)) &&
       !compact(new URL(page.url).hostname).includes(compact(org))
     )
       throw new SourceReadError(
         "incomplete",
         "The advert does not identify the proposed employer; submitter context alone is insufficient.",
       );
-    const closesAt = evidencedDate(proposed.closesAt, text);
+    const closesAt = evidencedDate(proposed.closesAt, text) || sharedDeadline || undefined;
     if (page.url.toLowerCase().split("?")[0].endsWith(".pdf") && !closesAt)
       throw new SourceReadError(
         "incomplete",
@@ -233,7 +257,10 @@ export function verifiedDiscoveryJobs(
     const advertUrl = titleLinks.length === 1 ? titleLinks[0].url : page.url;
     const card = postingCard(
       {
-        id: canonicalUrl(advertUrl) + "|" + normal(proposed.title),
+        id:
+          canonicalUrl(advertUrl) +
+          "|" +
+          normal(proposed.title).replace(/^(?:job title|job role|position|vacancy)\s*:\s*/, ""),
         url: advertUrl,
         title: proposed.title.replace(/\u2014/g, ", "),
         description: text.slice(0, 24000),
@@ -519,6 +546,21 @@ export async function discoverRecruitment(
             "Recruitment discovery referenced a link absent from the source.",
           );
         const u = publicUrl(link.url);
+        if (
+          /\.(?:pdf|docx?)$/i.test(u.pathname) &&
+          found.some((job) => {
+            const words = normal(job.title)
+              .replace(/['’]/g, "")
+              .replace(/^(?:job title|job role|position|vacancy)\s*:\s*/, "")
+              .split(/[^\p{L}\p{N}]+/u)
+              .filter((word) => word && !["and", "the", "a"].includes(word));
+            const name = decodeURIComponent(u.pathname.split("/").at(-1) || "")
+              .toLowerCase()
+              .replace(/[^\p{L}\p{N}]+/gu, " ");
+            return words.length >= 2 && words.every((word) => name.split(" ").includes(word));
+          })
+        )
+          continue;
         if (/(?:login|sign-in|register|privacy|donat|checkout|cart)/i.test(u.pathname)) continue;
         crawler.permitLinkedOrigin(u.href);
         enqueue({ url: u.href, purpose: follow.purpose, render: false, clicks: 0, attempts: 0 });

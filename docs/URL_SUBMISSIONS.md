@@ -16,6 +16,10 @@ Automatic detection handles individual HTML/structured adverts before following 
 
 Approved submission sources have preference in canonical advert selection. Only successfully imported source occurrences participate. Existing duplicate matching, job identities, saved jobs and fallback sources remain intact. If a submitted source is removed, another occurrence can supply the same card. Later source import errors reopen its approved submissions for attention instead of hiding them in the resolved inbox.
 
+Unfamiliar pages can save an unverified discovery checkpoint privately on the submission and resume it in later leased checks. Up to twelve bounded checks can establish the source evidence before staff review is required. Temporary provider, network and interrupted-handoff errors retry after fifteen minutes. Access denials and unresolved evidence remain review cases. Retry resets the checkpoint and attempt budget.
+
+An import-generated review hold clears only after an actual complete, healthy import of the enabled submission source. A read-only diagnostic check cannot clear it. Deliberate staff holds and paused sources remain unchanged. Optional AI enrichment failures use a hash-bound fifteen-minute backoff; verified source excerpts already qualify for publication independently of AI completion.
+
 Administrators contact submitters through their normal email tools when necessary. This feature does not automatically send email or campaigns.
 
 ## Brevo opt-in (activation deferred by the user)
