@@ -22,6 +22,8 @@ Verified batches may add or update individual jobs before a board is complete. A
 
 Undated jobs expire thirty days after their most recent verified observation in an incoming source batch, or their posting date if later. Retained items from an older rolling window keep their previous observation timestamp, so replaying cached entries cannot renew them. An explicit closing date always takes precedence. Public queries, saved-job eligibility, counts and enrichment use the same lifetime.
 
+Feed imports refresh incoming jobs and previously present jobs that may have been withdrawn. Already absent source history is not rewritten on every run, keeping growing feeds within the database request timeout while preserving fallback sources and saved-job identities.
+
 Slow resumable crawls still enrich a small batch of four verified jobs when the route has sufficient time remaining. Faster runs retain the existing batch of twenty. Verified source excerpts can already publish before enrichment. A failed enrichment batch is deferred for fifteen minutes against its exact IDs and content hashes, allowing other batches to progress without a busy retry loop.
 
 Inline adverts can share an explicit application period printed before the first role. Ordinal spacing and printed time zones are normalised without inventing dates. A linked document whose title matches an already complete inline advert is optional reading, rather than a second mandatory advert. Undated standalone documents still require current-vacancy evidence.

@@ -30,6 +30,7 @@ beforeAll(async () => {
     "create function auth.uid() returns uuid language sql as $$ select null::uuid $$; create policy saved_insert on public.directory_saved_jobs for insert to authenticated with check(true);",
   );
   await db.exec(await migration("20261210132207_resilient_submission_publication"));
+  await db.exec(await migration("20261210143723_bound_import_refresh_work"));
   // Baseline grants normally follow the directory tables in the original full migration.
   await db.exec(
     "grant all on public.directory_jobs,public.directory_organisations,public.directory_settings,public.directory_runs,public.directory_saved_jobs to service_role;grant usage,select on all sequences in schema public to service_role;",
@@ -37,6 +38,56 @@ beforeAll(async () => {
 }, 30000);
 afterAll(async () => {
   await db.close();
+});
+
+it("refreshes current and newly withdrawn jobs without rewriting absent source history", async () => {
+  const source = await saved("bounded-history");
+  await enable(source);
+  const first = postingCard({
+    url: "https://history.example.org/first",
+    title: "Historic woodland ranger",
+    organisation: "History Trust",
+    description: "Restore woodland habitats and monitor protected species across the reserve.",
+  });
+  const second = postingCard({
+    url: "https://history.example.org/second",
+    title: "Current marine ranger",
+    organisation: "History Trust",
+    description: "Monitor coastal wildlife and coordinate marine habitat conservation projects.",
+  });
+  const url = (
+    await db.query<{ feed_url: string }>("select feed_url from public.directory_sources where id=$1", [
+      source,
+    ])
+  ).rows[0].feed_url;
+  const apply = (items: unknown[]) =>
+    db.query("select public.import_directory_feed($1,$2,$3)", [source, url, JSON.stringify(items)]);
+  await apply([first]);
+  await apply([second]);
+  const rows = (
+    await db.query<{ id: number; title: string; is_active: boolean }>(
+      "select id,title,is_active from public.directory_jobs where organisation_name='History Trust' order by id",
+    )
+  ).rows;
+  expect(rows.map((r) => r.is_active)).toEqual([false, true]);
+  await db.exec(
+    "create table private.refresh_audit(job_id bigint); create function private.audit_refresh() returns trigger language plpgsql as $$ begin insert into private.refresh_audit values(new.id); return new; end $$; create trigger audit_bounded_refresh after update on public.directory_jobs for each row execute function private.audit_refresh();",
+  );
+  try {
+    await apply([second]);
+    expect(
+      (await db.query("select count(*)::int n from private.refresh_audit where job_id=$1", [rows[0].id]))
+        .rows[0],
+    ).toEqual({ n: 0 });
+    await apply([]);
+    expect(
+      (await db.query("select is_active from public.directory_jobs where id=$1", [rows[1].id])).rows[0],
+    ).toEqual({ is_active: false });
+  } finally {
+    await db.exec(
+      "drop trigger audit_bounded_refresh on public.directory_jobs; drop function private.audit_refresh(); drop table private.refresh_audit;",
+    );
+  }
 });
 
 it("checkpoints unverified submissions privately and only claims due retries", async () => {
