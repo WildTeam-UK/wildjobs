@@ -30,7 +30,10 @@ function card(value: Json): DirectoryJob | null {
   return value as unknown as DirectoryJob | null;
 }
 function message(error: unknown) {
-  return error instanceof Error ? error.message : "Source processing failed";
+  if (error instanceof Error) return error.message;
+  if (error && typeof error === "object" && "message" in error && typeof error.message === "string")
+    return error.message;
+  return "Source processing failed";
 }
 export async function syncDirectory(force = false, sourceId?: number) {
   const startedAt = Date.now();
