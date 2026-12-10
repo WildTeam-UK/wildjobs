@@ -26,6 +26,10 @@ Public directory rows, guide history and supporting catalogues use the Next.js D
 
 ## Feed to card
 
+Skills use a 50-category catalogue independent of course recommendations. The existing AI batch proposes evidenced skills; a deterministic recovery pass also recognises explicit duties and requirements, including equivalent wording, with a maximum of ten skills per role. Organisation background, applicant training offers and exclusions are filtered. Benefits retain their separate 15-category catalogue and source checks. Empty labels can still reflect absent source detail or unsupported wording.
+
+For an authorised skills-only backfill, `scripts/reprocess-job-skills.mjs` (Node 24+) defaults to a dry run against the existing WildJobs project using a server-only key. `--apply` adds skills with hash checks through the existing RPC. Alternatively, `--snapshot=/private/path.json --output=/private/patches.json` generates patches from an administrator-provided `{projectRef,jobs,evidence,sources}` snapshot without credentials or writes. Keep snapshots and patches outside the repository; apply generated patches only after rechecking their source/hash and merging current private evidence. This preserves summaries, benefits and course matches and makes no AI requests. Invalidate the public data tag after a successful backfill.
+
 Public URL contributions are accepted at `/for-employers`, with private administrator review at `/admin/submissions`. They reuse the existing source readers and job pipeline after source approval. See [URL submissions](docs/URL_SUBMISSIONS.md) for processing, privacy, the 72-hour target and deferred Brevo activation.
 
 1. Supabase Cron checks once per minute. It invokes `/api/automation/feed` only when an hourly feed refresh or AI enrichment is due. The existing automation secret stays in Vault and Vercel.
